@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796819303">
+<meta name="tk-build" content="1796819676">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,7 +75,19 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .dn small{display:block;font:500 14px Barlow,sans-serif;color:var(--mute);margin-top:4px}
 .it{border-left:6px solid var(--easy);padding-left:12px}
 .it+.it{margin-top:10px}
-.it.hard{border-color:var(--red2)}.it.med{border-color:#e8893a}.it.lift{border-color:#9b8cff}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
+.it.hard{border-color:var(--red2)}.it.med{border-color:#e8893a}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
+.more{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute)}
+#sheet{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
+.sh-in{background:var(--bg);color:var(--ink);width:min(680px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 20px calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+@media(min-width:700px){#sheet{align-items:center}.sh-in{border-radius:18px;border:1px solid var(--line)}}
+.sh-in header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-18px;background:var(--bg);padding:6px 0 10px;margin-top:-6px}
+.sh-in h2{margin:0;font:700 28px/1 "Barlow Condensed",sans-serif}.sh-in h2 small{font:500 16px Barlow,sans-serif;color:var(--mute)}
+.sh-x{width:44px;height:44px;border-radius:999px;font-size:24px;line-height:1;padding:0}
+.sh-in article{border-top:1px solid var(--line);padding:14px 0}.sh-in h3{margin:0 0 6px;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
+.exl{padding-left:22px;margin:4px 0}.exl li{margin:8px 0}.exl b{display:block}.exl span{display:block;color:var(--mute);font-size:15px;line-height:1.45}
+.viz:empty{display:none}
+.it.lift{border-color:#9b8cff}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
 .it h3{font-size:22px}
 .tag{font:600 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
 .it p{margin:4px 0 0;color:var(--mute)}
@@ -355,6 +367,108 @@ const TPL={
 const FALL={lift:['lift'],speed:['se','race'],se:['race','speed'],race:['se','int'],int:['race','tempo'],tempo:['int','hill'],hill:['tempo','int'],light:['easy'],easy:['light'],long:['easy']};
 const listFor=(gr,ty)=>{const code=GC[gr];for(const t of [ty,...(FALL[ty]||[])]){const l=W.filter(x=>x.ty===t&&x.g.split(' ').includes(code));if(l.length)return l}return W.filter(x=>x.ty==='easy')};
 const pickW=(gr,ty,n)=>{const l=listFor(gr,ty);return l[((n||0)%l.length+l.length)%l.length]};
+/* ---------- workout details (tap a day) ----------
+   Each section has a .viz slot (data-viz="<type or exercise>") that stays hidden until pictures or videos are added. */
+const WHY={speed:'Raises your top speed and acceleration. Quality over quantity: take full rest so every rep is fast.',
+ se:'Teaches you to hold speed while tired. This is what decides the last 100m of a race.',
+ race:'Locks in your goal pace so race day feels familiar. Hit the times, not faster.',
+ int:'Builds aerobic power, so race pace feels easier and you recover faster between efforts.',
+ tempo:'Builds your aerobic engine at a controlled effort. Fitness without the fatigue of a hard day.',
+ hill:'Builds strength and power with less pounding than flat sprinting. Great for knee drive and arm action.',
+ light:'Keeps sprinters moving and builds athleticism without tiring the legs for the next hard day.',
+ easy:'Builds your aerobic base and helps you recover. Easy days are what let hard days be hard.',
+ long:'Builds endurance and the ability to hold form late in races.',
+ lift:'Stronger muscles and tendons mean more force per stride and fewer injuries.',
+ race_day:'Race day. Trust your training.',rest:'Rest is when the training turns into fitness.',shake:'Wakes the legs up without tiring them.'};
+const WARM={hard:['10–15 min easy jog','Dynamic stretches: leg swings, walking lunges, hip circles','Drills: A-skips, B-skips, high knees, butt kicks (2 × 20m each)','3–4 build-ups of 60–80m, getting faster each one'],
+ med:['10 min easy jog','Drills: A-skips, high knees (2 × 20m each)','2 relaxed strides'],
+ easy:['Start slower than you want for the first 5 minutes'],
+ lift:['5 min on a bike or easy jog','Hip and ankle mobility','1–2 light warm-up sets before the first lift']};
+const COOL={hard:['10–15 min easy jog','Light stretching: calves, hamstrings, hip flexors'],med:['10 min easy jog','Light stretching'],easy:['Walk 2–3 min','Light stretching if you like'],lift:['5 min foam rolling or light stretching']};
+const TIP={speed:'If you start slowing down noticeably, stop. Tired sprinting is slow practice.',
+ se:'The last reps will hurt. Hold your form: tall, relaxed shoulders, arms driving.',
+ race:'Run the target times, not faster. Practising the pace is the point.',
+ int:'Aim for even splits. The last rep should be as fast as the first.',
+ tempo:'It should feel "comfortably hard": you could say a few words, not chat.',
+ hill:'Drive the knees and arms, short quick steps. Walk or jog all the way down.',
+ light:'Nothing here should feel hard. Leave feeling better than you started.',
+ easy:'If it is hard to talk, slow down.',long:'Relaxed the whole way. Bring water if it is warm.',
+ lift:'Good form beats heavy weight. Stop a set if your technique breaks down.'};
+const HOW={'back squat':'Bar on your upper back, feet shoulder-width. Sit down to just below parallel, chest up, drive up through the whole foot.',
+ 'front squat':'Bar on the front of your shoulders, elbows high. Stay upright and squat deep.',
+ 'goblet squat':'Hold a dumbbell at your chest. Sit between your heels, elbows inside your knees, stand tall.',
+ 'power clean':'Pull the bar from the floor, jump and shrug, then catch it on your shoulders in a quarter squat. Learn it with a coach first.',
+ 'hang clean':'Start with the bar at mid-thigh. Jump and shrug, catch on your shoulders. Fast elbows.',
+ 'dumbbell snatch':'One dumbbell between your feet. Jump and pull it overhead in one move, catch with a straight arm.',
+ 'romanian deadlift':'Soft knees, push your hips back and lower the bar down your thighs until you feel your hamstrings stretch. Flat back.',
+ 'single-leg rdl':'Stand on one leg, hinge forward with the other leg reaching back. Hips stay level.',
+ 'trap-bar deadlift':'Stand inside the bar, hips back, flat back. Drive the floor away and stand tall.',
+ 'hip thrust':'Upper back on a bench, bar on your hips. Push through your heels and squeeze your glutes at the top.',
+ 'bulgarian split squat':'Back foot on a bench. Drop the back knee straight down, front shin fairly upright.',
+ 'split-squat jumps':'From a lunge, jump and switch legs in the air. Land softly.',
+ 'walking lunges':'Long step, back knee nearly touches the floor, stay tall, step through.',
+ 'step-ups':'Whole foot on a knee-high box. Drive up through that foot without pushing off the back leg.',
+ 'box step-downs':'Stand on a box and slowly lower one heel to the floor, knee tracking over the toes.',
+ 'nordic':'Kneel with your ankles held. Lower your body forward as slowly as you can, catch yourself with your hands.',
+ 'glute-ham raise':'On a GHD machine, lower your body forward with a straight line from knee to head, then curl back up.',
+ 'kettlebell swings':'Hinge, hike the bell back between your legs, then snap your hips forward. Arms just guide it.',
+ 'calf raise':'Rise up onto your toes, pause, lower slowly. Do them on one leg when it gets easy.',
+ 'tibialis raises':'Back against a wall, heels forward. Lift your toes up toward your shins.',
+ 'jump squat':'Light bar or no weight. Quarter squat and jump as high as you can, land softly.',
+ 'box jumps':'Swing your arms and jump onto the box. Land softly in a half squat, step down.',
+ 'depth jumps':'Step off a low box, land and jump straight up as fast as you can. Minimal ground time.',
+ 'bounds':'Exaggerated running strides, pushing off for height and distance. Drive the knee forward.',
+ 'pogo':'Small, quick hops on the balls of your feet with stiff ankles.',
+ 'skips for height':'Skip, driving the knee and opposite arm up as high as you can.',
+ 'single-leg hops':'Hop on one leg, landing softly and controlled.',
+ 'med ball':'Use your hips to throw, not just your arms. Explode every rep.',
+ 'pallof press':'Band or cable at chest height to your side. Press straight out and resist the twist.',
+ 'plank':'Forearms and toes, straight line from head to heels. Squeeze your glutes.',
+ 'side plank':'On one forearm, hips high, body in a straight line.',
+ 'copenhagen':'Side plank with your top leg on a bench. Builds the inner thigh, which protects your groin.',
+ 'dead bugs':'On your back, arms up. Lower the opposite arm and leg slowly, keep your lower back on the floor.',
+ 'bird dogs':'On hands and knees, reach the opposite arm and leg out long. Pause, switch.',
+ 'hollow hold':'On your back, lift your shoulders and legs, lower back pressed into the floor.',
+ 'hanging knee raises':'Hang from a bar and lift your knees to your chest without swinging.',
+ 'ab wheel':'From your knees, roll out as far as you can with a flat back, then pull back.',
+ 'russian twists':'Sit leaning back, feet up if you can, and rotate side to side.',
+ 'superman':'Lie face down and lift your arms and legs off the floor. Hold.',
+ 'back extensions':'On a bench or GHD, lower your upper body, then lift until your body is straight.',
+ 'clamshells':'Lie on your side, knees bent, band above the knees. Open the top knee, keep your feet together.',
+ 'side-lying leg raises':'On your side, lift your top leg slightly behind you, toes pointing forward.',
+ 'glute bridge':'On your back, one foot planted, push your hips up and hold for a second.',
+ 'monster walks':'Band around your ankles or knees, half squat, take wide steps sideways and forward.',
+ 'hip flexor march':'Band around your feet, lying or standing, drive one knee up against the band.',
+ 'bench press':'Feet flat, shoulder blades pinched. Lower the bar to your chest, press up.',
+ 'pull-ups':'Hang from a bar, pull your chest to the bar. Use a band if you need help.',
+ 'push press':'Dip slightly at the knees, then drive the weight overhead using your legs.',
+ 'rows':'Pull the weight to your lower ribs, squeeze your shoulder blades.',
+ 'push-ups':'Straight body, chest to the floor, press up.',
+ 'med ball slams':'Lift the ball overhead and slam it down as hard as you can.',
+ 'goblet':'Hold a dumbbell at your chest. Sit between your heels, stand tall.'};
+const howTo=ex=>{const l=ex.toLowerCase();let best='';for(const k in HOW)if(l.includes(k)&&k.length>best.length)best=k;return best?HOW[best]:''};
+const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function detailHTML(d){
+  const sec=(h,body)=>body?`<section><h4>${h}</h4>${body}</section>`:'';
+  const ul=a=>a&&a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  const parts=d.items.map(x=>{
+    const lvl=x.k==='lift'?'lift':x.k==='hard'?'hard':x.k==='med'?'med':x.k==='race'?'hard':'easy';
+    const ty=x.k==='lift'?'lift':x.k==='race'?'race_day':x.k==='rest'?'rest':x.t==='Shakeout'?'shake':x.ty||'';
+    let main='';
+    if(x.lift)main=`<ol class="exl">${x.d.split(' · ').map(e=>{const h=howTo(e);return `<li><b>${esc(e)}</b>${h?`<span>${esc(h)}</span>`:''}<div class="viz" data-viz="${slug(e.replace(/\d.*$/,''))}"></div></li>`}).join('')}</ol>`+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
+    else main=(x.d?`<p>${esc(x.d)}</p>`:'')+(x.tg&&x.tg.some(t=>isFinite(t[1]))?ul(x.tg.filter(t=>isFinite(t[1])).map(t=>t[0]+': '+fmt(t[1])+(paceOf(t[0],t[1])?' ('+paceOf(t[0],t[1])+')':''))):'')+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
+    if(x.mine)return `<article><h3>${esc(x.t)} <span class="tag">your run</span></h3>${main}${sec('Tip',`<p>${esc(x.k==='hard'?'Your own hard session: TrackKick keeps its hard sessions out of your recovery after it.':'Your own session: run it how your coach or group does.')}</p>`)}</article>`;
+    if(x.k==='rest')return `<article><h3>Rest</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
+    return `<article><h3>${esc(x.t)}${x.order?` <span class="tag">${esc(x.order)} your run</span>`:''}</h3><div class="viz" data-viz="${slug(x.base||x.t)}"></div>
+      ${sec('Why',WHY[ty]?`<p>${esc(WHY[ty])}</p>`:'')}${sec('Warm-up',ul(WARM[lvl]))}${sec(x.lift?'Exercises':'Main set',main)}${sec('Cool-down',ul(COOL[lvl]))}${sec('Coaching tip',TIP[ty]?`<p>${esc(TIP[ty])}</p>`:'')}</article>`}).join('');
+  return `<header><h2>${FULL[d.i]} <small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small></h2><button class="sh-x" data-close aria-label="Close">×</button></header>${parts}`;
+}
+let DAYMAP={};
+const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;sheet.innerHTML='<div class="sh-in" role="dialog" aria-modal="true" aria-label="Workout details"><div id="shc"></div></div>';document.body.appendChild(sheet);
+const openDetail=k=>{const d=DAYMAP[k];if(!d)return;$('shc').innerHTML=detailHTML(d);sheet.hidden=false;document.body.style.overflow='hidden';sheet.querySelector('[data-close]')?.focus()};
+const closeDetail=()=>{sheet.hidden=true;document.body.style.overflow=''};
+sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))closeDetail()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeDetail()});
 const DIST=e=>(EVS[e]||[0])[0];
 function refTime(E){const D=DIST(E),own=parseT(S.p['pb'+E]);if(isFinite(own))return own;
   let best=null;for(const e of Object.keys(EVS)){const t=parseT(S.p['pb'+e]);if(!isFinite(t))continue;
@@ -444,13 +558,19 @@ function plan(ws){
   }
     days.forEach(d=>{if(free(d.i)){const l=left(d.i),x=swd(qs(M,T.easy,ph,WK+d.i+swN(d.i),'easy'));d.items.push(x)}d.warn=warns[d.i];
     let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>0&&!warns[d.i])d.rec=d.items.some(x=>!x.mine&&(x.k==='hard'||x.k==='med'))?'About '+Math.round(l.h)+' h of recovery left from '+l.who.name+'. Warm up well and ease off if your legs feel flat.':'Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
-  /* weight room: on hard days first (keep hard days hard and easy days easy), spaced out, never in the last 2 days before a meet */
+  /* weight room: never on hard days or the day before one, never in the last 2 days before a meet.
+     Power lifts (needs fresh legs) go before the easy run; strength and stability go after it. */
   const nL=(T.lift||{})[ph]||0;
-  if(nL){const rank=d=>{if(d.items.some(x=>x.k==='rest'||x.k==='race'))return -1;if(mi>=0&&d.i>=mi-2)return -1;
-      if(d.items.some(x=>!x.mine&&x.k==='hard'))return 4;if(d.items.some(x=>x.mine&&x.k==='hard'))return 3;if(d.items.some(x=>x.k==='med'))return 2;return left(d.i).h>0?.5:1};
-    const picks=[];for(const c of days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i)){if(picks.length>=nL)break;if(picks.some(p=>Math.abs(p.i-c.d.i)<2))continue;picks.push(c.d)}
-    picks.forEach((d,k)=>{const x=pickW(grp(M),'lift',WK+k*2+((S.swaps&&S.swaps[d.key+'L'])||0)),hd=d.items.some(y=>y.k==='hard');
-      d.items.push({k:'lift',lift:1,lk:d.key+'L',t:'Gym: '+x.t,d:x.d,pz:ph==='race'?'Meet week: 2 sets of each, light, nothing to failure.':ph==='sharpen'?'Sharpening: drop a set from each and move the weight fast.':hd?'Do this after your running, same day.':'Keep it controlled. Stop a rep or two before failure.'})})}
+  if(nL){const isHard=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race');
+    const rank=d=>{if(isHard(d.i)||d.items.some(x=>x.k==='rest'))return -1;if(mi>=0&&d.i>=mi-2)return -1;
+      if(isHard(d.i+1)||(d.i===6&&isHard(0)))return -1;return d.items.some(x=>x.k==='med')?2:isHard(d.i-1)?1.5:1};
+    const cands=days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i),picks=[];
+    for(const gap of [2,1])for(const c of cands){if(picks.length>=nL)break;if(picks.includes(c.d)||picks.some(p=>Math.abs(p.i-c.d.i)<gap))continue;picks.push(c.d)}
+    picks.forEach((d,k)=>{const x=pickW(grp(M),'lift',WK+k*2+((S.swaps&&S.swaps[d.key+'L'])||0)),fresh=/power|olympic|plyo/i.test(x.t);
+      const run=d.items.some(y=>y.k!=='lift'&&y.k!=='rest'),team=d.items.some(y=>y.mine);const order=!run?'':fresh&&!team?'before':'after';
+      const it={k:'lift',lift:1,lk:d.key+'L',t:'Gym: '+x.t,base:x.t,d:x.d,order,
+        pz:(order==='before'?'Do this before your run, while your legs are fresh. Keep the run after it easy.':order==='after'?(team?'Lift after your session, so practice isn\'t on tired legs.':'Run first, then lift. The run stays relaxed and the lifts can be heavier.'):'')+(ph==='race'?' Meet week: 2 sets of each, light, nothing to failure.':ph==='sharpen'?' Sharpening: drop a set from each and move the weight fast.':'')};
+      if(order==='before'){const j=d.items.findIndex(y=>!y.mine);d.items.splice(j<0?d.items.length:j,0,it)}else d.items.push(it)})}
   const mx=maxHR();
   days.forEach(d=>{const l=S.logs[d.key];const he=hrEff(l);if(!l||he<3)return;
     if(!d.items.every(x=>x.k==='easy'||x.k==='rest'||x.k==='lift'))return;
@@ -467,6 +587,7 @@ function render(){
   norm();if(!S.p.events.includes(ev))ev=S.p.main;
   const ws=addD(monday(today),off*7);
   const {days,ph,wo,mi,notes,hc}=plan(ws);
+  DAYMAP={};days.forEach(d=>DAYMAP[d.key]=d);
   const place={};days.forEach(d=>d.items.forEach(x=>{if(!x.mine&&x.k==='hard')place[x.t]=d.i}));
   const msg=[];
   if(changed&&lastPlace&&lastOff===off){for(const t in place)if(lastPlace[t]!==undefined&&lastPlace[t]!==place[t])msg.push(t+' moved to '+FULL[place[t]]+'.');for(const t in place)if(lastPlace[t]===undefined)msg.push(t+' added on '+FULL[place[t]]+'.');for(const t in lastPlace)if(place[t]===undefined)msg.push(t+' taken out to keep the week manageable.')}
@@ -490,14 +611,14 @@ function render(){
   const tk=keyOf(today);
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
-    const its=d.items.map(x=>`<div class="it ${x.k}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(lg){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
       const cmp=tgt&&isFinite(av)?` (target ${fmt(tgt[0][1])}, ${av<=tgt[0][1]?'on pace':fmt(av-tgt[0][1])+' s off'})`:'';
       done=`<div class="done"><b>Done.</b> ${ts.length?'Average '+esc(fmt(av))+esc(cmp)+'. ':''}${lg.feel?'Effort '+esc(lg.feel)+'/5. ':''}${lg.hr?'Avg HR '+esc(lg.hr)+'. ':''}${lg.km?esc(lg.km)+' km':''}${lg.min?(lg.km?' in ':'')+esc(lg.min)+' min':''}${lg.km&&lg.min&&parseFloat(lg.km)>0?' ('+esc(fmt(parseFloat(lg.min)*60/parseFloat(lg.km)).replace(/\.\d$/,''))+' /km)':''}${lg.km||lg.min?'. ':''}${lg.rec?'Recovery '+esc(lg.rec)+' h. ':''}${lg.src?'From '+esc(lg.src)+'. ':''}${esc(lg.note||'')}</div>`}
     const open=openLog===d.key;
-    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div>${its}${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${lg?'Edit log':'Log it'}</button></div>
+    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${lg?'Edit log':'Log it'}</button></div>
     <form class="lg" data-f="${d.key}" ${open?'':'hidden'}><div><label for="t-${d.key}">Rep times (comma between)</label><input id="t-${d.key}" name="times" placeholder="32.4, 32.9, 33.1" value="${esc(lg?.times||'')}"></div>
     <div class="grid2"><div><label for="f-${d.key}">How hard it was (1 to 5)</label><select id="f-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(lg?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
     <div><label for="r-${d.key}">Watch recovery time (hours)</label><input id="r-${d.key}" name="rec" inputmode="numeric" placeholder="e.g. 90" value="${esc(lg?.rec||'')}"></div>
@@ -676,10 +797,12 @@ $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)retur
 $('addfx').onclick=()=>{const id='f'+Date.now();S.fixed.push({id,day:2,name:'',eff:3,rec:''});changed=true;save();render();$('fixed').querySelector(`.fx[data-id="${id}"] .dt`)?.focus()};
 $('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const k=e.target.dataset.k;if(!row||!k)return;const f=S.fixed.find(x=>x.id===row.dataset.id);if(!f)return;f[k]=k==='day'||k==='eff'?+e.target.value:e.target.value.trim();if(k==='title'&&f.title===autoTitle(f))f.title='';if(k==='eff')delete f.kind;changed=true;save();render()});
 $('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;S.fixed=S.fixed.filter(x=>x.id!==id);changed=true;save();render()});
+$('week').addEventListener('keydown',e=>{const o=e.target.closest&&e.target.closest('[data-open]');if(o&&e.target===o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(o.dataset.open)}});
 $('week').addEventListener('click',e=>{
   const sk=e.target.closest('[data-swap]');if(sk){const k=sk.dataset.swap;S.swaps=S.swaps||{};S.swaps[k]=(S.swaps[k]||0)+1;save();render();return}
   const k=e.target.dataset.log;if(k){openLog=openLog===k?null:k;render();if(openLog)$('t-'+k)?.focus();return}
-  const dk=e.target.dataset.del;if(dk){delete S.logs[dk];openLog=null;save({log:dk});render()}
+  const dk=e.target.dataset.del;if(dk){delete S.logs[dk];openLog=null;save({log:dk});render();return}
+  if(!e.target.closest('button,input,select,textarea,form,a,label')){const o=e.target.closest('[data-open]');if(o)openDetail(o.dataset.open)}
 });
 $('imp').addEventListener('change',async e=>{const fs=[...(e.target.files||[])];if(!fs.length)return;let n=0;const days=new Set();
   for(const f of fs){try{const t=await f.text();
