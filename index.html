@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796820286">
+<meta name="tk-build" content="1796825635">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -87,7 +87,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
 .exl{padding-left:22px;margin:4px 0}.exl li{margin:8px 0}.exl b{display:block}.exl .rs{display:block;font-style:normal;font-size:14px;color:var(--ink);opacity:.85}.exl span{display:block;color:var(--mute);font-size:15px;line-height:1.45}
 .viz:empty{display:none}
-.it.lift{border-color:#9b8cff}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
+.it.lift{border-color:#9b8cff}.it.miss{opacity:.5}.it.miss h3{text-decoration:line-through}.mb{color:var(--mute)}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
 .it h3{font-size:22px}
 .tag{font:600 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
 .it p{margin:4px 0 0;color:var(--mute)}
@@ -148,7 +148,8 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 
 <main>
   <section class="band wrap">
-    <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button></div></div>
+    <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button><button id="sickb" class="sv" type="button" aria-expanded="false">I'm sick</button></div></div>
+    <form id="sickf" class="lg" hidden><div class="grid2"><div><label for="sk-n">Sick for how many days?</label><select id="sk-n"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div><div><label for="sk-d">Starting</label><input id="sk-d" type="date"></div></div><p class="hint" style="margin:6px 0">Those days become rest, and you ease back in with easy runs before hard sessions return.</p><div class="nav" style="margin:0"><button class="pri" type="submit">Save</button><button type="button" id="sk-clr">I'm better: clear sick days from today</button></div></form>
     <p class="banner" id="banner" role="status" hidden></p>
     <ul class="week" id="week"></ul>
     <p class="note">Hard sessions wait until your recovery time is up. Starter numbers are an example: change them below.</p>
@@ -588,6 +589,25 @@ function plan(ws){
     const pct=Math.round(parseFloat(l.hr)/mx.v*100),zt=z2top(),cap=zt>80?zt:Math.round(mx.v*.75);
     d.hr='Average HR '+l.hr+(zt>80?' is above your Zone 2 top of '+zt:' is about '+pct+'% of your max'+(mx.est?' (estimated)':''))+'. That is a '+(he>=4?'hard':'medium')+' effort, not easy. Slow down until it feels truly easy.';
     notes.push(FULL[d.i]+"'s easy run was harder than planned, so it now counts as a "+(he>=4?'hard':'medium')+' day and hard sessions wait for you to recover.')});
+  /* sick days: rest. Coming back: as many easy days as you were sick (up to 3) before hard work returns. */
+  const SK=S.sick||{},MS=S.miss||{},tI=Math.round((today-ws)/864e5);
+  const sickBefore=d=>{let n=0,gap=0;for(let j=1;j<=10;j++){const k=keyOf(addD(d.d,-j));if(SK[k])n++;else if(n)break;else gap++}return {n,gap}};
+  days.forEach(d=>{
+    if(SK[d.key]){d.items=[{k:'rest',t:'Sick day',d:'Rest, fluids and sleep. No training. Below-the-neck symptoms or a fever mean full rest.',sick:1}];d.rec=null;return}
+    const sb=sickBefore(d);
+    if(sb.n&&sb.gap<Math.min(3,sb.n)){let eased=false;
+      d.items=d.items.filter(x=>x.k!=='lift').map(x=>{if(x.mine||!(x.k==='hard'||x.k==='med'))return x;eased=true;const e=qs(S.p.main,TPL[grp(S.p.main)].easy,ph,WK+d.i,'easy');e.t='Easing back in: '+e.t.toLowerCase();return e});
+      if(eased)notes.push(FULL[d.i]+' is an easy day while you get back from being sick.')}});
+  /* missed days: move a missed hard or medium session to the next safe day this week, or skip it */
+  days.forEach(d=>{if(!MS[d.key]||SK[d.key])return;d.missed=1;d.items.forEach(x=>x.missed=1);
+    for(const x of d.items.filter(y=>!y.mine&&(y.k==='hard'||y.k==='med'))){let tgt=null;
+      for(let i=Math.max(d.i+1,tI);i<7;i++){const t=days[i];if(SK[t.key]||MS[t.key]||(mi>=0&&i>=mi-2))continue;
+        if(t.items.some(y=>y.mine||y.moved||y.k==='hard'||y.k==='med'||y.k==='race'||y.k==='rest'||y.t.startsWith('Easing')))continue;
+        if(left(i).h>(x.k==='hard'?24:36))continue;if(x.k==='hard'&&[i-1,i+1].some(j=>j>=0&&j<7&&days[j].items.some(y=>!y.missed&&(y.k==='hard'||y.k==='race'))))continue;tgt=t;break}
+      if(tgt){tgt.items=[{...x,missed:0,sw:0,moved:FULL[d.i]}]}
+      else notes.push(FULL[d.i]+"'s "+x.t.toLowerCase()+" was missed and no safe day is left this week, so it's skipped. Don't cram it in.")}});
+  /* after moves, no gym the day before a hard session */
+  days.forEach(d=>{const n=days[d.i+1];if(n&&n.items.some(y=>!y.missed&&(y.k==='hard'||y.k==='race')))d.items=d.items.filter(y=>y.k!=='lift')});
   const hc=Math.round(load()*2)/2;
   return {days,ph,wo,mi,notes,hc};
 }
@@ -622,7 +642,7 @@ function render(){
   const tk=keyOf(today);
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
-    const its=d.items.map(x=>`<div class="it ${x.k}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}${x.missed?' miss':''}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(hasRunLog(lg)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
@@ -636,7 +656,7 @@ function render(){
       <div><label for="gm-${d.key}">Time in minutes</label><input id="gm-${d.key}" name="min" inputmode="numeric" placeholder="e.g. 45" value="${esc(gl?.min||'')}"></div>
       <div style="grid-column:1/-1"><label for="gn-${d.key}">Note</label><input id="gn-${d.key}" name="note" placeholder="e.g. squats felt heavy" value="${esc(gl?.note||'')}"></div></div>
       <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${gl?'<button type="button" data-gdel="'+d.key+'">Remove gym log</button>':''}</div></form>`:'';
-    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}${gdone}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit log':'Log it'}</button>${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
+    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}${gdone}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${d.key<=tk&&!(S.sick||{})[d.key]?`<button data-miss="${d.key}" class="mb">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
     <form class="lg" data-f="${d.key}" ${open?'':'hidden'}><div><label for="t-${d.key}">Rep times (comma between)</label><input id="t-${d.key}" name="times" placeholder="32.4, 32.9, 33.1" value="${esc(lg?.times||'')}"></div>
     <div class="grid2"><div><label for="f-${d.key}">How hard it was (1 to 5)</label><select id="f-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(lg?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
     <div><label for="r-${d.key}">Watch recovery time (hours)</label><input id="r-${d.key}" name="rec" inputmode="numeric" placeholder="e.g. 90" value="${esc(lg?.rec||'')}"></div>
@@ -714,7 +734,7 @@ function save(what){
   clearTimeout(tmr);tmr=setTimeout(async()=>{
     try{
       if(what&&what.log!==undefined){const l=S.logs[what.log];if(l)await col.doc('log-'+what.log).set({kind:'log',date:what.log,...l});else await col.doc('log-'+what.log).delete()}
-      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{}});
+      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{},miss:S.miss||{},sick:S.sick||{}});
       $('save').textContent='Saved to your Claude account.';
     }catch(e){$('save').textContent='Saved in this browser only (account save failed).'}
   },what&&what.log!==undefined?0:600);
@@ -729,7 +749,7 @@ function save(what){
     col=c;
     let got=false;const logs={};let st=null;
     for(const s of snap.docs){const x=s.data();if(!x)continue;if(x.kind==='settings'){st=x;got=true}else if(x.kind==='log'&&x.date){const {kind,date,...rest}=x;logs[date]=rest;got=true}}
-    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps}}S.logs={...S.logs,...logs};render()}
+    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps};if(st.miss)S.miss={...st.miss};if(st.sick)S.sick={...st.sick}}S.logs={...S.logs,...logs};render()}
     $('save').textContent='Saved to your Claude account.';
   }catch(e){}
 })();
@@ -817,6 +837,7 @@ $('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const
 $('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;S.fixed=S.fixed.filter(x=>x.id!==id);changed=true;save();render()});
 $('week').addEventListener('keydown',e=>{const o=e.target.closest&&e.target.closest('[data-open]');if(o&&e.target===o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(o.dataset.open)}});
 $('week').addEventListener('click',e=>{
+  const mk=e.target.closest('[data-miss]');if(mk){const k=mk.dataset.miss;S.miss=S.miss||{};if(S.miss[k])delete S.miss[k];else S.miss[k]=1;changed=true;save();render();return}
   const sk=e.target.closest('[data-swap]');if(sk){const k=sk.dataset.swap;S.swaps=S.swaps||{};S.swaps[k]=(S.swaps[k]||0)+1;save();render();return}
   const k=e.target.dataset.log;if(k){openLog=openLog===k?null:k;render();if(openLog)(/G$/.test(k)?$('g0-'+k.slice(0,-1)):$('t-'+k))?.focus();return}
   const dk=e.target.dataset.del;if(dk){const g=S.logs[dk]&&S.logs[dk].gym;if(g)S.logs[dk]={gym:g};else delete S.logs[dk];openLog=null;save({log:dk});render();return}
@@ -842,6 +863,9 @@ $('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;cons
   const k=f.dataset.f;
   S.logs[k]={...(S.logs[k]&&S.logs[k].gym?{gym:S.logs[k].gym}:{}),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:String(fd.get('km')||'').trim(),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
   openLog=null;changed=true;save({log:k});render()});
+$('sickb').onclick=()=>{const f=$('sickf');f.hidden=!f.hidden;$('sickb').setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden){$('sk-d').value=keyOf(today);$('sk-n').focus()}};
+$('sickf').addEventListener('submit',e=>{e.preventDefault();const st=parseKey($('sk-d').value||keyOf(today)),n=+$('sk-n').value||1;S.sick=S.sick||{};for(let i=0;i<n;i++)S.sick[keyOf(addD(st,i))]=1;$('sickf').hidden=true;$('sickb').setAttribute('aria-expanded','false');changed=true;save();render();say('Get well soon. Sick days are now rest, and the plan eases you back in.')});
+$('sk-clr').onclick=()=>{const tk=keyOf(today);for(const k in (S.sick||{}))if(k>=tk)delete S.sick[k];$('sickf').hidden=true;changed=true;save();render();say('Welcome back. Your first days back stay easy.')};
 render();
 }
 </script>
