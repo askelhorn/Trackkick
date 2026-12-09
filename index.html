@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796819032">
+<meta name="tk-build" content="1796819303">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,7 +75,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .dn small{display:block;font:500 14px Barlow,sans-serif;color:var(--mute);margin-top:4px}
 .it{border-left:6px solid var(--easy);padding-left:12px}
 .it+.it{margin-top:10px}
-.it.hard{border-color:var(--red2)}.it.med{border-color:#e8893a}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
+.it.hard{border-color:var(--red2)}.it.med{border-color:#e8893a}.it.lift{border-color:#9b8cff}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
 .it h3{font-size:22px}
 .tag{font:600 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
 .it p{margin:4px 0 0;color:var(--mute)}
@@ -299,6 +299,23 @@ w('L','tempo','2k threshold reps',c=>R(c,2,3,3)+' × 2000m, 3 min jog between',(
 w('L','tempo','Cruise intervals',c=>R(c,3,4,5)+' × 1600m at threshold, 1 min jog between',(G,D)=>[['each 1600',G/D*1600*1.07]]);
 w('L','tempo','Progression run','30–40 min, starting easy and finishing at threshold for the last 10 min');
 w('L','hill','Hill 60s','8 × 60 s up a moderate hill, jog down');
+/* ----- weight room ----- */
+w('S','lift','Max strength','Back squat 4 × 4 heavy · Power clean 4 × 3 · Romanian deadlift 3 × 5 · Hip thrust 3 × 6 · Hanging knee raises 3 × 10');
+w('S','lift','Power','Hang clean 4 × 3 · Jump squat 4 × 5 (light bar) · Box jumps 4 × 4 · Med ball scoop toss 4 × 4 · Pallof press 3 × 10 each side');
+w('S','lift','Single-leg strength','Bulgarian split squat 4 × 5 each · Step-ups 3 × 6 each · Nordic hamstring curls 3 × 5 · Single-leg calf raise 3 × 12 · Copenhagen plank 3 × 20 s');
+w('S','lift','Posterior chain','Trap-bar deadlift 4 × 4 · Glute-ham raise 3 × 6 · Kettlebell swings 3 × 10 · Banded hip flexor march 3 × 10 each · Back extensions 3 × 10');
+w('S','lift','Olympic lifts + plyos','Dumbbell snatch 4 × 3 each · Front squat 4 × 4 · Depth jumps 4 × 4 · Bounds 3 × 20m · Ab wheel 3 × 8');
+w('S','lift','Upper body + core','Bench press 4 × 5 · Pull-ups 4 × 6 · Dumbbell push press 3 × 6 · Rows 3 × 8 · Russian twists 3 × 20');
+w('Q E','lift','Strength','Back squat 4 × 5 · Romanian deadlift 3 × 6 · Walking lunges 3 × 8 each · Calf raises 3 × 15 · Plank 3 × 45 s');
+w('Q E','lift','Power endurance','Jump squats 3 × 8 · Box jumps 3 × 5 · Kettlebell swings 3 × 15 · Split-squat jumps 3 × 6 each · Dead bugs 3 × 10');
+w('Q E','lift','Single-leg strength','Bulgarian split squat 3 × 6 each · Step-ups 3 × 8 each · Single-leg RDL 3 × 8 each · Nordic curls 3 × 4 · Side plank 3 × 30 s');
+w('Q E','lift','Gym circuit','3 rounds, 1 min between: goblet squat 10 · push-ups 12 · step-ups 8 each · kettlebell swings 15 · plank 40 s');
+w('Q E','lift','Upper body + core','Push press 3 × 6 · Pull-ups 3 × 6 · Dumbbell rows 3 × 10 · Med ball slams 3 × 10 · Hollow hold 3 × 30 s');
+w('M L','lift','Runner strength','Goblet squat 3 × 8 · Single-leg RDL 3 × 8 each · Step-ups 3 × 10 each · Calf raises 3 × 15 straight and bent knee · Plank 3 × 45 s');
+w('M L','lift','Hips and stability','Clamshells 3 × 15 · Side-lying leg raises 3 × 12 · Single-leg glute bridge 3 × 10 · Band monster walks 3 × 15m · Bird dogs 3 × 10');
+w('M L','lift','Heavy and simple','Trap-bar deadlift 3 × 5 · Bulgarian split squat 3 × 6 each · Tibialis raises 3 × 15 · Copenhagen plank 3 × 20 s · Dead bugs 3 × 10');
+w('M L','lift','Plyos for running economy','Pogo hops 3 × 20 · Skips for height 3 × 20m · Box step-downs 3 × 8 each · Single-leg hops 3 × 10 each · Calf raises 3 × 20');
+w('M L','lift','Core + upper body','Push-ups 3 × 12 · Rows 3 × 10 · Pallof press 3 × 10 each side · Side plank 3 × 30 s · Superman holds 3 × 20 s');
 /* ----- easy days ----- */
 w('Q','easy','Easy run','20–25 min easy, then 4 × 80m strides');
 w('Q','easy','Easy run on grass','20–25 min easy on grass or trails, then 6 × 60m strides');
@@ -330,12 +347,12 @@ w('L','long','Long run, steady finish','14–16 km relaxed, last 2 km a little q
 const GC={sprint:'S','400':'Q','800':'E',mid:'M',dist:'L'};
 /* Weekly template per runner type: hard sessions by phase, a medium day, what easy days are, and the longer day. */
 const TPL={
- sprint:{build:['speed','se'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',long:null,str:'Then 20 min strength: squats, RDLs, step-ups, hip thrusts, core'},
- '400':{build:['se','speed'],sharpen:['se','race'],race:['race'],med:'tempo',easy:'easy',long:'long',str:'Then 20 min strength: squats, lunges, single-leg work, core'},
- '800':{build:['race','int'],sharpen:['race','se'],race:['race'],med:'tempo',easy:'easy',long:'long',str:'Then 20 min strength: lunges, step-ups, calf raises, core'},
- mid:{build:['int','race'],sharpen:['race','int'],race:['race'],med:'hill',easy:'easy',long:'long',str:'Then 15 min strength: single-leg work, calf raises, core'},
- dist:{build:['int','tempo'],sharpen:['int','race'],race:['race'],med:'hill',easy:'easy',long:'long',str:''}};
-const FALL={speed:['se','race'],se:['race','speed'],race:['se','int'],int:['race','tempo'],tempo:['int','hill'],hill:['tempo','int'],light:['easy'],easy:['light'],long:['easy']};
+ sprint:{build:['speed','se'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',long:null,lift:{build:3,sharpen:2,race:1}},
+ '400':{build:['se','speed'],sharpen:['se','race'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:2,sharpen:2,race:1}},
+ '800':{build:['race','int'],sharpen:['race','se'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:1}},
+ mid:{build:['int','race'],sharpen:['race','int'],race:['race'],med:'hill',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:0}},
+ dist:{build:['int','tempo'],sharpen:['int','race'],race:['race'],med:'hill',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:0}}};
+const FALL={lift:['lift'],speed:['se','race'],se:['race','speed'],race:['se','int'],int:['race','tempo'],tempo:['int','hill'],hill:['tempo','int'],light:['easy'],easy:['light'],long:['easy']};
 const listFor=(gr,ty)=>{const code=GC[gr];for(const t of [ty,...(FALL[ty]||[])]){const l=W.filter(x=>x.ty===t&&x.g.split(' ').includes(code));if(l.length)return l}return W.filter(x=>x.ty==='easy')};
 const pickW=(gr,ty,n)=>{const l=listFor(gr,ty);return l[((n||0)%l.length+l.length)%l.length]};
 const DIST=e=>(EVS[e]||[0])[0];
@@ -425,12 +442,18 @@ function plan(ws){
     const r=(top.map(e=>e.pos+1).find(free))??[4,2,3,1].find(free);
     if(r!==undefined)days[r].items.push(sess('rest',ph,v));
   }
-  let strDone=mi>=0;
-  days.forEach(d=>{if(free(d.i)){const l=left(d.i),x=swd(qs(M,T.easy,ph,WK+d.i+swN(d.i),'easy'));if(!strDone&&l.h<=0&&T.str){x.t+=' + strength';x.d+='. '+T.str;strDone=true}d.items.push(x)}d.warn=warns[d.i];
+    days.forEach(d=>{if(free(d.i)){const l=left(d.i),x=swd(qs(M,T.easy,ph,WK+d.i+swN(d.i),'easy'));d.items.push(x)}d.warn=warns[d.i];
     let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>0&&!warns[d.i])d.rec=d.items.some(x=>!x.mine&&(x.k==='hard'||x.k==='med'))?'About '+Math.round(l.h)+' h of recovery left from '+l.who.name+'. Warm up well and ease off if your legs feel flat.':'Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
+  /* weight room: on hard days first (keep hard days hard and easy days easy), spaced out, never in the last 2 days before a meet */
+  const nL=(T.lift||{})[ph]||0;
+  if(nL){const rank=d=>{if(d.items.some(x=>x.k==='rest'||x.k==='race'))return -1;if(mi>=0&&d.i>=mi-2)return -1;
+      if(d.items.some(x=>!x.mine&&x.k==='hard'))return 4;if(d.items.some(x=>x.mine&&x.k==='hard'))return 3;if(d.items.some(x=>x.k==='med'))return 2;return left(d.i).h>0?.5:1};
+    const picks=[];for(const c of days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i)){if(picks.length>=nL)break;if(picks.some(p=>Math.abs(p.i-c.d.i)<2))continue;picks.push(c.d)}
+    picks.forEach((d,k)=>{const x=pickW(grp(M),'lift',WK+k*2+((S.swaps&&S.swaps[d.key+'L'])||0)),hd=d.items.some(y=>y.k==='hard');
+      d.items.push({k:'lift',lift:1,lk:d.key+'L',t:'Gym: '+x.t,d:x.d,pz:ph==='race'?'Meet week: 2 sets of each, light, nothing to failure.':ph==='sharpen'?'Sharpening: drop a set from each and move the weight fast.':hd?'Do this after your running, same day.':'Keep it controlled. Stop a rep or two before failure.'})})}
   const mx=maxHR();
   days.forEach(d=>{const l=S.logs[d.key];const he=hrEff(l);if(!l||he<3)return;
-    if(!d.items.every(x=>x.k==='easy'||x.k==='rest'))return;
+    if(!d.items.every(x=>x.k==='easy'||x.k==='rest'||x.k==='lift'))return;
     const pct=Math.round(parseFloat(l.hr)/mx.v*100),zt=z2top(),cap=zt>80?zt:Math.round(mx.v*.75);
     d.hr='Average HR '+l.hr+(zt>80?' is above your Zone 2 top of '+zt:' is about '+pct+'% of your max'+(mx.est?' (estimated)':''))+'. That is a '+(he>=4?'hard':'medium')+' effort, not easy. Slow down until it feels truly easy.';
     notes.push(FULL[d.i]+"'s easy run was harder than planned, so it now counts as a "+(he>=4?'hard':'medium')+' day and hard sessions wait for you to recover.')});
@@ -467,7 +490,7 @@ function render(){
   const tk=keyOf(today);
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
-    const its=d.items.map(x=>`<div class="it ${x.k}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}</h3>${x.d?`<p>${esc(x.d)}</p>`:''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(lg){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
