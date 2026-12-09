@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796819676">
+<meta name="tk-build" content="1796820016">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -68,7 +68,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .pace span{font-size:14px;color:#ffe9e3}
 .wrap{max-width:1240px;margin:0 auto}
 .week{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
-.day{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.day{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 16px;padding:18px 0;border-bottom:2px solid #ffffff26;align-items:start}
 .day.today{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 14%,transparent),transparent)}
 .dn{font:700 22px "Barlow Condensed",sans-serif;line-height:1}
 .swp{margin-top:8px;min-height:40px;width:40px;padding:0;border-radius:999px;font-size:20px;line-height:1;color:var(--ink)}.swp:hover{border-color:var(--red2)}
@@ -87,7 +87,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
 .exl{padding-left:22px;margin:4px 0}.exl li{margin:8px 0}.exl b{display:block}.exl span{display:block;color:var(--mute);font-size:15px;line-height:1.45}
 .viz:empty{display:none}
-.it.lift{border-color:#9b8cff}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
+.it.lift{border-color:#9b8cff}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex .rst{list-style:none;margin-left:-18px;margin-top:4px;font-size:14px;font-style:italic}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
 .it h3{font-size:22px}
 .tag{font:600 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
 .it p{margin:4px 0 0;color:var(--mute)}
@@ -157,7 +157,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
   <section class="band cols">
     <div>
       <h2>Runs you already do</h2>
-      <p class="hint">Team practice, a fun run, a race. Keep the suggested name or type your own (clear it to get a suggestion back), add a description, rate it 1 to 5, and add your watch's recovery time if you have it. TrackKick keeps its own hard sessions out of your recovery window.</p>
+      <p class="hint">Team practice, races, fun runs. Rate each 1–5 and add your watch's recovery hours if you have them. TrackKick plans around them.</p>
       <div id="fixed"></div>
       <button id="addfx">+ Add a run</button>
     </div>
@@ -235,14 +235,14 @@ const w=(g,ty,t,d,tg)=>W.push({g,ty,t,d,tg});
 const at=(m,f)=>(G,D)=>[['each '+m,G/D*m*f]];
 const R=(c,race,sharp,build)=>c.r?race:c.s?sharp:build;
 /* ----- sprint (100/200) ----- */
-w('S Q','speed','Starts and 60s',c=>'6 × 30m starts, walk back, then '+R(c,3,4,4)+' × 60m fast, full rest',at(60,1.07));
+w('S Q','speed','Starts and 60s',c=>'6 × 30m starts, walk back, then '+R(c,3,4,4)+' × 60m fast, 4 min rest',at(60,1.07));
 w('S Q','speed','Flying 30s and 80s','4 × flying 30m (20m build-up), then 3 × 80m at race speed, 5 min rest',at(80,1.03));
 w('S','speed','Block starts and 100s',c=>'6 × block starts to 20m, then '+R(c,2,3,3)+' × 100m at 95%, 8 min rest',at(100,1.04));
 w('S Q','speed','Acceleration ladder','2 sets of 20, 30, 40, 50, 60m from a 3-point start. Walk back, 5 min between sets. Drive low, then rise');
-w('S','speed','Flying 20s and 40s','5 × flying 20m (25m build-up), then 4 × 40m from blocks. Full rest');
-w('S','speed','Resisted sprints','6 × 20m with a sled or partner holding a band, then 4 × 30m free. Walk back');
+w('S','speed','Flying 20s and 40s','5 × flying 20m (25m build-up), then 4 × 40m from blocks. 3 min rest');
+w('S','speed','Resisted sprints','6 × 20m with a sled or partner holding a band, then 4 × 30m free. Walk back, 2 min between');
 w('S Q','speed','Hill sprints','8 × 40m up a steep hill, walk back, then 4 × 30m flat sprints');
-w('S','speed','Wickets and fly 20s','A-skips, B-skips, 6 × wicket runs, then 4 × flying 20m. Knees up, quick feet');
+w('S','speed','Wickets and fly 20s','A-skips, B-skips, 6 × wicket runs (walk back), then 4 × flying 20m, 3 min rest. Knees up, quick feet');
 w('S','se','150s at race speed',c=>R(c,3,4,5)+' × 150m, 6–8 min full rest',at(150,1));
 w('S','se','Speed endurance 120s',c=>R(c,2,3,3)+' sets of 2 × 120m at 95%, 2 min between reps, 6 min between sets',at(120,1.04));
 w('S','se','250s',c=>R(c,2,2,3)+' × 250m at 95%, 12 min full rest',at(250,1.06));
@@ -251,7 +251,7 @@ w('S','se','Broken 300s',c=>R(c,1,2,2)+' sets of 200m + 100m with 1 min rest. 12
 w('S','se','Lactic 80s',c=>R(c,2,3,3)+' sets of 3 × 80m at 95%. 90 s between reps, 6 min between sets',at(80,1.04));
 w('S','race','Bend runs',c=>R(c,3,4,4)+' × 120m on the bend from blocks at race speed. 8 min rest',at(120,1));
 w('S','race','Race-model 200','100m on the bend from blocks, 10 min rest, then 2 × 120m flying at race speed',at(100,1));
-w('S','race','Practice race 150','Full warm-up, then 1 × 150m all out from blocks. Then 2 × 60m relaxed',at(150,.98));
+w('S','race','Practice race 150','Full warm-up, then 1 × 150m all out from blocks. 8 min rest, then 2 × 60m relaxed',at(150,.98));
 w('S','tempo','Tempo 100s on grass',c=>R(c,6,10,12)+' × 100m at about 70%, walk back. Builds fitness without a long run');
 w('S Q','tempo','Tempo 200s',c=>R(c,4,6,8)+' × 200m at about 70%, walk 200m between');
 w('S','tempo','Grass circuit','10 × 100m at 65–70% on grass, with 10 push-ups or 15 sit-ups between each');
@@ -312,22 +312,22 @@ w('L','tempo','Cruise intervals',c=>R(c,3,4,5)+' × 1600m at threshold, 1 min jo
 w('L','tempo','Progression run','30–40 min, starting easy and finishing at threshold for the last 10 min');
 w('L','hill','Hill 60s','8 × 60 s up a moderate hill, jog down');
 /* ----- weight room ----- */
-w('S','lift','Max strength','Back squat 4 × 4 heavy · Power clean 4 × 3 · Romanian deadlift 3 × 5 · Hip thrust 3 × 6 · Hanging knee raises 3 × 10');
-w('S','lift','Power','Hang clean 4 × 3 · Jump squat 4 × 5 (light bar) · Box jumps 4 × 4 · Med ball scoop toss 4 × 4 · Pallof press 3 × 10 each side');
-w('S','lift','Single-leg strength','Bulgarian split squat 4 × 5 each · Step-ups 3 × 6 each · Nordic hamstring curls 3 × 5 · Single-leg calf raise 3 × 12 · Copenhagen plank 3 × 20 s');
-w('S','lift','Posterior chain','Trap-bar deadlift 4 × 4 · Glute-ham raise 3 × 6 · Kettlebell swings 3 × 10 · Banded hip flexor march 3 × 10 each · Back extensions 3 × 10');
-w('S','lift','Olympic lifts + plyos','Dumbbell snatch 4 × 3 each · Front squat 4 × 4 · Depth jumps 4 × 4 · Bounds 3 × 20m · Ab wheel 3 × 8');
-w('S','lift','Upper body + core','Bench press 4 × 5 · Pull-ups 4 × 6 · Dumbbell push press 3 × 6 · Rows 3 × 8 · Russian twists 3 × 20');
-w('Q E','lift','Strength','Back squat 4 × 5 · Romanian deadlift 3 × 6 · Walking lunges 3 × 8 each · Calf raises 3 × 15 · Plank 3 × 45 s');
-w('Q E','lift','Power endurance','Jump squats 3 × 8 · Box jumps 3 × 5 · Kettlebell swings 3 × 15 · Split-squat jumps 3 × 6 each · Dead bugs 3 × 10');
-w('Q E','lift','Single-leg strength','Bulgarian split squat 3 × 6 each · Step-ups 3 × 8 each · Single-leg RDL 3 × 8 each · Nordic curls 3 × 4 · Side plank 3 × 30 s');
+w('S','lift','Max strength','Back squat 4 × 4 heavy · Power clean 4 × 3 · Romanian deadlift 3 × 5 · Hip thrust 3 × 6 · Hanging knee raises 3 × 10 · Rest 2–3 min between sets');
+w('S','lift','Power','Hang clean 4 × 3 · Jump squat 4 × 5 (light bar) · Box jumps 4 × 4 · Med ball scoop toss 4 × 4 · Pallof press 3 × 10 each side · Rest 2–3 min between sets');
+w('S','lift','Single-leg strength','Bulgarian split squat 4 × 5 each · Step-ups 3 × 6 each · Nordic hamstring curls 3 × 5 · Single-leg calf raise 3 × 12 · Copenhagen plank 3 × 20 s · Rest 60–90 s between sets');
+w('S','lift','Posterior chain','Trap-bar deadlift 4 × 4 · Glute-ham raise 3 × 6 · Kettlebell swings 3 × 10 · Banded hip flexor march 3 × 10 each · Back extensions 3 × 10 · Rest 2 min between sets');
+w('S','lift','Olympic lifts + plyos','Dumbbell snatch 4 × 3 each · Front squat 4 × 4 · Depth jumps 4 × 4 · Bounds 3 × 20m · Ab wheel 3 × 8 · Rest 2–3 min between sets');
+w('S','lift','Upper body + core','Bench press 4 × 5 · Pull-ups 4 × 6 · Dumbbell push press 3 × 6 · Rows 3 × 8 · Russian twists 3 × 20 · Rest 90 s between sets');
+w('Q E','lift','Strength','Back squat 4 × 5 · Romanian deadlift 3 × 6 · Walking lunges 3 × 8 each · Calf raises 3 × 15 · Plank 3 × 45 s · Rest 2 min between sets');
+w('Q E','lift','Power endurance','Jump squats 3 × 8 · Box jumps 3 × 5 · Kettlebell swings 3 × 15 · Split-squat jumps 3 × 6 each · Dead bugs 3 × 10 · Rest 90 s between sets');
+w('Q E','lift','Single-leg strength','Bulgarian split squat 3 × 6 each · Step-ups 3 × 8 each · Single-leg RDL 3 × 8 each · Nordic curls 3 × 4 · Side plank 3 × 30 s · Rest 60–90 s between sets');
 w('Q E','lift','Gym circuit','3 rounds, 1 min between: goblet squat 10 · push-ups 12 · step-ups 8 each · kettlebell swings 15 · plank 40 s');
-w('Q E','lift','Upper body + core','Push press 3 × 6 · Pull-ups 3 × 6 · Dumbbell rows 3 × 10 · Med ball slams 3 × 10 · Hollow hold 3 × 30 s');
-w('M L','lift','Runner strength','Goblet squat 3 × 8 · Single-leg RDL 3 × 8 each · Step-ups 3 × 10 each · Calf raises 3 × 15 straight and bent knee · Plank 3 × 45 s');
-w('M L','lift','Hips and stability','Clamshells 3 × 15 · Side-lying leg raises 3 × 12 · Single-leg glute bridge 3 × 10 · Band monster walks 3 × 15m · Bird dogs 3 × 10');
-w('M L','lift','Heavy and simple','Trap-bar deadlift 3 × 5 · Bulgarian split squat 3 × 6 each · Tibialis raises 3 × 15 · Copenhagen plank 3 × 20 s · Dead bugs 3 × 10');
-w('M L','lift','Plyos for running economy','Pogo hops 3 × 20 · Skips for height 3 × 20m · Box step-downs 3 × 8 each · Single-leg hops 3 × 10 each · Calf raises 3 × 20');
-w('M L','lift','Core + upper body','Push-ups 3 × 12 · Rows 3 × 10 · Pallof press 3 × 10 each side · Side plank 3 × 30 s · Superman holds 3 × 20 s');
+w('Q E','lift','Upper body + core','Push press 3 × 6 · Pull-ups 3 × 6 · Dumbbell rows 3 × 10 · Med ball slams 3 × 10 · Hollow hold 3 × 30 s · Rest 90 s between sets');
+w('M L','lift','Runner strength','Goblet squat 3 × 8 · Single-leg RDL 3 × 8 each · Step-ups 3 × 10 each · Calf raises 3 × 15 straight and bent knee · Plank 3 × 45 s · Rest 60–90 s between sets');
+w('M L','lift','Hips and stability','Clamshells 3 × 15 · Side-lying leg raises 3 × 12 · Single-leg glute bridge 3 × 10 · Band monster walks 3 × 15m · Bird dogs 3 × 10 · Rest 45–60 s between sets');
+w('M L','lift','Heavy and simple','Trap-bar deadlift 3 × 5 · Bulgarian split squat 3 × 6 each · Tibialis raises 3 × 15 · Copenhagen plank 3 × 20 s · Dead bugs 3 × 10 · Rest 2 min between sets');
+w('M L','lift','Plyos for running economy','Pogo hops 3 × 20 · Skips for height 3 × 20m · Box step-downs 3 × 8 each · Single-leg hops 3 × 10 each · Calf raises 3 × 20 · Rest 1–2 min between sets');
+w('M L','lift','Core + upper body','Push-ups 3 × 12 · Rows 3 × 10 · Pallof press 3 × 10 each side · Side plank 3 × 30 s · Superman holds 3 × 20 s · Rest 60 s between sets');
 /* ----- easy days ----- */
 w('Q','easy','Easy run','20–25 min easy, then 4 × 80m strides');
 w('Q','easy','Easy run on grass','20–25 min easy on grass or trails, then 6 × 60m strides');
@@ -455,7 +455,7 @@ function detailHTML(d){
     const lvl=x.k==='lift'?'lift':x.k==='hard'?'hard':x.k==='med'?'med':x.k==='race'?'hard':'easy';
     const ty=x.k==='lift'?'lift':x.k==='race'?'race_day':x.k==='rest'?'rest':x.t==='Shakeout'?'shake':x.ty||'';
     let main='';
-    if(x.lift)main=`<ol class="exl">${x.d.split(' · ').map(e=>{const h=howTo(e);return `<li><b>${esc(e)}</b>${h?`<span>${esc(h)}</span>`:''}<div class="viz" data-viz="${slug(e.replace(/\d.*$/,''))}"></div></li>`}).join('')}</ol>`+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
+    if(x.lift)main=`<ol class="exl">${x.d.split(' · ').filter(e=>!/^Rest /.test(e)).map(e=>{const h=howTo(e);return `<li><b>${esc(e)}</b>${h?`<span>${esc(h)}</span>`:''}<div class="viz" data-viz="${slug(e.replace(/\d.*$/,''))}"></div></li>`}).join('')}</ol>`+((x.d.match(/Rest [^·]+$/)||[''])[0]?`<p><b>${esc(x.d.match(/Rest [^·]+$/)[0])}</b></p>`:'')+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
     else main=(x.d?`<p>${esc(x.d)}</p>`:'')+(x.tg&&x.tg.some(t=>isFinite(t[1]))?ul(x.tg.filter(t=>isFinite(t[1])).map(t=>t[0]+': '+fmt(t[1])+(paceOf(t[0],t[1])?' ('+paceOf(t[0],t[1])+')':''))):'')+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
     if(x.mine)return `<article><h3>${esc(x.t)} <span class="tag">your run</span></h3>${main}${sec('Tip',`<p>${esc(x.k==='hard'?'Your own hard session: TrackKick keeps its hard sessions out of your recovery after it.':'Your own session: run it how your coach or group does.')}</p>`)}</article>`;
     if(x.k==='rest')return `<article><h3>Rest</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
@@ -611,7 +611,7 @@ function render(){
   const tk=keyOf(today);
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
-    const its=d.items.map(x=>`<div class="it ${x.k}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>/^Rest /.test(e)?`<li class="rst">${esc(e)}</li>`:`<li>${esc(e)}</li>`).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(lg){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
