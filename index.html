@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796818645">
+<meta name="tk-build" content="1796819032">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,6 +58,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .swap .laps div{animation:rise .45s both .2s}
 .cues .cue:hover{filter:brightness(1.15)}.cues .cue.kick{background:#e5a50a;color:#1b1206}
 .cues small{font-size:14px;opacity:.85;white-space:nowrap}
+.cues .tip{grid-column:1/-1;font-size:15px;line-height:1.4;font-weight:500;text-transform:none;letter-spacing:0;margin-top:2px}
 .cues b{font:700 20px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.02em;text-transform:uppercase}
 .cues .sp{display:block;font-style:normal;font-size:12px;opacity:.8;text-align:right}.cues em{font-style:normal;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:no-preference){.swap .pace,.swap .cues li{animation:rise .45s both}.swap .cues li:nth-child(2){animation-delay:.06s}.swap .cues li:nth-child(3){animation-delay:.12s}.swap .cues li:nth-child(4){animation-delay:.18s}}
@@ -203,6 +204,7 @@ const PLANS={'100':[[0,30,'Drive out low'],[30,60,'Rise and accelerate'],[60,100
  'mile':[[0,409,'Get out, find a spot'],[409,1209,'Settle, run even laps'],[1209,1409,'Move up, close the gaps'],[1409,1609,'Kick at 200 to go',1]],
  '3000':[[0,400,'Relaxed start'],[400,2200,'Settle into rhythm'],[2200,2600,'Start winding up'],[2600,3000,'Kick on the last lap',1]],
  '5000':[[0,400,'Relaxed start'],[400,4000,'Settle into rhythm'],[4000,4600,'Push the last 1k'],[4600,5000,'Kick on the last lap',1]]};
+const TIPS={"100": ["Push hard into the blocks and stay low for the first 6–8 steps. Short, powerful steps, eyes down.", "Let your body rise naturally as you build speed. Longer strides, still pushing back, arms pumping.", "You're at top speed now, so don't force it. Stay tall and loose, and run through the line, not to it."], "200": ["Explode out of the blocks and run the inside of your lane. Lean into the curve.", "Use the bend to slingshot onto the straight. Keep building speed until about 100m.", "Hold your speed without forcing it. Relax your face and shoulders so you don't tie up.", "Everyone slows here; the winner slows least. Drive the arms, knees up, through the line."], "400": ["Get up to speed in the first 50m, close to your 200 pace, then relax into the race.", "Stay quick but relaxed, about 90% effort. Long strides, loose shoulders. This is where you save energy.", "Start lifting your effort before your legs get heavy. Stay tall and don't sit back.", "Your legs will be tired, so let your arms do the work. Knees up, keep your form, run through the line."], "800": ["Run the first 100m hard enough to get a good spot before the break-in line. Stay out of boxes.", "Relax onto your goal pace and stay close to the inside of lane 1 to save distance.", "The bell lap is where races are won. Sit on the leader's shoulder, ready to move.", "Go on the last bend, not the straight. Drive the arms and hold your form all the way."], "1500": ["Get out cleanly and find a spot near the front so you don't get boxed in.", "Run even laps on your goal splits. Tuck in behind someone and save energy.", "With about 400m to go, move up and close any gaps so you're in place for the kick.", "Go hard off the final bend. Stay tall, drive the arms and run through the line."], "mile": ["Get out cleanly and find a spot near the front so you don't get boxed in.", "Run even laps on your goal splits. Tuck in behind someone and save energy.", "With about 400m to go, move up and close any gaps so you're in place for the kick.", "Go hard off the final bend. Stay tall, drive the arms and run through the line."], "3000": ["Don't go out too fast. Settle into the pack and stay relaxed.", "Lock onto even lap times. Tuck in behind someone and let them block the wind.", "Gradually lift the pace. Stay on the shoulder of the runners ahead.", "Give everything on the last lap. Drive the arms down the home straight."], "5000": ["Don't go out too fast. Settle into the pack and stay relaxed.", "Lock onto even lap times. Tuck in behind someone and let them block the wind.", "Gradually lift the pace. Stay on the shoulder of the runners ahead.", "Give everything on the last lap. Drive the arms down the home straight."]};
 const planOf=e=>PLANS[e]||[];
 const splitAt=(e,m)=>{const D=EVS[e][0];const pts=[[0,0],...(SPL[e]||[]).map(f=>[parseFloat(f[1]),f[0]]),[D,1]];for(let i=1;i<pts.length;i++){if(m<=pts[i][0]){const [a,fa]=pts[i-1],[b,fb]=pts[i];return fa+(fb-fa)*(m-a)/(b-a)}}return 1};
 let off=0,ev=S.p.main,col=null,openLog=null,changed=false,lastPlace=null,lastOff=0;
@@ -402,10 +404,10 @@ function plan(ws){
     if(load()>=MAXH){notes.push('Left out '+sx.t.toLowerCase()+': this week is already hard enough.');return}
     let best=-1,bs=-1,why='';
     for(let i=0;i<7;i++){if(!free(i))continue;if(mi>=0&&i>mi-3)continue;
-      const l=left(i);if(l.h>0){why=why||('still recovering from '+l.who.name);continue}
+      const l=left(i);if(l.h>24){why=why||('still recovering from '+l.who.name);continue}
       let gap=9;for(const e of ev){if(e.pos>i&&e.eff>=4)gap=Math.min(gap,e.pos-i);if(e.pos<i&&e.eff>=3)gap=Math.min(gap,i-e.pos)}
       if(gap<2){why=why||'every open day is right next to a hard day';continue}
-      if(gap>bs){bs=gap;best=i}}
+      const sc=gap-left(i).h/24;if(sc>bs){bs=sc;best=i}}
     if(best<0){notes.push('Left out '+sx.t.toLowerCase()+': no open day this week is clear of your recovery time and hard days.');return}
     const sw=swN(best);const sy=sw?qs(E,ty,ph,vv+sw,'hard'):sx;sy.sw=1;used.add(sy.t);
     days[best].items.push(sy);const nm=FULL[best]+"'s "+sy.t.toLowerCase();ev.push({pos:best,eff:4,rec:48,name:nm});
@@ -416,7 +418,7 @@ function plan(ws){
   if(longDay!==undefined)days[longDay].items.push(swd(qs(M,T.long,ph,WK+swN(longDay),'easy')));
   /* one medium day (tempo for sprinters to 800s, hills for 1500 up), kept clear of the hard days */
   if(mi<0&&T.med&&load()+.5<=MAXH){let best=-1,bs=-1;
-    for(let i=0;i<7;i++){if(!free(i)||left(i).h>0)continue;let gap=9;for(const e of ev){if(e.eff>=4)gap=Math.min(gap,Math.abs(e.pos-i))}if(gap<2)continue;if(gap>bs){bs=gap;best=i}}
+    for(let i=0;i<7;i++){if(!free(i)||left(i).h>36)continue;let gap=9;for(const e of ev){if(e.eff>=4)gap=Math.min(gap,Math.abs(e.pos-i))}if(gap<2)continue;if(gap>bs){bs=gap;best=i}}
     if(best>=0){const m=swd(qs(M,T.med,ph,WK+swN(best),'med'));days[best].items.push(m);ev.push({pos:best,eff:3,rec:30,name:FULL[best]+"'s "+m.t.toLowerCase()})}}
   if(!days.some(d=>d.items.some(x=>x.k==='rest'))){
     const top=ev.filter(e=>e.pos>=0&&e.pos<6&&e.eff>=4).sort((a,b)=>b.eff-a.eff||b.rec-a.rec);
@@ -425,7 +427,7 @@ function plan(ws){
   }
   let strDone=mi>=0;
   days.forEach(d=>{if(free(d.i)){const l=left(d.i),x=swd(qs(M,T.easy,ph,WK+d.i+swN(d.i),'easy'));if(!strDone&&l.h<=0&&T.str){x.t+=' + strength';x.d+='. '+T.str;strDone=true}d.items.push(x)}d.warn=warns[d.i];
-    let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>0&&!warns[d.i])d.rec='Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
+    let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>0&&!warns[d.i])d.rec=d.items.some(x=>!x.mine&&(x.k==='hard'||x.k==='med'))?'About '+Math.round(l.h)+' h of recovery left from '+l.who.name+'. Warm up well and ease off if your legs feel flat.':'Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
   const mx=maxHR();
   days.forEach(d=>{const l=S.logs[d.key];const he=hrEff(l);if(!l||he<3)return;
     if(!d.items.every(x=>x.k==='easy'||x.k==='rest'))return;
@@ -455,7 +457,7 @@ function render(){
   {const e=ev,[D,U]=EVS[e],g=parseT(S.p['g'+e]),pb=parseT(S.p['pb'+e]);
    $('paces').innerHTML=`<div class="pace"><span>${esc(lblE(e))} goal pace</span><b>${esc(isFinite(g)?fmt(g/D*U)+' / '+(U===1000?'km':U+'m'):'Set a goal below')}</b><span>${esc(isFinite(g)?(isFinite(pb)?(pb>g?fmt(pb-g)+' s to find':'Goal reached'):'First race to come'):'')}</span></div>`+(isFinite(pb)?`<div class="pace"><span>Best</span><b>${esc(fmt(pb))}</b><span>goal ${esc(fmt(g))}</span></div>`:'');
    if(lastEv!==e)selSeg=null;
-   $('cues').innerHTML=planOf(e).map((c,n,a)=>{const on=selSeg===null?(n===a.length-1&&c[3]):selSeg===n;return `<li><button class="cue${on?' kick':''}" data-seg="${n}" aria-pressed="${selSeg===n}"><small>${c[0]}–${c[1]}m</small><b>${esc(c[2])}</b><em>${isFinite(g)?esc('at '+c[1]+'m '+fmt(g*splitAt(e,c[1]))):''}</em></button></li>`}).join('');
+   $('cues').innerHTML=planOf(e).map((c,n,a)=>{const on=selSeg===null?(n===a.length-1&&c[3]):selSeg===n;return `<li><button class="cue${on?' kick':''}" data-seg="${n}" aria-pressed="${selSeg===n}"><small>${c[0]}–${c[1]}m</small><b>${esc(c[2])}</b><em>${isFinite(g)?esc('at '+c[1]+'m '+fmt(g*splitAt(e,c[1]))):''}</em>${selSeg===n&&TIPS[e]&&TIPS[e][n]?`<span class="tip">${esc(TIPS[e][n])}</span>`:''}</button></li>`}).join('');
    {const LP=S.p.indoor?200:400;let html='';
     if(D>400&&isFinite(g)){const pts=[];let m=D%LP||LP;while(m<=D+.1){pts.push(m);m+=LP}
       let prev=0;html='<h3>Lap by lap'+(S.p.indoor?' (200m indoor laps)':'')+'</h3>'+pts.map((m,n)=>{const t=g*splitAt(e,Math.min(m,D)),lt=t-prev;prev=t;
