@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796820200">
+<meta name="tk-build" content="1796820286">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -87,7 +87,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
 .exl{padding-left:22px;margin:4px 0}.exl li{margin:8px 0}.exl b{display:block}.exl .rs{display:block;font-style:normal;font-size:14px;color:var(--ink);opacity:.85}.exl span{display:block;color:var(--mute);font-size:15px;line-height:1.45}
 .viz:empty{display:none}
-.it.lift{border-color:#9b8cff}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding-left:0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
+.it.lift{border-color:#9b8cff}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
 .it h3{font-size:22px}
 .tag{font:600 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
 .it p{margin:4px 0 0;color:var(--mute)}
@@ -471,6 +471,10 @@ function detailHTML(d){
   return `<header><h2>${FULL[d.i]} <small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small></h2><button class="sh-x" data-close aria-label="Close">×</button></header>${parts}`;
 }
 let DAYMAP={};
+/* gym log helpers: exercise name without sets/reps, and the last weight logged for it before a date */
+const exName=e=>e.replace(/\s*\d.*$/,'').replace(/\s*\(.*$/,'').trim();
+const lastLift=(name,before)=>{for(const k of Object.keys(S.logs).filter(k=>k<before).sort().reverse()){const g=S.logs[k].gym;if(g&&g.ex&&g.ex[name])return g.ex[name]}return ''};
+const hasRunLog=l=>!!l&&['times','feel','rec','hr','km','min','note'].some(k=>l[k]);
 const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;sheet.innerHTML='<div class="sh-in" role="dialog" aria-modal="true" aria-label="Workout details"><div id="shc"></div></div>';document.body.appendChild(sheet);
 const openDetail=k=>{const d=DAYMAP[k];if(!d)return;$('shc').innerHTML=detailHTML(d);sheet.hidden=false;document.body.style.overflow='hidden';sheet.querySelector('[data-close]')?.focus()};
 const closeDetail=()=>{sheet.hidden=true;document.body.style.overflow=''};
@@ -621,11 +625,18 @@ function render(){
     const its=d.items.map(x=>`<div class="it ${x.k}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
-    if(lg){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
+    if(hasRunLog(lg)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
       const cmp=tgt&&isFinite(av)?` (target ${fmt(tgt[0][1])}, ${av<=tgt[0][1]?'on pace':fmt(av-tgt[0][1])+' s off'})`:'';
       done=`<div class="done"><b>Done.</b> ${ts.length?'Average '+esc(fmt(av))+esc(cmp)+'. ':''}${lg.feel?'Effort '+esc(lg.feel)+'/5. ':''}${lg.hr?'Avg HR '+esc(lg.hr)+'. ':''}${lg.km?esc(lg.km)+' km':''}${lg.min?(lg.km?' in ':'')+esc(lg.min)+' min':''}${lg.km&&lg.min&&parseFloat(lg.km)>0?' ('+esc(fmt(parseFloat(lg.min)*60/parseFloat(lg.km)).replace(/\.\d$/,''))+' /km)':''}${lg.km||lg.min?'. ':''}${lg.rec?'Recovery '+esc(lg.rec)+' h. ':''}${lg.src?'From '+esc(lg.src)+'. ':''}${esc(lg.note||'')}</div>`}
-    const open=openLog===d.key;
-    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${lg?'Edit log':'Log it'}</button></div>
+    const open=openLog===d.key,lift=d.items.find(x=>x.lift),gl=lg&&lg.gym,gopen=openLog===d.key+'G';
+    const exs=lift?lift.d.split(' · ').map(exName):[];
+    const gdone=gl?`<div class="done"><b>Gym done.</b> ${esc(Object.entries(gl.ex||{}).filter(([,v])=>v).map(([n,v])=>n+' '+v).join(' · '))}${Object.values(gl.ex||{}).some(v=>v)?'. ':''}${gl.feel?'Effort '+esc(gl.feel)+'/5. ':''}${gl.min?esc(gl.min)+' min. ':''}${esc(gl.note||'')}</div>`:'';
+    const gform=lift?`<form class="lg" data-g="${d.key}" ${gopen?'':'hidden'}><p class="hint" style="margin:0 0 6px">Weight you used for each lift (leave blank to skip).</p><div class="grid2">${exs.map((n,i)=>{const last=lastLift(n,d.key);return `<div><label for="g${i}-${d.key}">${esc(n)}</label><input id="g${i}-${d.key}" name="ex${i}" data-n="${esc(n)}" placeholder="${esc(last?'last: '+last:'e.g. 60 kg')}" value="${esc(gl?.ex?.[n]||'')}"></div>`}).join('')}
+      <div><label for="gf-${d.key}">How hard it was (1 to 5)</label><select id="gf-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(gl?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
+      <div><label for="gm-${d.key}">Time in minutes</label><input id="gm-${d.key}" name="min" inputmode="numeric" placeholder="e.g. 45" value="${esc(gl?.min||'')}"></div>
+      <div style="grid-column:1/-1"><label for="gn-${d.key}">Note</label><input id="gn-${d.key}" name="note" placeholder="e.g. squats felt heavy" value="${esc(gl?.note||'')}"></div></div>
+      <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${gl?'<button type="button" data-gdel="'+d.key+'">Remove gym log</button>':''}</div></form>`:'';
+    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}${gdone}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit log':'Log it'}</button>${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
     <form class="lg" data-f="${d.key}" ${open?'':'hidden'}><div><label for="t-${d.key}">Rep times (comma between)</label><input id="t-${d.key}" name="times" placeholder="32.4, 32.9, 33.1" value="${esc(lg?.times||'')}"></div>
     <div class="grid2"><div><label for="f-${d.key}">How hard it was (1 to 5)</label><select id="f-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(lg?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
     <div><label for="r-${d.key}">Watch recovery time (hours)</label><input id="r-${d.key}" name="rec" inputmode="numeric" placeholder="e.g. 90" value="${esc(lg?.rec||'')}"></div>
@@ -634,7 +645,7 @@ function render(){
     <div><label for="m-${d.key}">Time in minutes (optional)</label><input id="m-${d.key}" name="min" inputmode="decimal" placeholder="e.g. 58" value="${esc(lg?.min||'')}"></div>
     <div><label for="n-${d.key}">Note</label><input id="n-${d.key}" name="note" value="${esc(lg?.note||'')}"></div></div>
     <div class="fl"><label for="file-${d.key}" style="font-weight:500">Or fill from a GPX or TCX file (Garmin Connect: activity, ⚙, Export):</label><input type="file" id="file-${d.key}" data-file="${d.key}" accept=".gpx,.tcx,application/gpx+xml"></div>
-    <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${lg?'<button type="button" data-del="'+d.key+'">Remove log</button>':''}</div></form></li>`}).join('');
+    <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${hasRunLog(lg)?'<button type="button" data-del="'+d.key+'">Remove log</button>':''}</div></form>${gform}</li>`}).join('');
   S.fixed.sort((a,b)=>+a.day-+b.day);
   $('fixed').innerHTML=S.fixed.length?S.fixed.map(f=>`<div class="fx" data-id="${esc(f.id)}"><select class="dy" aria-label="Day" data-k="day">${DAYS.map((n,i)=>`<option value="${i}"${+f.day===i?' selected':''}>${n}</option>`).join('')}</select><input class="ti${f.title?'':' auto'}" aria-label="Name" data-k="title" title="Type your own name, or clear it to get an automatic one" value="${esc(titleOf(f))}"><button class="rm" aria-label="Remove" data-rm="${esc(f.id)}">×</button><select class="k" aria-label="Effort, 1 to 5" data-k="eff">${EFF.map((o,n)=>`<option value="${n+1}"${effOf(f)===n+1?' selected':''}>${o}</option>`).join('')}</select><input class="dt" aria-label="Description" data-k="name" placeholder="Description, e.g. 3x10 4x20 with bands" value="${esc(f.name||'')}"><input class="rc" aria-label="Recovery hours from your watch" data-k="rec" inputmode="numeric" placeholder="Rec. hrs (${REC[effOf(f)]})" value="${esc(f.rec??'')}"></div>`).join(''):'<p class="hint">No runs yet. Add your team practice days here.</p>';
   document.body.classList.toggle('indoor',!!S.p.indoor);$('indoor').textContent=S.p.indoor?'Outdoor':'Indoor';$('indoor').setAttribute('aria-label',S.p.indoor?'Switch to outdoor track':'Switch to indoor track');
@@ -807,8 +818,9 @@ $('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)retu
 $('week').addEventListener('keydown',e=>{const o=e.target.closest&&e.target.closest('[data-open]');if(o&&e.target===o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(o.dataset.open)}});
 $('week').addEventListener('click',e=>{
   const sk=e.target.closest('[data-swap]');if(sk){const k=sk.dataset.swap;S.swaps=S.swaps||{};S.swaps[k]=(S.swaps[k]||0)+1;save();render();return}
-  const k=e.target.dataset.log;if(k){openLog=openLog===k?null:k;render();if(openLog)$('t-'+k)?.focus();return}
-  const dk=e.target.dataset.del;if(dk){delete S.logs[dk];openLog=null;save({log:dk});render();return}
+  const k=e.target.dataset.log;if(k){openLog=openLog===k?null:k;render();if(openLog)(/G$/.test(k)?$('g0-'+k.slice(0,-1)):$('t-'+k))?.focus();return}
+  const dk=e.target.dataset.del;if(dk){const g=S.logs[dk]&&S.logs[dk].gym;if(g)S.logs[dk]={gym:g};else delete S.logs[dk];openLog=null;save({log:dk});render();return}
+  const gk=e.target.dataset.gdel;if(gk){if(S.logs[gk]){delete S.logs[gk].gym;if(!hasRunLog(S.logs[gk]))delete S.logs[gk]}openLog=null;save({log:gk});render();return}
   if(!e.target.closest('button,input,select,textarea,form,a,label')){const o=e.target.closest('[data-open]');if(o)openDetail(o.dataset.open)}
 });
 $('imp').addEventListener('change',async e=>{const fs=[...(e.target.files||[])];if(!fs.length)return;let n=0;const days=new Set();
@@ -823,8 +835,12 @@ $('week').addEventListener('change',async e=>{const k=e.target.dataset.file;if(!
   try{const r=parseFile(await f.text());if(!r)throw 0;const set=(id,v)=>{const el=$(id);if(el&&v&&!el.value)el.value=v};
     set('k-'+k,r.km);set('m-'+k,r.min);set('h-'+k,r.hr);if(r.laps.length)set('t-'+k,r.laps.join(', '));
     say('Filled from '+f.name+'. Check the numbers, then tap Save.')}catch(err){say('That file could not be read. Use a GPX or TCX export.')}});
-$('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;const k=f.dataset.f;const fd=new FormData(f);
-  S.logs[k]={times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:String(fd.get('km')||'').trim(),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
+$('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;const fd=new FormData(f);
+  if(f.dataset.g){const k=f.dataset.g,ex={};f.querySelectorAll('[data-n]').forEach(i=>{const v=i.value.trim();if(v)ex[i.dataset.n]=v});
+    S.logs[k]={...(S.logs[k]||{}),gym:{ex,feel:String(fd.get('feel')||''),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()}};
+    openLog=null;changed=true;save({log:k});render();return}
+  const k=f.dataset.f;
+  S.logs[k]={...(S.logs[k]&&S.logs[k].gym?{gym:S.logs[k].gym}:{}),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:String(fd.get('km')||'').trim(),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
   openLog=null;changed=true;save({log:k});render()});
 render();
 }
