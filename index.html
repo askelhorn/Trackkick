@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796832207">
+<meta name="tk-build" content="1796836181">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,7 +84,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .sh-in h2{margin:0;font:700 28px/1 "Barlow Condensed",sans-serif}.sh-in h2 small{font:500 16px Barlow,sans-serif;color:var(--mute)}
 .sh-x{width:44px;height:44px;border-radius:999px;font-size:24px;line-height:1;padding:0}
 .sh-in article{border-top:1px solid var(--line);padding:14px 0}.sh-in h3{margin:0 0 6px;font:700 22px/1.1 "Barlow Condensed",sans-serif}
-.sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
+.evov{list-style:none;padding:0!important}.evov li{margin:0 0 8px}#gapsel{width:100%;margin:4px 0 6px}.sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
 .exl{padding-left:22px;margin:4px 0}.exl li{margin:8px 0}.exl b{display:block}.exl .rs{display:block;font-style:normal;font-size:14px;color:var(--ink);opacity:.85}.exl span{display:block;color:var(--mute);font-size:15px;line-height:1.45}
 .viz:empty{display:none}
 .it.lift{border-color:#9b8cff}.it.miss{opacity:.5}.it.miss h3{text-decoration:line-through}.mb{color:var(--mute)}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:var(--gold)}
@@ -456,6 +456,10 @@ const restFor=ex=>{const l=ex.toLowerCase();
   return '60–90 s'};
 const howTo=ex=>{const l=ex.toLowerCase();let best='';for(const k in HOW)if(l.includes(k)&&k.length>best.length)best=k;return best?HOW[best]:''};
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const GAPS={short:['Under 20 min','Stay warm: layers on, walk and jog lightly. No second full warm-up, just 2 strides before you line up.'],
+ mid:['20–45 min','Jog 5 min right after, sip water and keep warm. 15 min out, do a few drills and 2–3 strides.'],
+ long:['45–90 min','Jog 5–10 min to cool down, eat a small snack like a banana, then sit down. 25 min out, jog, drills and 3 strides.'],
+ vlong:['Over 90 min','Do a full cool-down, eat a light snack and rest in the shade. 40 min out, repeat your full warm-up.']};
 function detailHTML(d){
   const sec=(h,body)=>body?`<section><h4>${h}</h4>${body}</section>`:'';
   const ul=a=>a&&a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
@@ -466,6 +470,12 @@ function detailHTML(d){
     if(x.lift)main=`<ol class="exl">${x.d.split(' · ').filter(e=>!/^Rest /.test(e)).map(e=>{const h=howTo(e);return `<li><b>${esc(e)}</b><em class="rs">${restFor(e)?'Rest '+restFor(e)+' between sets':''}</em>${h?`<span>${esc(h)}</span>`:''}<div class="viz" data-viz="${slug(e.replace(/\d.*$/,''))}"></div></li>`}).join('')}</ol>`+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
     else main=(x.d?`<p>${esc(x.d)}</p>`:'')+(x.tg&&x.tg.some(t=>isFinite(t[1]))?ul(x.tg.filter(t=>isFinite(t[1])).map(t=>t[0]+': '+fmt(t[1])+(paceOf(t[0],t[1])?' ('+paceOf(t[0],t[1])+')':''))):'')+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
     if(x.mine)return `<article><h3>${esc(x.t)} <span class="tag">your run</span></h3>${main}${sec('Tip',`<p>${esc(x.k==='hard'?'Your own hard session: TrackKick keeps its hard sessions out of your recovery after it.':'Your own session: run it how your coach or group does.')}</p>`)}</article>`;
+    if(x.k==='race'&&x.evs){
+      const ov=x.evs.map(m=>{const g=parseT(S.p['g'+m]),pb=parseT(S.p['pb'+m]);
+        return `<li><b>${esc(lblE(m))}</b>${isFinite(g)?' · goal '+esc(fmt(g)):''}${isFinite(pb)?' · PB '+esc(fmt(pb)):''}<br><span class="mb">${esc(planOf(m).map(c=>c[2]).join(' → '))}</span></li>`}).join('');
+      const gp=S.p.gap||'';
+      const gap=x.evs.length>1?sec('Between events',`<label for="gapsel">Time between your events</label><select id="gapsel" data-gap>${[['','Choose…'],...Object.keys(GAPS).map(k=>[k,GAPS[k][0]])].map(o=>`<option value="${o[0]}"${o[0]===gp?' selected':''}>${esc(o[1])}</option>`).join('')}</select>${gp&&GAPS[gp]?`<p>${esc(GAPS[gp][1])}</p>`:''}`):'';
+      return `<article><h3>Meet day</h3><div class="viz" data-viz="meet-day"></div>${sec('Why',`<p>${esc(WHY.race_day)}</p>`)}${sec('Warm-up',ul(WARM.hard))}${sec(x.evs.length>1?'Your events':'Your event',`<ul class="evov">${ov}</ul>`)}${gap}${sec('Cool-down',ul(COOL.hard))}</article>`}
     if(x.k==='rest')return `<article><h3>Rest</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
     return `<article><h3>${esc(x.t)}${x.order?` <span class="tag">${esc(x.order)} your run</span>`:''}</h3><div class="viz" data-viz="${slug(x.base||x.t)}"></div>
       ${sec('Why',WHY[ty]?`<p>${esc(WHY[ty])}</p>`:'')}${sec('Warm-up',ul(WARM[lvl]))}${sec(x.lift?'Exercises':'Main set',main)}${sec('Cool-down',ul(COOL[lvl]))}${sec('Coaching tip',TIP[ty]?`<p>${esc(TIP[ty])}</p>`:'')}</article>`}).join('');
@@ -480,6 +490,7 @@ const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;she
 const openDetail=k=>{const d=DAYMAP[k];if(!d)return;$('shc').innerHTML=detailHTML(d);sheet.hidden=false;document.body.style.overflow='hidden';sheet.querySelector('[data-close]')?.focus()};
 const closeDetail=()=>{sheet.hidden=true;document.body.style.overflow=''};
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))closeDetail()});
+sheet.addEventListener('change',e=>{if(!e.target.matches('[data-gap]'))return;S.p.gap=e.target.value;save();const k=Object.keys(DAYMAP).find(k=>DAYMAP[k].items.some(x=>x.k==='race'));if(k){const y=sheet.querySelector('.sh-in').scrollTop;openDetail(k);sheet.querySelector('.sh-in').scrollTop=y;$('gapsel')?.focus()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeDetail()});
 const DIST=e=>(EVS[e]||[0])[0];
 function refTime(E){const D=DIST(E),own=parseT(S.p['pb'+E]);if(isFinite(own))return own;
@@ -500,7 +511,7 @@ function sess(type,ph,v,n){
   switch(type){
   case 'rest': return {k:'rest',t:'Rest',d:'Off, or a walk and some mobility'};
   case 'shake': return {k:'easy',t:'Shakeout',d:'15 min easy, 3 strides, early night'};
-  case 'race': {const m=S.p.main,gm2=parseT(S.p['g'+m]),sp=(SPL[m]||[])[0];return {k:'race',t:'Meet day',d:'Warm up 30–40 min before your event. Go out on your goal splits.',tg:[[lblE(m)+' goal',gm2]].concat(sp?[[sp[1]+' split',gm2*sp[0]]]:[])}}
+  case 'race': {const evs=[S.p.main,S.p.second].filter(Boolean);return {k:'race',t:'Meet day',evs,d:(evs.length>1?'Racing '+evs.map(lblE).join(' and ')+'. ':'')+'Warm up 30–40 min before your first event. Tap for your race plan.',tg:evs.map(m=>[lblE(m)+' goal',parseT(S.p['g'+m])])}}
   }
 }
 const RULES=[[/race|meet|champ/,'Race'],[/tempo|threshold/,'Tempo run'],[/fartlek/,'Fartlek'],[/hill/,'Hill repeats'],[/block|start|acceler|sprint|flying|speed/,'Sprint session'],[/\d+\s*[x×]|interval|repeat|rep/,'Interval session'],[/long/,'Long run'],[/gym|weight|lift|med ?ball|core|plyo|band|drill/,'Strength and drills'],[/recover|easy|jog|shakeout|fun|friends/,'Easy run'],[/xc|cross.?country|trail/,'Trail run']];
