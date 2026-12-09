@@ -1,0 +1,74 @@
+// Strava auto-sync for the installable TrackKick app. Talks to the sync server in /sync.
+(() => {
+  const { mergeLog, render, say, save, keyOf, fmt, $ } = window.TK;
+  const SYNC = ''; // sync server address, filled in once it is deployed
+  const K = 'trackkick.strava', KP = 'trackkick.strava.pair', KD = 'trackkick.strava.done';
+  const b = $('strava');
+  if (!SYNC) { b.hidden = true; return; }
+  b.hidden = false;
+  const off = document.createElement('button');
+  off.className = 'sv'; off.textContent = 'Disconnect Strava'; off.style.fontSize = '13px';
+  b.after(off);
+  const ses = () => localStorage.getItem(K);
+  const label = () => { b.textContent = ses() ? 'Sync Strava' : 'Connect Strava'; off.hidden = !ses(); };
+  const done = () => { try { return new Set(JSON.parse(localStorage.getItem(KD) || '[]')); } catch (e) { return new Set(); } };
+
+  async function claim() {
+    const pair = localStorage.getItem(KP);
+    if (!pair || ses()) return false;
+    try {
+      const r = await (await fetch(SYNC + '/claim?pair=' + pair)).json();
+      if (r.session) { localStorage.setItem(K, r.session); localStorage.removeItem(KP); label(); say('Strava connected. New runs will fill in by themselves.'); return true; }
+    } catch (e) {}
+    return false;
+  }
+
+  async function pull(loud) {
+    const s = ses(); if (!s) return;
+    try {
+      const r = await fetch(SYNC + '/runs', { headers: { Authorization: 'Bearer ' + s } });
+      if (r.status === 401) { localStorage.removeItem(K); label(); if (loud) say('Strava was disconnected. Tap Connect Strava to link it again.'); return; }
+      const { runs = [] } = await r.json();
+      const seen = done(), cut = keyOf(new Date(Date.now() - 60 * 864e5)), by = {};
+      for (const a of runs) {
+        if (!a.date || a.date < cut || seen.has(a.id)) continue;
+        const x = by[a.date] || (by[a.date] = { m: 0, s: 0, hrw: 0, hrs: 0, n: [], laps: [], ids: [] });
+        x.ids.push(a.id); x.m += a.m || 0; x.s += a.s || 0;
+        if (a.hr && a.s) { x.hrw += a.hr * a.s; x.hrs += a.s; }
+        if (a.name) x.n.push(a.name);
+        // Reps: laps clearly quicker than the run's average pace (skips warm-up, cool-down and recoveries).
+        const avg = a.m ? a.s / a.m : 0, L = a.laps || [];
+        const reps = L.filter(l => l.m >= 50 && l.m <= 2000 && avg && l.s / l.m < avg * 0.92);
+        if (reps.length >= 2 && reps.length < L.length) x.laps.push(...reps.map(l => fmt(l.s)));
+      }
+      const ks = Object.keys(by);
+      for (const k of ks) {
+        const x = by[k];
+        mergeLog(k, { km: x.m ? (x.m / 1000).toFixed(2) : '', min: x.s ? (x.s / 60).toFixed(0) : '', hr: x.hrs ? String(Math.round(x.hrw / x.hrs)) : '', note: x.n.join(' + '), src: 'Strava' });
+        if (x.laps.length && !TK.S.logs[k].times) { TK.S.logs[k].times = x.laps.join(', '); save({ log: k }); }
+        x.ids.forEach(i => seen.add(i));
+      }
+      localStorage.setItem(KD, JSON.stringify([...seen].slice(-400)));
+      if (ks.length) { render(); say('Added ' + ks.length + (ks.length === 1 ? ' day' : ' days') + ' of runs from Strava.'); }
+      else if (loud) say('Up to date with Strava.');
+    } catch (e) { if (loud) say('Strava could not be reached just now. Try again in a minute.'); }
+  }
+
+  b.onclick = async () => {
+    if (ses()) { b.disabled = true; b.textContent = 'Syncing…'; await pull(true); b.disabled = false; label(); return; }
+    const pair = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).toLowerCase();
+    localStorage.setItem(KP, pair);
+    window.open(SYNC + '/connect?pair=' + pair, '_blank') || (location.href = SYNC + '/connect?pair=' + pair);
+    say('Approve TrackKick on Strava, then come back here.');
+  };
+  off.onclick = async () => {
+    const s = ses(); localStorage.removeItem(K); label();
+    if (s) fetch(SYNC + '/disconnect', { method: 'POST', headers: { Authorization: 'Bearer ' + s } }).catch(() => {});
+    say('Strava disconnected. Runs already added stay in your log.');
+  };
+
+  const wake = async () => { if (await claim()) setTimeout(() => pull(false), 4000); else pull(false); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+  window.addEventListener('focus', () => claim());
+  label(); wake();
+})();

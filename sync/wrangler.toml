@@ -1,0 +1,12 @@
+name = "trackkick-sync"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+STRAVA_CLIENT_ID = "__CLIENT_ID__"
+APP_URL = "https://askelhorn.github.io/Trackkick/"
+VERIFY_TOKEN = "trackkick-hook"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "__KV_ID__"
