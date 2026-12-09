@@ -263,9 +263,8 @@ const pick=(B,A,gm,n)=>{const l=[B[gm],...A[gm]];return l[((n||0)%l.length+l.len
 function sess(type,ph,v,n){
   const race=ph==='race',sharp=ph==='sharpen',c={r:race,s:sharp},gm=grp(S.p.main);
   if(type[0]==='q'){const E=type.slice(1),G=parseT(S.p['g'+E]),D=(EVS[E]||[400])[0],L=LIB[grp(E)];
-    const fn=L[((v%L.length)+L.length)%L.length],a=fn(G,D,c),C=refTime(E);
-    if(a.tg&&isFinite(C)){const b=fn(C,D,c);a.tg=a.tg.map((t,k)=>[t[0],b.tg[k][1],t[1]])}
-    return {k:'hard',...a,src:isFinite(C)?'Based on your times':'Based on your goal'}}
+    const fn=L[((v%L.length)+L.length)%L.length],C=refTime(E),useG=isFinite(G),a=fn(useG?G:C,D,c);
+    return {k:'hard',...a,src:useG?'Based on your goal':'Based on your times'}}
   switch(type){
   case 'long':{const x=pick(LONG,LONG2,gm,n);return {k:'easy',pz:easyPace(),t:x[0],d:race?'Meet week, so go about half as long. '+x[1]:x[1]}}
   case 'easy':{const x=pick(EASY,EASY2,gm,n);return {k:'easy',pz:easyPace(),t:x[0],d:x[1]}}
