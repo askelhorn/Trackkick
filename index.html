@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796781722">
+<meta name="tk-build" content="1796781854">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -89,7 +89,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);background:var(--card);border-top:1px solid var(--line)}
 label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
 input,select{font:16px Barlow,sans-serif;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
-input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-webkit-appearance:none;appearance:none;display:block;height:44px;line-height:44px;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}input[type=date]::-webkit-datetime-edit{padding:0}.grid2>*{min-width:0}
+input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-webkit-appearance:none;appearance:none;display:block;height:44px;line-height:44px;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}input[type=date]::-webkit-datetime-edit{padding:0}.grid2>*{min-width:0}.grid2 input,.grid2 select{height:48px;min-height:48px}.grid2 label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fx{display:grid;grid-template-columns:84px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px}
 .fx .ti{font-weight:600}.fx .ti.auto{color:var(--mute);font-weight:500}
@@ -154,11 +154,11 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
       <div class="chips" id="chips"></div>
       <div class="grid2" id="evrows"></div>
       <div class="grid2" style="margin-top:12px">
-        <div><label for="meet">Next meet</label><input id="meet" type="date"></div>
         <div><label for="main">Main event</label><select id="main"></select></div>
+        <div><label for="meet">Next meet</label><input id="meet" type="date"></div>
         <div><label for="second">Second event</label><select id="second"></select></div>
-        <div><label for="maxhr">Max heart rate (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
-        <div><label for="age">Age (optional, if no max HR)</label><input id="age" inputmode="numeric"></div>
+        <div><label for="maxhr">Max HR (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
+        <div style="grid-column:1/-1"><label for="age">Age (optional, used if no max HR)</label><input id="age" inputmode="numeric"></div>
       </div>
       <p class="note">Type times like 56.2 or 2:14.8. Heart rate is optional; with it, TrackKick checks your easy runs really were easy. <span class="save" id="save">Saved on this phone.</span></p>
       <div class="nav"><button id="bk">Download backup</button><label class="btnl" for="rs" style="border-color:var(--line)">Restore backup</label><input type="file" id="rs" accept=".json" hidden></div>
