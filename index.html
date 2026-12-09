@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796836193">
+<meta name="tk-build" content="1796837964">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -459,7 +459,9 @@ const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/
 const GAPS={short:['Under 20 min','Stay warm: layers on, walk and jog lightly. No second full warm-up, just 2 strides before you line up.'],
  mid:['20–45 min','Jog 5 min right after, sip water and keep warm. 15 min out, do a few drills and 2–3 strides.'],
  long:['45–90 min','Jog 5–10 min to cool down, eat a small snack like a banana, then sit down. 25 min out, jog, drills and 3 strides.'],
- vlong:['Over 90 min','Do a full cool-down, eat a light snack and rest in the shade. 40 min out, repeat your full warm-up.']};
+ vlong:['1.5–2.5 hours','Do a full cool-down and eat a light snack like a sandwich or bar. Rest in the shade with your feet up. 40 min out, repeat your full warm-up.'],
+ h4:['2.5–4 hours','Cool down, change into dry clothes and eat a proper light meal early in the gap. Rest, sip water, and stay out of the sun. 45 min out, a full warm-up as if it is your first race.'],
+ h6:['4–6 hours','Treat it as two race days. Cool down, eat a normal meal straight away, then rest or even nap. Walk for 10 min halfway through so your legs don\'t stiffen. 45–50 min out, your full warm-up again.']};
 function detailHTML(d){
   const sec=(h,body)=>body?`<section><h4>${h}</h4>${body}</section>`:'';
   const ul=a=>a&&a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
