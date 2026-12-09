@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796825635">
+<meta name="tk-build" content="1796831531">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -544,14 +544,14 @@ function plan(ws){
   const MAXH=3,used=new Set();
   want.forEach(([E,ty],qn)=>{
     let vv=WK+qn*3,sx=qs(E,ty,ph,vv,'hard');for(let k=0;k<6&&used.has(sx.t);k++){vv++;sx=qs(E,ty,ph,vv,'hard')}
-    if(load()>=MAXH){notes.push('Left out '+sx.t.toLowerCase()+': this week is already hard enough.');return}
+    if(load()>=MAXH){notes.push('Skipped '+sx.t.toLowerCase()+': week is hard enough.');return}
     let best=-1,bs=-1,why='';
     for(let i=0;i<7;i++){if(!free(i))continue;if(mi>=0&&i>mi-3)continue;
       const l=left(i);if(l.h>24){why=why||('still recovering from '+l.who.name);continue}
       let gap=9;for(const e of ev){if(e.pos>i&&e.eff>=4)gap=Math.min(gap,e.pos-i);if(e.pos<i&&e.eff>=3)gap=Math.min(gap,i-e.pos)}
       if(gap<2){why=why||'every open day is right next to a hard day';continue}
       const sc=gap-left(i).h/24;if(sc>bs){bs=sc;best=i}}
-    if(best<0){notes.push('Left out '+sx.t.toLowerCase()+': no open day this week is clear of your recovery time and hard days.');return}
+    if(best<0){notes.push('Skipped '+sx.t.toLowerCase()+': no day clear of recovery.');return}
     const sw=swN(best);const sy=sw?qs(E,ty,ph,vv+sw,'hard'):sx;sy.sw=1;used.add(sy.t);
     days[best].items.push(sy);const nm=FULL[best]+"'s "+sy.t.toLowerCase();ev.push({pos:best,eff:4,rec:48,name:nm});
     /* the plan repeats weekly, so also count this session in last and next week (keeps Sunday and Monday from both being hard) */
@@ -624,7 +624,7 @@ function render(){
   if(changed&&lastPlace&&lastOff===off){for(const t in place)if(lastPlace[t]!==undefined&&lastPlace[t]!==place[t])msg.push(t+' moved to '+FULL[place[t]]+'.');for(const t in place)if(lastPlace[t]===undefined)msg.push(t+' added on '+FULL[place[t]]+'.');for(const t in lastPlace)if(place[t]===undefined)msg.push(t+' taken out to keep the week manageable.')}
   changed=false;lastPlace=place;lastOff=off;
   const bn=$('banner');const all=[...msg,...notes];bn.hidden=!all.length;
-  bn.innerHTML=all.length?'<b>'+(msg.length?'Plan rearranged.':'Kept your week manageable.')+'</b> '+all.map(esc).join(' ')+' <span>'+hc+' hard '+(hc===1?'day':'days')+' this week.</span>':'';
+  bn.innerHTML=all.length?'<b>'+(msg.length?'Plan changed.':'Week kept light.')+'</b> '+all.map(esc).join(' ')+' <span>'+hc+' hard '+(hc===1?'day':'days')+'.</span>':'';
   const lbl={race:'Meet week: lighter, sharper',sharpen:'Sharpening phase',build:'Building phase'}[ph];
   $('phase').textContent=lbl+(mi<0&&wo>0&&wo<99?' · '+wo+(wo===1?' week':' weeks')+' to your meet':'');
   const end=addD(ws,6);
