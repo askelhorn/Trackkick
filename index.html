@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796781854">
+<meta name="tk-build" content="1796818645">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -211,48 +211,131 @@ const EFF=['1 Very easy','2 Easy','3 Medium','4 Hard','5 Very hard'];const FULL=
 /* ---------- sessions ---------- */
 const SPL={'100':[[.55,'50m']],'200':[[.53,'100m']],'400':[[.2218,'100m'],[.4782,'200m'],[.7309,'300m']],'800':[[.2423,'200m'],[.4885,'400m'],[.7423,'600m']]};
 const grp=e=>['100','200'].includes(e)?'sprint':e==='400'?'400':e==='800'?'800':(e==='1500'||e==='mile')?'mid':'dist';
-const LIB={
- sprint:[
-  (G,D,c)=>({t:'Starts and 60s',d:'6 × 30m starts, walk back, then '+(c.r?3:4)+' × 60m fast, full rest',tg:[['each 60',G/D*60*1.07]]}),
-  (G,D,c)=>({t:'Flying 30s and 80s',d:'4 × flying 30m (20m build-up), then 3 × 80m at race speed, 5 min rest',tg:[['each 80',G/D*80*1.03]]}),
-  (G,D,c)=>({t:'150s at race speed',d:(c.r?3:c.s?4:5)+' × 150m, 6–8 min full rest',tg:[['each 150',G/D*150]]}),
-  (G,D,c)=>({t:'Speed endurance 120s',d:(c.r?2:3)+' sets of 2 × 120m at 95%, 2 min between reps, 6 min between sets',tg:[['each 120',G/D*120*1.04]]}),
-  (G,D,c)=>({t:'Hill sprints',d:'8 × 40m up a steep hill, walk back, then 4 × 30m flat sprints'}),
-  (G,D,c)=>({t:'Block starts and 100s',d:'6 × block starts to 20m, then '+(c.r?2:3)+' × 100m at 95%, 8 min rest',tg:[['each 100',G/D*100*1.04]]}),
-  (G,D,c)=>({t:'Drills, wickets and fly 20s',d:'A-skips, B-skips, 6 × wicket runs, then 4 × flying 20m. Knees up, quick feet'})],
- '400':[
-  (G,D,c)=>({t:'300s at 400 pace',d:(c.r||c.s?2:3)+' × 300m, 8–10 min full rest',tg:[['each 300',G*.75],['first 200 in',G*.478]]}),
-  (G,D,c)=>({t:'Fartlek 100s',d:'6 × (100m hard, 100m float), 2 min rest, then 6 more',tg:[['each hard 100',G/4+1.5]]}),
-  (G,D,c)=>({t:'200s at 400 pace',d:'2 sets of '+(c.r?2:3)+' × 200m, 3 min between reps, 8 min between sets',tg:[['each 200',G*.478]]}),
-  (G,D,c)=>({t:'500, 300, 200 broken',d:'500m, 8 min rest, 300m, 6 min rest, 200m. All quick',tg:[['500',G*1.3],['300',G*.75],['200',G*.48]]}),
-  (G,D,c)=>({t:'150s fast',d:(c.r?3:5)+' × 150m at 95%, 5 min rest',tg:[['each 150',G/400*150*.97]]}),
-  (G,D,c)=>({t:'Hill 80s',d:'6 × 80m up a hill, hard effort, walk back'}),
-  (G,D,c)=>({t:'Flying 100s',d:'8 × flying 100m (30m build-up), walk 100m between',tg:[['each 100',G/4*.93]]})],
- '800':[
-  (G,D,c)=>({t:'200 repeats at 800 pace',d:(c.r?2:3)+' sets of 4 × 200m. 1 min between reps, 5 min between sets',tg:[['each 200',G/4]]}),
-  (G,D,c)=>({t:'600s at 800 pace',d:(c.r?2:3)+' × 600m, 8 min walk/jog between',tg:[['each 600',G*.75]]}),
-  (G,D,c)=>({t:(c.r?6:10)+' × 400 progression',d:'Start relaxed and get faster every rep, 90 s rest. Last one fast',tg:[['first 400',G/2*1.4],['last 400',G/2*1.07]]}),
-  (G,D,c)=>({t:'300, 200, 100 sets',d:(c.r?2:3)+' sets of 300m, 200m, 100m, getting faster. 2 min between reps, 6 min between sets',tg:[['300',G*.367],['200',G/4*.96],['100',G/8*.92]]}),
-  (G,D,c)=>({t:'Fartlek 1 on, 1 off',d:(c.r?6:10)+' × (1 min hard, 1 min easy jog)'}),
-  (G,D,c)=>({t:'400s at 1500 pace',d:(c.r?4:6)+' × 400m, 90 s jog between',tg:[['each 400',G/2*1.1]]})],
- mid:[
-  (G,D,c)=>({t:'400s at race pace',d:(c.r?4:c.s?6:8)+' × 400m, 90 s jog between',tg:[['each 400',G/D*400]]}),
-  (G,D,c)=>({t:'1000s near race pace',d:(c.r?2:3)+' × 1000m, 3 min jog between',tg:[['each 1000',G/D*1000*1.04]]}),
-  (G,D,c)=>({t:(c.r?6:10)+' × 400 progression',d:'Start at steady effort, faster every rep, 90 s rest',tg:[['first 400',G/D*400*1.3],['last 400',G/D*400*.98]]}),
-  (G,D,c)=>({t:'800s at 3k pace',d:(c.r?3:5)+' × 800m, 2 min jog between',tg:[['each 800',G/D*800*1.07]]}),
-  (G,D,c)=>({t:'200s at 800 pace',d:(c.r?6:8)+' × 200m, 200m jog between',tg:[['each 200',G/D*200*.92]]}),
-  (G,D,c)=>({t:'Tempo run',d:'15 min easy, '+(c.r?12:20)+' min steady-hard, 10 min easy',tg:[['tempo per km',G/D*1000*1.15]]})],
- dist:[
-  (G,D,c)=>({t:'1k repeats at race pace',d:(c.r?3:5)+' × 1000m, 2 min jog between',tg:[['each 1000',G/D*1000]]}),
-  (G,D,c)=>({t:'Tempo run',d:'15 min easy, '+(c.r?15:25)+' min steady-hard, 10 min easy',tg:[['tempo per km',G/D*1000*1.08]]}),
-  (G,D,c)=>({t:'800s at 3k pace',d:(c.r?4:6)+' × 800m, 2 min jog between',tg:[['each 800',G/D*800*.95]]}),
-  (G,D,c)=>({t:'2k threshold reps',d:(c.r?2:3)+' × 2000m, 3 min jog between',tg:[['each 2000',G/D*2000*1.06]]}),
-  (G,D,c)=>({t:'Long fartlek',d:(c.r?6:10)+' × (2 min hard, 1 min easy jog)'}),
-  (G,D,c)=>({t:'Hill 60s',d:'8 × 60 s up a moderate hill, jog down'})]};
-const EASY2={sprint:[['Easy bike or pool + drills','20 min easy bike or pool running, then drills and 6 × 50m relaxed strides'],['Grass jog and mobility','15 min easy jog on grass, 10 min hips and ankle mobility, 4 × 60m strides']],'400':[['Easy run on grass','20–25 min easy on grass or trails, then 6 × 60m strides'],['Easy run + drills','20 min easy, then A-skips, B-skips, high knees and 4 × 80m strides']],'800':[['Easy run on trails','25–35 min easy on soft ground, then 4 × 100m strides'],['Easy run + drills','25 min easy, then drills and 6 × 80m strides']],mid:[['Easy run on trails','35–45 min easy on soft ground, then 4 strides'],['Easy run + drills','35 min easy, then drills and 6 × 100m strides']],dist:[['Easy run on trails','40–50 min easy on soft ground, then 4 strides'],['Easy double','Two easy runs, 25 min each, morning and evening']]};
-const LONG2={sprint:[['Grass 150s','8 × 150m at about 70%, walk 100m between. Relaxed form'],['Easy bike or pool','30–40 min easy bike or pool running, then light core']],'400':[['Easy run on trails','35–40 min easy on soft ground'],['Easy fartlek','30 min easy with 8 × 30 sec a bit quicker, still relaxed']],'800':[['Long run on trails','8–10 km relaxed on soft ground'],['Easy fartlek','40 min easy with 8 × 1 min a bit quicker, still relaxed']],mid:[['Long run on trails','10–12 km relaxed on soft ground'],['Long run with strides','10 km relaxed, then 6 × 100m strides']],dist:[['Long run on trails','14–18 km relaxed on soft ground'],['Long run, steady finish','14–16 km relaxed, last 2 km a little quicker']]};
-const EASY={sprint:['Recovery jog and drills','15–20 min easy jog, drills, 6 × 60m strides'],'400':['Easy run','20–25 min easy, then 4 × 80m strides'],'800':['Easy run','25–35 min easy, then 4 × 80m strides'],mid:['Easy run','35–45 min easy, then 4 strides'],dist:['Easy run','40–50 min easy (about 8–10 km), then 4 strides']};
-const LONG={sprint:['Tempo 100s on grass','10–12 × 100m at about 70%, walk back. Builds fitness without a long run'],'400':['Longer easy run','30–40 min easy (about 6 km)'],'800':['Long easy run','8–10 km relaxed, then 4 strides'],mid:['Long easy run','10–12 km relaxed'],dist:['Long run','14–18 km relaxed']};
+/* Workout library. Each workout is tagged with:
+   g  = runner groups it suits: S sprint (100/200), Q 400, E 800, M mid (1500/mile), L distance (3k/5k)
+   ty = what it trains: speed, se (speed endurance), race (race pace), int (intervals), tempo, hill,
+        light (sprinter easy day), easy, long
+   To add a workout, add one line with w(groups, type, title, description, targets). */
+const W=[];
+const w=(g,ty,t,d,tg)=>W.push({g,ty,t,d,tg});
+const at=(m,f)=>(G,D)=>[['each '+m,G/D*m*f]];
+const R=(c,race,sharp,build)=>c.r?race:c.s?sharp:build;
+/* ----- sprint (100/200) ----- */
+w('S Q','speed','Starts and 60s',c=>'6 × 30m starts, walk back, then '+R(c,3,4,4)+' × 60m fast, full rest',at(60,1.07));
+w('S Q','speed','Flying 30s and 80s','4 × flying 30m (20m build-up), then 3 × 80m at race speed, 5 min rest',at(80,1.03));
+w('S','speed','Block starts and 100s',c=>'6 × block starts to 20m, then '+R(c,2,3,3)+' × 100m at 95%, 8 min rest',at(100,1.04));
+w('S Q','speed','Acceleration ladder','2 sets of 20, 30, 40, 50, 60m from a 3-point start. Walk back, 5 min between sets. Drive low, then rise');
+w('S','speed','Flying 20s and 40s','5 × flying 20m (25m build-up), then 4 × 40m from blocks. Full rest');
+w('S','speed','Resisted sprints','6 × 20m with a sled or partner holding a band, then 4 × 30m free. Walk back');
+w('S Q','speed','Hill sprints','8 × 40m up a steep hill, walk back, then 4 × 30m flat sprints');
+w('S','speed','Wickets and fly 20s','A-skips, B-skips, 6 × wicket runs, then 4 × flying 20m. Knees up, quick feet');
+w('S','se','150s at race speed',c=>R(c,3,4,5)+' × 150m, 6–8 min full rest',at(150,1));
+w('S','se','Speed endurance 120s',c=>R(c,2,3,3)+' sets of 2 × 120m at 95%, 2 min between reps, 6 min between sets',at(120,1.04));
+w('S','se','250s',c=>R(c,2,2,3)+' × 250m at 95%, 12 min full rest',at(250,1.06));
+w('S','se','Ins and outs',c=>R(c,3,4,4)+' × 150m as 50m fast, 50m float, 50m fast. 6 min rest');
+w('S','se','Broken 300s',c=>R(c,1,2,2)+' sets of 200m + 100m with 1 min rest. 12 min between sets',(G,D)=>[['200',G/D*200*1.05],['100',G/D*100*1.05]]);
+w('S','se','Lactic 80s',c=>R(c,2,3,3)+' sets of 3 × 80m at 95%. 90 s between reps, 6 min between sets',at(80,1.04));
+w('S','race','Bend runs',c=>R(c,3,4,4)+' × 120m on the bend from blocks at race speed. 8 min rest',at(120,1));
+w('S','race','Race-model 200','100m on the bend from blocks, 10 min rest, then 2 × 120m flying at race speed',at(100,1));
+w('S','race','Practice race 150','Full warm-up, then 1 × 150m all out from blocks. Then 2 × 60m relaxed',at(150,.98));
+w('S','tempo','Tempo 100s on grass',c=>R(c,6,10,12)+' × 100m at about 70%, walk back. Builds fitness without a long run');
+w('S Q','tempo','Tempo 200s',c=>R(c,4,6,8)+' × 200m at about 70%, walk 200m between');
+w('S','tempo','Grass circuit','10 × 100m at 65–70% on grass, with 10 push-ups or 15 sit-ups between each');
+w('S Q','tempo','Tempo ladder','100, 200, 300, 200, 100m at about 70%, walk the same distance between');
+w('S','light','Drills and mobility','A-skips, B-skips, high knees, hurdle mobility, then 4 × 60m relaxed strides');
+w('S','light','Plyos and core','Pogo jumps 3 × 20, bounds 4 × 20m, box jumps 3 × 5, then a 10 min plank circuit');
+w('S','light','Med ball and strides','Med ball throws 3 × 8 each way (overhead, chest, rotational), then 6 × 60m strides');
+w('S','light','Easy bike or pool + drills','20 min easy bike or pool running, then drills and 6 × 50m relaxed strides');
+w('S','light','Grass jog and mobility','15 min easy jog on grass, 10 min hips and ankle mobility, 4 × 60m strides');
+w('S','light','Recovery jog and drills','15–20 min easy jog, drills, 6 × 60m strides');
+/* ----- 400 ----- */
+w('Q','se','300s at 400 pace',c=>R(c,2,2,3)+' × 300m, 8–10 min full rest',(G)=>[['each 300',G*.75]]);
+w('Q','se','500, 300, 200 broken','500m, 8 min rest, 300m, 6 min rest, 200m. All quick',(G)=>[['500',G*1.3],['300',G*.75],['200',G*.48]]);
+w('Q','se','150s fast',c=>R(c,3,4,5)+' × 150m at 95%, 5 min rest',(G)=>[['each 150',G/400*150*.97]]);
+w('Q E','se','350s',c=>R(c,1,2,2)+' × 350m at race pace, 15 min full rest',at(350,1));
+w('Q','se','Split 400s',c=>R(c,1,2,2)+' × (300m, 30 s rest, 100m). 12 min between',(G)=>[['300',G*.75],['100',G*.25*1.02]]);
+w('Q','se','Lactic 200s',c=>R(c,3,4,4)+' × 200m at 400 pace, 2 min rest',(G)=>[['each 200',G*.48]]);
+w('Q','race','200s at 400 pace',c=>'2 sets of '+R(c,2,3,3)+' × 200m, 3 min between reps, 8 min between sets',(G)=>[['each 200',G*.478]]);
+w('Q','race','Race-model 400',c=>R(c,1,2,2)+' × (200m, 60 s rest, 200m) at goal 400 pace. 12 min between',(G)=>[['each 200',G/2]]);
+w('Q','race','Pace 300s',c=>R(c,2,3,3)+' × 300m at exact goal pace, first 200 controlled. 10 min rest',(G)=>[['each 300',G*.75],['first 200 in',G*.478]]);
+w('Q','race','Flying 100s',c=>R(c,4,6,8)+' × flying 100m (30m build-up), walk 100m between',(G)=>[['each 100',G/4*.93]]);
+w('Q','tempo','Fartlek 100s','6 × (100m hard, 100m float), 2 min rest, then 6 more');
+w('Q E','tempo','Grass 300s at 75%',c=>R(c,3,4,5)+' × 300m at about 75% on grass, 2 min walk between');
+w('Q','hill','Hill 80s','6 × 80m up a hill, hard effort, walk back');
+/* ----- 800 ----- */
+w('E','race','200 repeats at 800 pace',c=>R(c,2,3,3)+' sets of 4 × 200m. 1 min between reps, 5 min between sets',(G)=>[['each 200',G/4]]);
+w('E','race','600s at 800 pace',c=>R(c,2,2,3)+' × 600m, 8 min walk/jog between',(G)=>[['each 600',G*.75]]);
+w('E','race','300, 200, 100 sets',c=>R(c,2,3,3)+' sets of 300m, 200m, 100m, getting faster. 2 min between reps, 6 min between sets',(G)=>[['300',G*.367],['200',G/4*.96],['100',G/8*.92]]);
+w('E','race','Broken 800',c=>R(c,1,2,2)+' × (400m, 30 s, 200m, 30 s, 200m) at goal pace. 12 min between',(G)=>[['400',G/2],['each 200',G/4]]);
+w('E','race','Pace 300s',c=>R(c,4,5,6)+' × 300m at 800 pace, 3 min rest',(G)=>[['each 300',G*.375]]);
+w('E','se','500s',c=>R(c,1,2,2)+' × 500m at 800 pace, 12 min full rest',(G)=>[['each 500',G*.625]]);
+w('E','int','400 progression',c=>R(c,6,8,10)+' × 400m, faster every rep, 90 s rest. Last one fast',(G)=>[['first 400',G/2*1.4],['last 400',G/2*1.07]]);
+w('E','int','400s at 1500 pace',c=>R(c,4,6,6)+' × 400m, 90 s jog between',(G)=>[['each 400',G/2*1.1]]);
+w('E M','int','1000s at 3k pace',c=>R(c,2,3,4)+' × 1000m, 3 min jog between',(G,D)=>[['each 1000',G/D*1000*(D<1000?1.18:1.08)]]);
+w('E M','int','Ladder','200, 400, 600, 400, 200m at 1500 pace, 2 min jog between',(G,D)=>[['each 400',G/D*400*(D<1000?1.08:1)]]);
+w('E','tempo','Fartlek 1 on, 1 off',c=>R(c,6,8,10)+' × (1 min hard, 1 min easy jog)');
+w('E M','tempo','Tempo run',c=>'15 min easy, '+R(c,12,15,20)+' min steady-hard, 10 min easy',(G,D)=>[['tempo per km',G/D*1000*(D<1000?1.33:1.2)]]);
+w('E M L','hill','Hill circuit','6 × 200m up a moderate hill, jog down, then 6 × 50m strides');
+/* ----- 1500 / mile ----- */
+w('M','race','400s at race pace',c=>R(c,4,6,8)+' × 400m, 90 s jog between',at(400,1));
+w('M','race','1000s near race pace',c=>R(c,2,3,3)+' × 1000m, 3 min jog between',at(1000,1.04));
+w('M','race','200s at 800 pace',c=>R(c,6,8,8)+' × 200m, 200m jog between',at(200,.92));
+w('M','race','Broken 1500',c=>'2 × (600m, 60 s, 500m, 45 s, 400m) at race pace. 8 min between',at(400,1));
+w('M','int','400 progression',c=>R(c,6,8,10)+' × 400m, steady to fast, 90 s rest',(G,D)=>[['first 400',G/D*400*1.3],['last 400',G/D*400*.98]]);
+w('M L','int','800s at 3k pace',c=>R(c,3,5,6)+' × 800m, 2 min jog between',(G,D)=>[['each 800',G/D*800*(D>3000?.96:D>=3000?1:1.07)]]);
+w('M L','int','30/30s',c=>R(c,12,16,20)+' × (30 s fast, 30 s easy jog)');
+w('M','hill','Hill 300s',c=>R(c,4,6,8)+' × 300m up a moderate hill, jog down');
+w('M L','hill','Long fartlek',c=>R(c,6,8,10)+' × (2 min hard, 1 min easy jog)');
+/* ----- 3k / 5k ----- */
+w('L','int','1k repeats at race pace',c=>R(c,3,4,5)+' × 1000m, 2 min jog between',at(1000,1));
+w('L','int','Mile repeats',c=>R(c,2,3,3)+' × 1600m at 10k pace, 3 min jog between',at(1600,1.06));
+w('L','int','Pyramid','400, 800, 1200, 800, 400m at 5k pace, half-distance jog between',at(800,1));
+w('L','race','400s at 3k pace',c=>R(c,6,8,10)+' × 400m, 1 min jog between',(G,D)=>[['each 400',G/D*400*(D>3000?.96:1)]]);
+w('L','race','Race-pace 2k + 1k',c=>'2000m at race pace, 4 min jog, '+R(c,'600m','1000m','1000m')+' faster',at(1000,1));
+w('L','tempo','Tempo run',c=>'15 min easy, '+R(c,15,20,25)+' min steady-hard, 10 min easy',(G,D)=>[['tempo per km',G/D*1000*1.08]]);
+w('L','tempo','2k threshold reps',c=>R(c,2,3,3)+' × 2000m, 3 min jog between',(G,D)=>[['each 2000',G/D*2000*1.06]]);
+w('L','tempo','Cruise intervals',c=>R(c,3,4,5)+' × 1600m at threshold, 1 min jog between',(G,D)=>[['each 1600',G/D*1600*1.07]]);
+w('L','tempo','Progression run','30–40 min, starting easy and finishing at threshold for the last 10 min');
+w('L','hill','Hill 60s','8 × 60 s up a moderate hill, jog down');
+/* ----- easy days ----- */
+w('Q','easy','Easy run','20–25 min easy, then 4 × 80m strides');
+w('Q','easy','Easy run on grass','20–25 min easy on grass or trails, then 6 × 60m strides');
+w('Q','easy','Easy run + drills','20 min easy, then A-skips, B-skips, high knees and 4 × 80m strides');
+w('Q','easy','Easy run + plyos','20 min easy, then pogo jumps, skips for height and 4 × 80m strides');
+w('E','easy','Easy run','25–35 min easy, then 4 × 80m strides');
+w('E','easy','Easy run on trails','25–35 min easy on soft ground, then 4 × 100m strides');
+w('E','easy','Easy run + drills','25 min easy, then drills and 6 × 80m strides');
+w('M','easy','Easy run','35–45 min easy, then 4 strides');
+w('M','easy','Easy run on trails','35–45 min easy on soft ground, then 4 strides');
+w('M','easy','Easy run + drills','35 min easy, then drills and 6 × 100m strides');
+w('L','easy','Easy run','40–50 min easy (about 8–10 km), then 4 strides');
+w('L','easy','Easy run on trails','40–50 min easy on soft ground, then 4 strides');
+w('L','easy','Easy double','Two easy runs, 25 min each, morning and evening');
+w('L','easy','Recovery run','30 min very easy, no watch pace. Just loosen up');
+/* ----- longer easy day ----- */
+w('Q','long','Longer easy run','30–40 min easy (about 6 km)');
+w('Q','long','Easy run on trails','35–40 min easy on soft ground');
+w('Q','long','Easy fartlek','30 min easy with 8 × 30 s a bit quicker, still relaxed');
+w('E','long','Long easy run','8–10 km relaxed, then 4 strides');
+w('E','long','Long run on trails','8–10 km relaxed on soft ground');
+w('E','long','Easy fartlek','40 min easy with 8 × 1 min a bit quicker, still relaxed');
+w('M','long','Long easy run','10–12 km relaxed');
+w('M','long','Long run on trails','10–12 km relaxed on soft ground');
+w('M','long','Long run with strides','10 km relaxed, then 6 × 100m strides');
+w('L','long','Long run','14–18 km relaxed');
+w('L','long','Long run on trails','14–18 km relaxed on soft ground');
+w('L','long','Long run, steady finish','14–16 km relaxed, last 2 km a little quicker');
+const GC={sprint:'S','400':'Q','800':'E',mid:'M',dist:'L'};
+/* Weekly template per runner type: hard sessions by phase, a medium day, what easy days are, and the longer day. */
+const TPL={
+ sprint:{build:['speed','se'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',long:null,str:'Then 20 min strength: squats, RDLs, step-ups, hip thrusts, core'},
+ '400':{build:['se','speed'],sharpen:['se','race'],race:['race'],med:'tempo',easy:'easy',long:'long',str:'Then 20 min strength: squats, lunges, single-leg work, core'},
+ '800':{build:['race','int'],sharpen:['race','se'],race:['race'],med:'tempo',easy:'easy',long:'long',str:'Then 20 min strength: lunges, step-ups, calf raises, core'},
+ mid:{build:['int','race'],sharpen:['race','int'],race:['race'],med:'hill',easy:'easy',long:'long',str:'Then 15 min strength: single-leg work, calf raises, core'},
+ dist:{build:['int','tempo'],sharpen:['int','race'],race:['race'],med:'hill',easy:'easy',long:'long',str:''}};
+const FALL={speed:['se','race'],se:['race','speed'],race:['se','int'],int:['race','tempo'],tempo:['int','hill'],hill:['tempo','int'],light:['easy'],easy:['light'],long:['easy']};
+const listFor=(gr,ty)=>{const code=GC[gr];for(const t of [ty,...(FALL[ty]||[])]){const l=W.filter(x=>x.ty===t&&x.g.split(' ').includes(code));if(l.length)return l}return W.filter(x=>x.ty==='easy')};
+const pickW=(gr,ty,n)=>{const l=listFor(gr,ty);return l[((n||0)%l.length+l.length)%l.length]};
 const DIST=e=>(EVS[e]||[0])[0];
 function refTime(E){const D=DIST(E),own=parseT(S.p['pb'+E]);if(isFinite(own))return own;
   let best=null;for(const e of Object.keys(EVS)){const t=parseT(S.p['pb'+e]);if(!isFinite(t))continue;
@@ -261,16 +344,15 @@ function refTime(E){const D=DIST(E),own=parseT(S.p['pb'+E]);if(isFinite(own))ret
 function easyPace(){return 'Should feel truly easy: you can chat the whole way.'}
 const paceOf=(lab,t)=>{if(!isFinite(t))return '';if(/per km/.test(lab))return '';const m=String(lab).match(/(\d+)/);if(!m)return '';const d=+m[1];
   const x=t/d*1000,mm=Math.floor(x/60),ss=Math.round(x-mm*60);return mm+':'+String(ss).padStart(2,'0')+' /km pace'};
-const pick=(B,A,gm,n)=>{const l=[B[gm],...A[gm]];return l[((n||0)%l.length+l.length)%l.length]};
+/* One workout from the library: event E, type ty, level hard/med/easy, n picks which one (week + swaps). */
+function qs(E,ty,ph,n,lvl){const c={r:ph==='race',s:ph==='sharpen'},G0=parseT(S.p['g'+E]),D=(EVS[E]||[400])[0],C=refTime(E),useG=isFinite(G0),G=useG?G0:C;
+  const x=pickW(grp(E),ty,n),o={k:lvl,t:x.t,d:typeof x.d==='function'?x.d(c):x.d,ty};
+  if(lvl==='easy'){o.pz=easyPace();if(ty==='long'&&c.r)o.d='Meet week, so go about half as long. '+o.d}
+  if(lvl==='med')o.pz='Relaxed and smooth, about 70% effort.';
+  if(x.tg&&isFinite(G)){o.tg=x.tg(G,D,c);o.src=useG?'Based on your goal':'Based on your times'}
+  return o}
 function sess(type,ph,v,n){
-  const race=ph==='race',sharp=ph==='sharpen',c={r:race,s:sharp},gm=grp(S.p.main);
-  if(type[0]==='q'){const E=type.slice(1),G=parseT(S.p['g'+E]),D=(EVS[E]||[400])[0],L=LIB[grp(E)];
-    const fn=L[((v%L.length)+L.length)%L.length],C=refTime(E),useG=isFinite(G),a=fn(useG?G:C,D,c);
-    return {k:'hard',...a,src:useG?'Based on your goal':'Based on your times'}}
   switch(type){
-  case 'long':{const x=pick(LONG,LONG2,gm,n);return {k:'easy',pz:easyPace(),t:x[0],d:race?'Meet week, so go about half as long. '+x[1]:x[1]}}
-  case 'easy':{const x=pick(EASY,EASY2,gm,n);return {k:'easy',pz:easyPace(),t:x[0],d:x[1]}}
-  case 'strength':{const x=pick(EASY,EASY2,gm,n);return {k:'easy',pz:easyPace(),t:x[0]+' + strength',d:x[1]+'. Then 20 min strength: squats, lunges, single-leg work, core'}}
   case 'rest': return {k:'rest',t:'Rest',d:'Off, or a walk and some mobility'};
   case 'shake': return {k:'easy',t:'Shakeout',d:'15 min easy, 3 strides, early night'};
   case 'race': {const m=S.p.main,gm2=parseT(S.p['g'+m]),sp=(SPL[m]||[])[0];return {k:'race',t:'Meet day',d:'Warm up 30–40 min before your event. Go out on your goal splits.',tg:[[lblE(m)+' goal',gm2]].concat(sp?[[sp[1]+' split',gm2*sp[0]]]:[])}}
@@ -312,10 +394,11 @@ function plan(ws){
   const warns={},notes=[];
   days.forEach(d=>{if(d.items.some(x=>x.mine&&(x.k==='hard'||x.k==='race'))){const l=left(d.i);if(l.h>0)warns[d.i]='You may still be recovering from '+l.who.name+' (about '+Math.round(l.h)+' h left). Go a bit easier if you can.'}});
   const M=S.p.main,S2=S.p.second;
-  const want=mi>=0?(mi>=3?['q'+M]:[]):S2?['q'+M,'q'+S2]:['q'+M,'q'+M+'b'];
-  const MAXH=3;
-  want.forEach((q,qn)=>{
-    const type=q.replace(/b$/,'');const vv=WK+(q.endsWith('b')?3:0)+qn*2;const sx=sess(type,ph,vv);
+  const T=TPL[grp(M)],swN=i=>(S.swaps&&S.swaps[days[i].key])||0,swd=x=>(x.sw=1,x);
+  const want=mi>=0?(mi>=3?[[M,T.race[0]]]:[]):[[M,T[ph][0]],S2?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
+  const MAXH=3,used=new Set();
+  want.forEach(([E,ty],qn)=>{
+    let vv=WK+qn*3,sx=qs(E,ty,ph,vv,'hard');for(let k=0;k<6&&used.has(sx.t);k++){vv++;sx=qs(E,ty,ph,vv,'hard')}
     if(load()>=MAXH){notes.push('Left out '+sx.t.toLowerCase()+': this week is already hard enough.');return}
     let best=-1,bs=-1,why='';
     for(let i=0;i<7;i++){if(!free(i))continue;if(mi>=0&&i>mi-3)continue;
@@ -324,19 +407,24 @@ function plan(ws){
       if(gap<2){why=why||'every open day is right next to a hard day';continue}
       if(gap>bs){bs=gap;best=i}}
     if(best<0){notes.push('Left out '+sx.t.toLowerCase()+': no open day this week is clear of your recovery time and hard days.');return}
-    const sw=(S.swaps&&S.swaps[days[best].key])||0;const sy=sw?sess(type,ph,vv+sw):sx;sy.sw=1;
-    days[best].items.push(sy);ev.push({pos:best,eff:4,rec:48,name:FULL[best]+"'s "+sy.t.toLowerCase()});
+    const sw=swN(best);const sy=sw?qs(E,ty,ph,vv+sw,'hard'):sx;sy.sw=1;used.add(sy.t);
+    days[best].items.push(sy);const nm=FULL[best]+"'s "+sy.t.toLowerCase();ev.push({pos:best,eff:4,rec:48,name:nm});
+    /* the plan repeats weekly, so also count this session in last and next week (keeps Sunday and Monday from both being hard) */
+    ev.push({pos:best-7,eff:4,rec:48,name:'last '+nm,ghost:1},{pos:best+7,eff:4,rec:48,name:nm,ghost:1});
   });
-  const longDay=[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1)&&left(i).h<24);
-  const swN=i=>(S.swaps&&S.swaps[days[i].key])||0,swd=x=>(x.sw=1,x);
-  if(longDay!==undefined)days[longDay].items.push(swd(sess('long',ph,v,swN(longDay))));
+  const longDay=T.long?[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1)&&left(i).h<24):undefined;
+  if(longDay!==undefined)days[longDay].items.push(swd(qs(M,T.long,ph,WK+swN(longDay),'easy')));
+  /* one medium day (tempo for sprinters to 800s, hills for 1500 up), kept clear of the hard days */
+  if(mi<0&&T.med&&load()+.5<=MAXH){let best=-1,bs=-1;
+    for(let i=0;i<7;i++){if(!free(i)||left(i).h>0)continue;let gap=9;for(const e of ev){if(e.eff>=4)gap=Math.min(gap,Math.abs(e.pos-i))}if(gap<2)continue;if(gap>bs){bs=gap;best=i}}
+    if(best>=0){const m=swd(qs(M,T.med,ph,WK+swN(best),'med'));days[best].items.push(m);ev.push({pos:best,eff:3,rec:30,name:FULL[best]+"'s "+m.t.toLowerCase()})}}
   if(!days.some(d=>d.items.some(x=>x.k==='rest'))){
     const top=ev.filter(e=>e.pos>=0&&e.pos<6&&e.eff>=4).sort((a,b)=>b.eff-a.eff||b.rec-a.rec);
     const r=(top.map(e=>e.pos+1).find(free))??[4,2,3,1].find(free);
     if(r!==undefined)days[r].items.push(sess('rest',ph,v));
   }
   let strDone=mi>=0;
-  days.forEach(d=>{if(free(d.i)){const l=left(d.i);d.items.push(swd(sess(!strDone&&l.h<=0&&grp(S.p.main)!=='dist'?'strength':'easy',ph,v,swN(d.i))));if(d.items[0].t.includes('strength'))strDone=true}d.warn=warns[d.i];
+  days.forEach(d=>{if(free(d.i)){const l=left(d.i),x=swd(qs(M,T.easy,ph,WK+d.i+swN(d.i),'easy'));if(!strDone&&l.h<=0&&T.str){x.t+=' + strength';x.d+='. '+T.str;strDone=true}d.items.push(x)}d.warn=warns[d.i];
     let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>0&&!warns[d.i])d.rec='Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
   const mx=maxHR();
   days.forEach(d=>{const l=S.logs[d.key];const he=hrEff(l);if(!l||he<3)return;
