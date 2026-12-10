@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796923532">
+<meta name="tk-build" content="1796924411">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,7 +75,9 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .dn small{display:block;font:500 14px Barlow,sans-serif;color:var(--mute);margin-top:4px}
 .it{border-left:6px solid var(--easy);padding-left:12px}
 .it+.it{margin-top:10px}
-.it.hard{border-color:#e5392f}.it.hard.sharp{border-color:#f2662e}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
+.it.hard{border-color:#e5392f}.it.hard.sharp{border-color:#f2662e}.it.lv.l1{border-color:#5bc0de}.it.lv.l2{border-color:#5fbf86}.it.lv.l3{border-color:#f5c53b}.it.lv.l4{border-color:#f2662e}.it.lv.l5{border-color:#e5392f}
+.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.lvkey .l1{--c:#5bc0de}.lvkey .l2{--c:#5fbf86}.lvkey .l3{--c:#f5c53b}.lvkey .l4{--c:#f2662e}.lvkey .l5{--c:#e5392f}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
 .more{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute)}
 #sheet{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
 .sh-in{background:var(--bg);color:var(--ink);width:min(680px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 20px calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -150,6 +152,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
   <section class="band wrap">
     <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button><button id="sickb" class="sv" type="button" aria-expanded="false">I'm sick</button></div></div>
     <div id="sickf" class="lg" hidden><p style="margin:0"><b>Sorry you're sick.</b> What should your plan do until you're better?</p><div class="nav" style="margin:0"><button type="button" class="pri" data-sk="1">Easier workouts</button><button type="button" data-sk="2">Move workouts until I'm better</button></div><p class="hint" style="margin:0">Tap "I'm better" when you're over it.</p></div>
+    <p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p>
     <p class="banner" id="banner" role="status" hidden></p>
     <ul class="week" id="week"></ul>
     <p class="note">Hard sessions wait until your recovery time is up. Starter numbers are an example: change them below.</p>
@@ -546,7 +549,7 @@ function plan(ws){
   const ev=[];/* {pos,eff,rec,name} */
   for(const f of S.fixed){const e=effOf(f),r=recOf(f);
     for(const w of [-7,0,7])ev.push({pos:+f.day+w,eff:e,rec:r,show:f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec)),name:FULL[f.day]+"'s "+titleOf(f).toLowerCase()});
-    const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1})}
+    const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1})}
   for(const k in S.logs){const l=S.logs[k];const pos=Math.round((parseKey(k)-ws)/864e5);if(pos<-6||pos>6)continue;
     const e=Math.max(+l.feel||0,hrEff(l)),r=parseFloat(l.rec);if(!e&&!isFinite(r))continue;
     ev.push({pos,eff:e||3,rec:isFinite(r)?r:REC[e||3],show:1,name:FULL[(pos%7+7)%7]+"'s session",log:1})}
@@ -671,6 +674,9 @@ function plan(ws){
 }
 
 /* ---------- render ---------- */
+/* five difficulty colours, matching the 1-5 effort scale */
+const lvOf=x=>{if(x.k==='rest'||x.k==='lift'||x.k==='race'||x.sick)return 0;if(x.mine)return x.eff||{easy:2,med:3,hard:4}[x.k]||0;
+  if(x.k==='easy')return x.ty==='light'||x.t==='Shakeout'||/recovery|mobility|bike|pool/i.test(x.t)?1:2;if(x.k==='med')return 3;if(x.k==='hard')return x.sharp?4:5;return 0};
 const $=id=>document.getElementById(id);
 function render(){
   norm();if(!S.p.events.includes(ev))ev=S.p.main;
@@ -700,7 +706,7 @@ function render(){
   const tk=keyOf(today);
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
-    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${x.missed?' miss':''}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(hasRunLog(lg)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
