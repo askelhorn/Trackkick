@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796935649">
+<meta name="tk-build" content="1796936181">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,6 +76,9 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .it{border-left:6px solid var(--easy);padding-left:12px}
 .it+.it{margin-top:10px}
 .it.hard{border-color:#e5392f}.it.hard.sharp{border-color:#f2662e}.it.lv.l1{border-color:#5bc0de}.it.lv.l2{border-color:#5fbf86}.it.lv.l3{border-color:#f5c53b}.it.lv.l4{border-color:#f2662e}.it.lv.l5{border-color:#e5392f}
+.eqdd{border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}.eqdd summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;cursor:pointer;font-weight:600}.eqdd summary b{font-weight:500;color:var(--mute)}.eqdd summary::after{content:'▾';margin-left:6px}.eqdd[open] summary::after{content:'▴'}
+.eqlist{display:grid;gap:2px;padding:4px 12px 10px}.eqlist label{display:flex;gap:10px;align-items:center;min-height:38px;font-weight:500}.eqlist input{width:20px;height:20px;accent-color:var(--red)}
+.sugg{margin:0 0 12px;padding:10px 12px;border-left:4px solid #5bc0de;background:#5bc0de14;border-radius:8px;font-size:15px;line-height:1.45}
 .lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .lvkey .l1{--c:#5bc0de}.lvkey .l2{--c:#5fbf86}.lvkey .l3{--c:#f5c53b}.lvkey .l4{--c:#f2662e}.lvkey .l5{--c:#e5392f}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
 .more{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute)}
@@ -154,6 +157,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
     <div id="sickf" class="lg" hidden><p style="margin:0"><b>Sorry you're sick.</b> What should your plan do until you're better?</p><div class="nav" style="margin:0"><button type="button" class="pri" data-sk="1">Easier workouts</button><button type="button" data-sk="2">Move workouts until I'm better</button></div><p class="hint" style="margin:0">Tap "I'm better" when you're over it.</p></div>
     <p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p>
     <p class="banner" id="banner" role="status" hidden></p>
+    <p class="sugg" id="sugg" hidden></p>
     <ul class="week" id="week"></ul>
     <p class="note">Hard sessions wait until your recovery time is up. Starter numbers are an example: change them below.</p>
   </section>
@@ -178,7 +182,8 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
         <div><label for="exp">Experience</label><select id="exp"><option value="new">New to running</option><option value="some">Some (under a year)</option><option value="exp">A lot (a year or more)</option></select></div>
         <div><label for="days">Running days a week</label><select id="days"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
         <div id="lrw" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select><label for="lreff" style="margin-top:8px">How hard the long run feels for you</label><select id="lreff"><option value="2">Easy: a hard workout the next day is fine</option><option value="3">Moderate: keep the next day lighter</option><option value="4">Hard: treat it like a hard day</option></select></div>
-        <div style="grid-column:1/-1"><label>Equipment you have</label><div class="chips" id="eqchips" style="margin:4px 0 0"></div></div>
+        <details class="eqdd" style="grid-column:1/-1"><summary><span>Your equipment</span><b id="eqsum"></b></summary><div class="eqlist" id="eqchips" data-which="eq"></div></details>
+        <details class="eqdd" style="grid-column:1/-1"><summary><span>Team equipment (at practice)</span><b id="teqsum"></b></summary><div class="eqlist" id="teqchips" data-which="teq"></div></details>
         <p class="hint" id="dayrec" style="grid-column:1/-1;margin:0"></p>
         <div style="grid-column:1/-1"><label for="age">Age (optional, used if no max HR)</label><input id="age" inputmode="numeric"></div>
       </div>
@@ -392,7 +397,8 @@ const FOCUS=[['lift','Gym',/gym|weights|lift|squat/i],['hill','Hills',/hill/i],[
 const AVRX={starts:/start|accel|block|3-point|resisted|sled|bound/i,speed:/fly|flying|top speed/i};
 const focusOf=f=>{if(f.focus==='none')return [];if(f.focus)return [f.focus];const t=(f.title||'')+' '+(f.name||'');return FOCUS.filter(x=>x[2].test(t)).map(x=>x[0])};
 let AVOID=null;
-const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
+let PREF=null;
+const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(PREF&&(ty==='speed'||ty==='race')){const k=l.filter(x=>PREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
 /* ---------- workout details (tap a day) ----------
    Each section has a .viz slot (data-viz="<type or exercise>") that stays hidden until pictures or videos are added. */
 const WHY={speed:'Raises your top speed and acceleration. Quality over quantity: take full rest so every rep is fast.',
@@ -685,6 +691,20 @@ function plan(ws){
   return {days,ph,wo,mi,notes,hc};
 }
 
+/* how often each event should touch blocks and wickets: sessions per 3 weeks */
+const NEED={blocks:{'100':3,'200':2,'400':1},wickets:{'100':2,'200':2,'400':1}};
+const EQRX={blocks:/block/i,wickets:/wicket/i},EQNM={blocks:'block starts',wickets:'wicket runs'};
+function suggest(ws){PREF=null;const out=[],pref=[],evs=[S.p.main,S.p.second].filter(Boolean),tk=keyOf(today);
+  const items=[];for(let w=-2;w<=0;w++){const r=plan(addD(ws,7*w));r.days.forEach(d=>d.items.forEach(x=>{if(!x.missed&&x.k!=='rest')items.push((x.t||'')+' '+(x.d||''))}))}
+  for(const k in S.logs){const d=parseKey(k);if(d>=addD(ws,-14)&&d<addD(ws,7))items.push(String(S.logs[k].note||''))}
+  const team=Array.isArray(S.p.teq)?S.p.teq:[],tday=S.fixed.length?FULL[[...S.fixed].sort((a,b)=>a.day-b.day)[0].day]:'';
+  for(const q of ['blocks','wickets']){const need=Math.max(0,...evs.map(e=>NEED[q][e]||0));if(!need)continue;
+    const got=items.filter(t=>EQRX[q].test(t)).length;if(got>=need)continue;
+    const ev=evs.find(e=>(NEED[q][e]||0)===need),nm=EQNM[q];
+    const why=got?'Only '+got+' session'+(got===1?'':'s')+' with '+nm+' in 3 weeks':'No '+nm+' in 3 weeks';
+    if(hasEq(q)&&(!Array.isArray(S.p.eq)||S.p.eq.includes(q))){pref.push(EQRX[q].source);out.push({q,t:why+'. '+lblE(ev)+' runners should do about '+need+'.'})}
+    else if(team.includes(q))out.push({q,t:why+'. Your team has '+(q==='blocks'?'blocks':'wickets')+': ask to add '+(q==='blocks'?'6–8 block starts':'4–6 wicket runs')+(tday?' at '+tday+"'s practice":' at practice')+'.'});}
+  PREF=pref.length?new RegExp(pref.join('|'),'i'):null;return out}
 /* ---------- render ---------- */
 /* five difficulty colours, matching the 1-5 effort scale */
 const lvOf=x=>{if(x.k==='rest'||x.k==='lift'||x.k==='race'||x.sick)return 0;if(x.mine)return x.eff||{easy:2,med:3,hard:4}[x.k]||0;
@@ -693,7 +713,11 @@ const $=id=>document.getElementById(id);
 function render(){
   norm();if(!S.p.events.includes(ev))ev=S.p.main;
   const ws=addD(monday(today),off*7);
-  const {days,ph,wo,mi,notes,hc}=plan(ws);
+  const sug=suggest(ws);
+  const {days,ph,wo,mi,notes,hc}=plan(ws);PREF=null;
+  {const txt=days.flatMap(d=>d.items.filter(x=>!x.missed).map(x=>(x.t||'')+' '+(x.d||''))).join(' ');
+   const lines=sug.map(g=>g.t+(PREF===null&&hasEq(g.q)&&!/team has/.test(g.t)?(EQRX[g.q].test(txt)?' This week has a session with them.':' Add '+(g.q==='blocks'?'6 block starts':'4 wicket runs')+' to the start of a speed day.'):''));
+   $('sugg').hidden=!lines.length;$('sugg').innerHTML=lines.map(l=>'<b>Tip:</b> '+esc(l)).join('<br>')}
   DAYMAP={};days.forEach(d=>DAYMAP[d.key]=d);
   const place={};days.forEach(d=>d.items.forEach(x=>{if(!x.mine&&x.k==='hard')place[x.t]=d.i}));
   const msg=[];
@@ -755,7 +779,10 @@ function render(){
   ['meet','maxhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});
   $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('sickb').classList.toggle('pri',!!S.sickNow);
   $('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';$('lreff').value=S.p.lreff||'2';$('lreff').disabled=!S.p.lrkm;
-  $('eqchips').innerHTML=EQ.map(([k,l])=>`<button type="button" data-eq="${k}" aria-pressed="${hasEq(k)&&(k!=='db'||!Array.isArray(S.p.eq)||S.p.eq.includes('db'))}">${esc(l)}</button>`).join('');
+  {const mine=Array.isArray(S.p.eq)?S.p.eq:EQ.map(x=>x[0]),team=Array.isArray(S.p.teq)?S.p.teq:[];
+   const box=(a)=>EQ.map(([k,l])=>`<label><input type="checkbox" data-eq="${k}"${a.includes(k)?' checked':''}> ${esc(l)}</label>`).join('');
+   const sum=a=>a.length?a.length===EQ.length?'All':a.length+' selected':'None';
+   $('eqchips').innerHTML=box(mine);$('teqchips').innerHTML=box(team);$('eqsum').textContent=sum(mine);$('teqsum').textContent=sum(team)}
   $('exp').value=S.p.exp||'exp';$('days').value=String(S.p.days||7);
   {const r=recDays(S.p.exp,S.p.main,S.p['pb'+S.p.main],S.p['g'+S.p.main]),dn=+S.p.days||7;$('dayrec').textContent=r.why+(dn<r.n?' You have '+dn+' set.':'')}
   draw();
@@ -908,7 +935,8 @@ $('now').onclick=()=>{off=0;openLog=null;render()};
 $('cues').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(!b)return;const n=+b.dataset.seg;selSeg=selSeg===n?null:n;render()});
 $('indoor').onclick=()=>{S.p.indoor=!S.p.indoor;save();render()};
 $('seg').addEventListener('click',e=>{const v=e.target.dataset.ev;if(!v)return;ev=v;render()});
-$('eqchips').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(!b)return;const k=b.dataset.eq;if(!Array.isArray(S.p.eq))S.p.eq=EQ.map(x=>x[0]);const i=S.p.eq.indexOf(k);if(i<0)S.p.eq.push(k);else S.p.eq.splice(i,1);changed=true;save();render()});
+['eqchips','teqchips'].forEach(id=>$(id).addEventListener('change',e=>{const b=e.target.closest('[data-eq]');if(!b)return;const w=$(id).dataset.which,k=b.dataset.eq;
+  if(!Array.isArray(S.p[w]))S.p[w]=w==='eq'?EQ.map(x=>x[0]):[];const a=S.p[w].filter(x=>x!==k);if(b.checked)a.push(k);S.p[w]=a;changed=true;save();render()}));
 $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)return;const a=S.p.events;
   if(a.includes(c)){if(a.length===1)return;S.p.events=a.filter(x=>x!==c)}else S.p.events=Object.keys(EVS).filter(x=>a.includes(x)||x===c);
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
@@ -951,7 +979,7 @@ const recDays=(lv,m,pbS,gS)=>{let n={new:3,some:4,exp:5}[lv||'exp'];const pb=par
   if(DIST(m)>=1500)n++;n=Math.min(lv==='new'?4:6,Math.max(3,n));
   const why=isFinite(gp)?'To go from '+fmt(pb)+' to '+fmt(g)+' in the '+lblE(m)+' ('+(gp*100).toFixed(1)+'% faster)':lv==='new'?'For someone new to running':'For your experience';
   return {n,why:why+', we recommend '+n+' running days a week.'}};
-const ONB={exp:S.p.exp||'',days:S.p.days||0,main:S.p.main,touched:!!S.p.days,eq:Array.isArray(S.p.eq)?[...S.p.eq]:[]};
+const ONB={exp:S.p.exp||'',days:S.p.days||0,main:S.p.main,touched:!!S.p.days,eq:Array.isArray(S.p.eq)?[...S.p.eq]:[],teq:Array.isArray(S.p.teq)?[...S.p.teq]:[]};
 const onbRec=()=>recDays(ONB.exp,ONB.main,ONB.pb??S.p['pb'+ONB.main],ONB.g??S.p['g'+ONB.main]);
 const onbHint=()=>{const r=onbRec();return ONB.days&&ONB.days<r.n?r.why+' You picked '+ONB.days+'. You can still go with it, but you may improve more slowly.':r.why+' Team practices count as running days.'};
 const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data-v="${v}" aria-pressed="${String(ONB[k])===String(v)}">${l}</button>`,r=onbRec();
@@ -960,6 +988,7 @@ const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data
   <h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
   <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" inputmode="decimal" placeholder="e.g. 50.0" value="${esc(ONB.pb??S.p['pb'+ONB.main]??'')}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" inputmode="decimal" placeholder="e.g. 48.0" value="${esc(ONB.g??S.p['g'+ONB.main]??'')}"></div></div>
   <h4>What equipment do you have?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oeq="${k}" aria-pressed="${ONB.eq.includes(k)}">${esc(l)}</button>`).join('')}</div><p class="hint">Tap all that apply. Workouts that need something you don't have are left out.</p>
+  <h4>What does your team have at practice?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oteq="${k}" aria-pressed="${ONB.teq.includes(k)}">${esc(l)}</button>`).join('')}</div>
   <h4>How many days a week do you want to run?</h4><div class="chips" id="ob-days">${[2,3,4,5,6,7].map(n=>ch('days',n,n+(n===r.n?' ★':''))).join('')}</div><p class="hint" id="ob-hint">${esc(onbHint())}</p>
   <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.exp&&ONB.days?'':'disabled'}>Build my plan</button></div></article>`};
 const showOnb=()=>{const y=sheet.querySelector('.sh-in').scrollTop;$('shc').innerHTML=onbHTML();sheet.hidden=false;sheet.dataset.ob='1';document.body.style.overflow='hidden';sheet.querySelector('.sh-in').scrollTop=y};
@@ -967,12 +996,12 @@ const onbAuto=()=>{if(!ONB.touched&&ONB.exp)ONB.days=onbRec().n};
 sheet.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.obt;if(!k||!sheet.dataset.ob)return;ONB[k]=e.target.value.trim();onbAuto();const r=onbRec();
   $('ob-days').querySelectorAll('[data-v]').forEach(b=>{const n=+b.dataset.v;b.textContent=n+(n===r.n?' ★':'');b.setAttribute('aria-pressed',String(n===ONB.days))});$('ob-hint').textContent=onbHint();
   const go=sheet.querySelector('[data-onbgo]');if(go)go.disabled=!(ONB.exp&&ONB.days)});
-sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;const q=e.target.closest('[data-oeq]');if(q){const k=q.dataset.oeq,i=ONB.eq.indexOf(k);if(i<0)ONB.eq.push(k);else ONB.eq.splice(i,1);q.setAttribute('aria-pressed',String(i<0));return}
+sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;const q=e.target.closest('[data-oeq],[data-oteq]');if(q){const a=q.dataset.oeq?ONB.eq:ONB.teq,k=q.dataset.oeq||q.dataset.oteq,i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);q.setAttribute('aria-pressed',String(i<0));return}
   const b=e.target.closest('[data-onb]');
   if(b){const k=b.dataset.onb,v=b.dataset.v;if(k==='main'&&v!==ONB.main){delete ONB.pb;delete ONB.g}ONB[k]=k==='days'?+v:v;if(k==='days')ONB.touched=true;onbAuto();showOnb();return}
   if(e.target.closest('[data-onbgo]')){S.p.exp=ONB.exp;S.p.days=ONB.days;if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
     if(ONB.pb!==undefined)S.p['pb'+ONB.main]=ONB.pb;if(ONB.g!==undefined)S.p['g'+ONB.main]=ONB.g;
-    S.p.eq=[...ONB.eq];S.p.onb=1;delete sheet.dataset.ob;norm();ev=S.p.main;changed=true;save();closeDetail();render();say('Your plan is set for '+S.p.days+' running days a week.')}},true);
+    S.p.eq=[...ONB.eq];S.p.teq=[...ONB.teq];S.p.onb=1;delete sheet.dataset.ob;norm();ev=S.p.main;changed=true;save();closeDetail();render();say('Your plan is set for '+S.p.days+' running days a week.')}},true);
 $('sickb').onclick=()=>{const f=$('sickf');
   if(S.sickNow){const SN=S.sickNow,tk=keyOf(today);S.sick=S.sick||{};for(let q=parseKey(SN.from),n=0;keyOf(q)<tk&&n<60;q=addD(q,1),n++)S.sick[keyOf(q)]=SN.md;
     delete S.sickNow;f.hidden=true;changed=true;save();render();say(SN.md===1?'Welcome back. Your first few workouts stay easy.':'Welcome back. Your plan is back to normal.');return}
