@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796936181">
+<meta name="tk-build" content="1796936308">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,8 +76,8 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .it{border-left:6px solid var(--easy);padding-left:12px}
 .it+.it{margin-top:10px}
 .it.hard{border-color:#e5392f}.it.hard.sharp{border-color:#f2662e}.it.lv.l1{border-color:#5bc0de}.it.lv.l2{border-color:#5fbf86}.it.lv.l3{border-color:#f5c53b}.it.lv.l4{border-color:#f2662e}.it.lv.l5{border-color:#e5392f}
-.eqdd{border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}.eqdd summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;cursor:pointer;font-weight:600}.eqdd summary b{font-weight:500;color:var(--mute)}.eqdd summary::after{content:'▾';margin-left:6px}.eqdd[open] summary::after{content:'▴'}
-.eqlist{display:grid;gap:2px;padding:4px 12px 10px}.eqlist label{display:flex;gap:10px;align-items:center;min-height:38px;font-weight:500}.eqlist input{width:20px;height:20px;accent-color:var(--red)}
+.eqdd{border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}.eqdd{align-self:start;min-width:0}.eqdd summary{min-height:52px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:6px;padding:6px 10px;cursor:pointer;font-weight:600;list-style:none;line-height:1.2}.eqdd summary::-webkit-details-marker{display:none}.eqdd summary span{grid-column:1}.eqdd summary b{grid-column:1;font-weight:500;font-size:13px;color:var(--mute)}.eqdd summary::after{content:'▾';grid-column:2;grid-row:1/3}.eqdd[open] summary::after{content:'▴'}
+.eqlist{display:grid;gap:2px;padding:2px 10px 8px}.eqlist label{display:flex;gap:8px;align-items:center;min-height:38px;font-weight:500;font-size:14px;line-height:1.25}.eqlist input{flex:none}.eqlist label{white-space:normal;overflow:visible;text-overflow:clip;margin:0;min-height:34px;padding:0}.eqlist input{width:20px;height:20px;accent-color:var(--red)}
 .sugg{margin:0 0 12px;padding:10px 12px;border-left:4px solid #5bc0de;background:#5bc0de14;border-radius:8px;font-size:15px;line-height:1.45}
 .lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .lvkey .l1{--c:#5bc0de}.lvkey .l2{--c:#5fbf86}.lvkey .l3{--c:#f5c53b}.lvkey .l4{--c:#f2662e}.lvkey .l5{--c:#e5392f}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
@@ -182,8 +182,8 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
         <div><label for="exp">Experience</label><select id="exp"><option value="new">New to running</option><option value="some">Some (under a year)</option><option value="exp">A lot (a year or more)</option></select></div>
         <div><label for="days">Running days a week</label><select id="days"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
         <div id="lrw" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select><label for="lreff" style="margin-top:8px">How hard the long run feels for you</label><select id="lreff"><option value="2">Easy: a hard workout the next day is fine</option><option value="3">Moderate: keep the next day lighter</option><option value="4">Hard: treat it like a hard day</option></select></div>
-        <details class="eqdd" style="grid-column:1/-1"><summary><span>Your equipment</span><b id="eqsum"></b></summary><div class="eqlist" id="eqchips" data-which="eq"></div></details>
-        <details class="eqdd" style="grid-column:1/-1"><summary><span>Team equipment (at practice)</span><b id="teqsum"></b></summary><div class="eqlist" id="teqchips" data-which="teq"></div></details>
+        <details class="eqdd"><summary><span>Your equipment</span><b id="eqsum"></b></summary><div class="eqlist" id="eqchips" data-which="eq"></div></details>
+        <details class="eqdd"><summary><span>Team equipment</span><b id="teqsum"></b></summary><div class="eqlist" id="teqchips" data-which="teq"></div></details>
         <p class="hint" id="dayrec" style="grid-column:1/-1;margin:0"></p>
         <div style="grid-column:1/-1"><label for="age">Age (optional, used if no max HR)</label><input id="age" inputmode="numeric"></div>
       </div>
@@ -382,7 +382,7 @@ const TPL={
  dist:{build:['int','tempo'],sharpen:['int','race'],race:['race'],med:'hill',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:0}}};
 const FALL={lift:['lift'],speed:['se','race'],se:['race','speed'],race:['se','int'],int:['race','tempo'],tempo:['int','hill'],hill:['tempo','int'],light:['easy'],easy:['light'],long:['easy']};
 /* equipment: workouts that need something the runner doesn't have are left out (no answer yet = everything available) */
-const EQ=[['gym','Full gym (barbells, racks)'],['db','Dumbbells or kettlebells'],['wickets','Wickets or mini hurdles'],['blocks','Starting blocks'],['band','Sled or resistance bands'],['medball','Med ball'],['hill','A hill nearby']];
+const EQ=[['gym','Full gym'],['db','Dumbbells'],['wickets','Wickets'],['blocks','Blocks'],['band','Sled or bands'],['medball','Med ball'],['hill','Hill nearby']];
 const hasEq=k=>!Array.isArray(S.p.eq)||S.p.eq.includes(k)||(k==='db'&&S.p.eq.includes('gym'));
 const wText=x=>x.t+' '+(typeof x.d==='string'?x.d:x.d({r:0,s:0}));
 const needsOf=x=>{const t=wText(x),n=[];if(/wicket/i.test(t))n.push('wickets');if(/sled|band/i.test(t))n.push('band');if(/med ball/i.test(t))n.push('medball');if(/hill/i.test(t))n.push('hill');
