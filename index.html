@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796860996">
+<meta name="tk-build" content="1796905697">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,7 +84,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .sh-in h2{margin:0;font:700 28px/1 "Barlow Condensed",sans-serif}.sh-in h2 small{font:500 16px Barlow,sans-serif;color:var(--mute)}
 .sh-x{width:44px;height:44px;border-radius:999px;font-size:24px;line-height:1;padding:0}
 .sh-in article{border-top:1px solid var(--line);padding:14px 0}.sh-in h3{margin:0 0 6px;font:700 22px/1.1 "Barlow Condensed",sans-serif}
-.evov{list-style:none;padding:0!important}.evov li{margin:0 0 8px}#gapsel{width:100%;margin:4px 0 6px}.sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
+.evov{list-style:none;padding:0!important}.evov li{margin:0 0 8px}#gapsel{width:100%;margin:4px 0 6px}.skm{border:0;padding:0;margin:8px 0 0;display:grid;gap:6px}.skm legend{font-weight:600;margin-bottom:4px}.skm label{display:flex;gap:8px;align-items:center;min-height:36px}.sh-in .chips{margin:6px 0 4px}.sh-in .chips button{min-height:40px}button[disabled]{opacity:.45;cursor:default}.sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
 .exl{padding-left:22px;margin:4px 0}.exl li{margin:8px 0}.exl b{display:block}.exl .rs{display:block;font-style:normal;font-size:14px;color:var(--ink);opacity:.85}.exl span{display:block;color:var(--mute);font-size:15px;line-height:1.45}
 .viz:empty{display:none}
 .it.lift{border-color:#9b8cff}.it.miss{opacity:.5}.it.miss h3{text-decoration:line-through}.mb{color:var(--mute)}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:#ffd21f;box-shadow:-4px 0 12px -4px #ffd21fb3}
@@ -149,7 +149,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 <main>
   <section class="band wrap">
     <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button><button id="sickb" class="sv" type="button" aria-expanded="false">I'm sick</button></div></div>
-    <form id="sickf" class="lg" hidden><div class="grid2"><div><label for="sk-n">Sick for how many days?</label><select id="sk-n"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div><div><label for="sk-d">Starting</label><input id="sk-d" type="date"></div></div><p class="hint" style="margin:6px 0">Those days become rest, and you ease back in with easy runs before hard sessions return.</p><div class="nav" style="margin:0"><button class="pri" type="submit">Save</button><button type="button" id="sk-clr">I'm better: clear sick days from today</button></div></form>
+    <div id="sickf" class="lg" hidden><p style="margin:0"><b>Sorry you're sick.</b> What should your plan do until you're better?</p><div class="nav" style="margin:0"><button type="button" class="pri" data-sk="1">Easier workouts</button><button type="button" data-sk="2">Move workouts until I'm better</button></div><p class="hint" style="margin:0">Tap "I'm better" when you're over it.</p></div>
     <p class="banner" id="banner" role="status" hidden></p>
     <ul class="week" id="week"></ul>
     <p class="note">Hard sessions wait until your recovery time is up. Starter numbers are an example: change them below.</p>
@@ -172,6 +172,8 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
         <div><label for="meet">Next meet</label><input id="meet" type="date"></div>
         <div><label for="second">Second event</label><select id="second"></select></div>
         <div><label for="maxhr">Max HR (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
+        <div><label for="exp">Experience</label><select id="exp"><option value="new">New to running</option><option value="some">Some (under a year)</option><option value="exp">A lot (a year or more)</option></select></div>
+        <div><label for="days">Running days a week</label><select id="days"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
         <div style="grid-column:1/-1"><label for="age">Age (optional, used if no max HR)</label><input id="age" inputmode="numeric"></div>
       </div>
       <p class="note">Type times like 56.2 or 2:14.8. Heart rate is optional; with it, TrackKick checks your easy runs really were easy. <span class="save" id="save">Saved on this phone.</span></p>
@@ -489,9 +491,9 @@ const hasRunLog=l=>!!l&&['times','feel','rec','hr','km','min','note'].some(k=>l[
 const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;sheet.innerHTML='<div class="sh-in" role="dialog" aria-modal="true" aria-label="Workout details"><div id="shc"></div></div>';document.body.appendChild(sheet);
 const openDetail=k=>{const d=DAYMAP[k];if(!d)return;$('shc').innerHTML=detailHTML(d);sheet.hidden=false;document.body.style.overflow='hidden';sheet.querySelector('[data-close]')?.focus()};
 const closeDetail=()=>{sheet.hidden=true;document.body.style.overflow=''};
-sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))closeDetail()});
+sheet.addEventListener('click',e=>{if(sheet.dataset.ob)return;if(e.target===sheet||e.target.closest('[data-close]'))closeDetail()});
 sheet.addEventListener('change',e=>{if(!e.target.matches('[data-gap]'))return;S.p.gap=e.target.value;save();const k=Object.keys(DAYMAP).find(k=>DAYMAP[k].items.some(x=>x.k==='race'));if(k){const y=sheet.querySelector('.sh-in').scrollTop;openDetail(k);sheet.querySelector('.sh-in').scrollTop=y;$('gapsel')?.focus()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeDetail()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden&&!sheet.dataset.ob)closeDetail()});
 const DIST=e=>(EVS[e]||[0])[0];
 function refTime(E){const D=DIST(E),own=parseT(S.p['pb'+E]);if(isFinite(own))return own;
   let best=null;for(const e of Object.keys(EVS)){const t=parseT(S.p['pb'+e]);if(!isFinite(t))continue;
@@ -552,10 +554,14 @@ function plan(ws){
   const M=S.p.main,S2=S.p.second;
   const T=TPL[grp(M)],swN=i=>(S.swaps&&S.swaps[days[i].key])||0,swd=x=>(x.sw=1,x);
   const want=mi>=0?(mi>=3?[[M,T.race[0]]]:[]):[[M,T[ph][0]],S2?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
-  const MAXH=3,used=new Set();
+  const LV=S.p.exp||'exp',CAP=Math.min(7,Math.max(3,+S.p.days||7));
+  const MAXH=LV==='new'?1.5:LV==='some'?2.5:3,used=new Set();
+  const cnt=()=>days.filter(d=>d.items.some(x=>x.k!=='rest')).length;
+  if(LV==='new'&&want.length>1)want.length=1;
   want.forEach(([E,ty],qn)=>{
     let vv=WK+qn*3,sx=qs(E,ty,ph,vv,'hard');for(let k=0;k<6&&used.has(sx.t);k++){vv++;sx=qs(E,ty,ph,vv,'hard')}
     if(load()>=MAXH){notes.push('Skipped '+sx.t.toLowerCase()+' to keep hard days manageable.');return}
+    if(cnt()>=CAP){notes.push('Skipped '+sx.t.toLowerCase()+' to fit your '+CAP+' running days.');return}
     let best=-1,bs=-1,why='';
     for(let i=0;i<7;i++){if(!free(i))continue;if(mi>=0&&i>mi-3)continue;
       const l=left(i);if(l.h>24){why=why||('still recovering from '+l.who.name);continue}
@@ -568,10 +574,10 @@ function plan(ws){
     /* the plan repeats weekly, so also count this session in last and next week (keeps Sunday and Monday from both being hard) */
     ev.push({pos:best-7,eff:4,rec:48,name:'last '+nm,ghost:1},{pos:best+7,eff:4,rec:48,name:nm,ghost:1});
   });
-  const longDay=T.long?[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1)&&left(i).h<24):undefined;
+  const longDay=T.long&&cnt()<CAP?[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1)&&left(i).h<24):undefined;
   if(longDay!==undefined)days[longDay].items.push(swd(qs(M,T.long,ph,WK+swN(longDay),'easy')));
   /* one medium day (tempo for sprinters to 800s, hills for 1500 up), kept clear of the hard days */
-  if(mi<0&&T.med&&load()+.5<=MAXH){let best=-1,bs=-1;
+  if(mi<0&&T.med&&load()+.5<=MAXH&&cnt()<CAP){let best=-1,bs=-1;
     for(let i=0;i<7;i++){if(!free(i)||left(i).h>36)continue;let gap=9;for(const e of ev){if(e.eff>=4)gap=Math.min(gap,Math.abs(e.pos-i))}if(gap<2)continue;if(gap>bs){bs=gap;best=i}}
     if(best>=0){const m=swd(qs(M,T.med,ph,WK+swN(best),'med'));days[best].items.push(m);ev.push({pos:best,eff:3,rec:30,name:FULL[best]+"'s "+m.t.toLowerCase()})}}
   if(!days.some(d=>d.items.some(x=>x.k==='rest'))){
@@ -579,11 +585,18 @@ function plan(ws){
     const r=(top.map(e=>e.pos+1).find(free))??[4,2,3,1].find(free);
     if(r!==undefined)days[r].items.push(sess('rest',ph,v));
   }
+  /* only as many running days as the runner asked for: extra open days become rest, starting with the day after a hard one */
+  {const hardAt=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race'||(x.mine&&x.k==='med'));
+   const fr=days.filter(d=>free(d.i)).sort((a,b)=>(hardAt(a.i-1)-hardAt(b.i-1))||a.i-b.i);
+   let room=CAP-cnt();const ez=new Set();
+   for(const d of fr){if(room<=0)break;if(ez.has(d.i-1)&&fr.some(o=>!ez.has(o.i)&&o!==d&&!ez.has(o.i-1)&&!hardAt(o.i-1)))continue;ez.add(d.i);room--}
+   for(const d of fr){if(room<=0)break;if(!ez.has(d.i)){ez.add(d.i);room--}}
+   fr.forEach(d=>{if(!ez.has(d.i))d.items.push(sess('rest',ph,v))})}
     days.forEach(d=>{if(free(d.i)){const l=left(d.i),x=swd(qs(M,T.easy,ph,WK+d.i+swN(d.i),'easy'));d.items.push(x)}d.warn=warns[d.i];
     let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>0&&!warns[d.i])d.rec=d.items.some(x=>!x.mine&&(x.k==='hard'||x.k==='med'))?'About '+Math.round(l.h)+' h of recovery left from '+l.who.name+'. Warm up well and ease off if your legs feel flat.':'Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
   /* weight room: never on hard days or the day before one, never in the last 2 days before a meet.
      Power lifts (needs fresh legs) go before the easy run; strength and stability go after it. */
-  const nL=(T.lift||{})[ph]||0;
+  const nL=Math.min((T.lift||{})[ph]||0,LV==='new'?1:LV==='some'?2:9);
   if(nL){const isHard=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race');
     const rank=d=>{if(isHard(d.i)||d.items.some(x=>x.k==='rest'))return -1;if(mi>=0&&d.i>=mi-2)return -1;
       if(isHard(d.i+1)||(d.i===6&&isHard(0)))return -1;return d.items.some(x=>x.k==='med')?2:isHard(d.i-1)?1.5:1};
@@ -601,22 +614,31 @@ function plan(ws){
     d.hr='Average HR '+l.hr+(zt>80?' is above your Zone 2 top of '+zt:' is about '+pct+'% of your max'+(mx.est?' (estimated)':''))+'. That is a '+(he>=4?'hard':'medium')+' effort, not easy. Slow down until it feels truly easy.';
     notes.push(FULL[d.i]+"'s easy run was harder than planned, so it now counts as a "+(he>=4?'hard':'medium')+' day and hard sessions wait for you to recover.')});
   /* sick days: rest. Coming back: as many easy days as you were sick (up to 3) before hard work returns. */
-  const SK=S.sick||{},MS=S.miss||{},tI=Math.round((today-ws)/864e5);
-  const sickBefore=d=>{let n=0,gap=0;for(let j=1;j<=10;j++){const k=keyOf(addD(d.d,-j));if(SK[k])n++;else if(n)break;else gap++}return {n,gap}};
+  const SK={...(S.sick||{})},MS=S.miss||{},tI=Math.round((today-ws)/864e5),SN=S.sickNow,tk0=keyOf(today);
+  if(SN&&SN.from)for(let q=parseKey(SN.from),n=0;keyOf(q)<=tk0&&n<60;q=addD(q,1),n++)SK[keyOf(q)]=SN.md;
+  const easeNow=!!(SN&&SN.md===1);
+  const sickBefore=d=>{let n=0,gap=0;for(let j=1;j<=10;j++){const k=keyOf(addD(d.d,-j));if(SK[k]===1)n++;else if(n)break;else gap++}return {n,gap}};
+  const mvQ=[];
   days.forEach(d=>{
-    if(SK[d.key]){d.items=[{k:'rest',t:'Sick day',d:'Rest, fluids and sleep. No training. Below-the-neck symptoms or a fever mean full rest.',sick:1}];d.rec=null;return}
-    const sb=sickBefore(d);
-    if(sb.n&&sb.gap<Math.min(3,sb.n)){let eased=false;
-      d.items=d.items.filter(x=>x.k!=='lift').map(x=>{if(x.mine||!(x.k==='hard'||x.k==='med'))return x;eased=true;const e=qs(S.p.main,TPL[grp(S.p.main)].easy,ph,WK+d.i,'easy');e.t='Easing back in: '+e.t.toLowerCase();return e});
-      if(eased)notes.push(FULL[d.i]+' is an easy day while you get back from being sick.')}});
+    if(SK[d.key]===2)d.items.filter(x=>!x.mine&&(x.k==='hard'||x.k==='med')).forEach(x=>mvQ.push({x,d}));
+    if(SK[d.key]===2){d.items=[{k:'rest',t:'Sick day',d:'Rest, fluids and sleep. No training.',sick:1}];d.rec=null;return}
+    const ill=SK[d.key]===1||(easeNow&&d.key>tk0),sb=sickBefore(d);
+    if(ill||(sb.n&&sb.gap<Math.min(3,sb.n))){let eased=false;
+      d.items=d.items.filter(x=>x.k!=='lift').map(x=>{if(x.mine||!(x.k==='hard'||x.k==='med'))return x;eased=true;const e=qs(S.p.main,TPL[grp(S.p.main)].easy,ph,WK+d.i,'easy');
+        if(ill){e.t='Easy while sick: '+e.t.toLowerCase();e.pz='Only if your symptoms are above the neck. A fever or chest symptoms mean rest.'}else e.t='Easing back in: '+e.t.toLowerCase();return e});
+      if(ill)d.items.forEach(x=>{if(x.mine&&(x.k==='hard'||x.k==='med'))x.pz="You're sick: go very easy or sit this one out.";else if(!x.mine&&x.k==='easy'&&!x.pz)x.pz='Keep it short and gentle, or rest if you feel rough.'});
+      if(eased&&!ill)notes.push(FULL[d.i]+' is an easy day while you get back from being sick.')}});
+  if(SN&&days.some(d=>d.key>=SN.from))notes.push(SN.md===1?'Workouts are easy until you tap I\'m better.':'Workouts move back until you tap I\'m better.');
   /* missed days: move a missed hard or medium session to the next safe day this week, or skip it */
-  days.forEach(d=>{if(!MS[d.key]||SK[d.key])return;d.missed=1;d.items.forEach(x=>x.missed=1);
-    for(const x of d.items.filter(y=>!y.mine&&(y.k==='hard'||y.k==='med'))){let tgt=null;
+  const moveOut=(x,d,sick)=>{let tgt=null;
       for(let i=Math.max(d.i+1,tI);i<7;i++){const t=days[i];if(SK[t.key]||MS[t.key]||(mi>=0&&i>=mi-2))continue;
-        if(t.items.some(y=>y.mine||y.moved||y.k==='hard'||y.k==='med'||y.k==='race'||y.k==='rest'||y.t.startsWith('Easing')))continue;
+        if(t.items.some(y=>y.mine||y.moved||y.k==='hard'||y.k==='med'||y.k==='race'||y.k==='rest'||/^Eas(ing|y while)/.test(y.t)))continue;
         if(left(i).h>(x.k==='hard'?24:36))continue;if(x.k==='hard'&&[i-1,i+1].some(j=>j>=0&&j<7&&days[j].items.some(y=>!y.missed&&(y.k==='hard'||y.k==='race'))))continue;tgt=t;break}
-      if(tgt){tgt.items=[{...x,missed:0,sw:0,moved:FULL[d.i]}]}
-      else notes.push(FULL[d.i]+"'s "+x.t.toLowerCase()+" was missed and no safe day is left this week, so it's skipped. Don't cram it in.")}});
+      if(tgt){tgt.items=[{...x,missed:0,sw:0,moved:FULL[d.i]}];if(sick)notes.push(FULL[d.i]+"'s "+x.t.toLowerCase()+' moved to '+FULL[tgt.i]+'.')}
+      else notes.push(FULL[d.i]+"'s "+x.t.toLowerCase()+(sick?' was lost to being sick':' was missed')+" and no safe day is left this week, so it's skipped. Don't cram it in.")};
+  mvQ.forEach(({x,d})=>moveOut(x,d,1));
+  days.forEach(d=>{if(!MS[d.key]||SK[d.key])return;d.missed=1;d.items.forEach(x=>x.missed=1);
+    for(const x of d.items.filter(y=>!y.mine&&(y.k==='hard'||y.k==='med')))moveOut(x,d,0)});
   /* after moves, no gym the day before a hard session */
   days.forEach(d=>{const n=days[d.i+1];if(n&&n.items.some(y=>!y.missed&&(y.k==='hard'||y.k==='race')))d.items=d.items.filter(y=>y.k!=='lift')});
   const hc=Math.round(load()*2)/2;
@@ -688,6 +710,8 @@ function render(){
   $('main').innerHTML=S.p.events.map(e=>`<option value="${e}"${e===S.p.main?' selected':''}>${lblE(e)}</option>`).join('');
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
   ['meet','maxhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});
+  $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('sickb').classList.toggle('pri',!!S.sickNow);
+  $('exp').value=S.p.exp||'exp';$('days').value=String(S.p.days||7);
   draw();
 }
 
@@ -745,7 +769,7 @@ function save(what){
   clearTimeout(tmr);tmr=setTimeout(async()=>{
     try{
       if(what&&what.log!==undefined){const l=S.logs[what.log];if(l)await col.doc('log-'+what.log).set({kind:'log',date:what.log,...l});else await col.doc('log-'+what.log).delete()}
-      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{},miss:S.miss||{},sick:S.sick||{}});
+      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{},miss:S.miss||{},sick:S.sick||{},sickNow:S.sickNow||null});
       $('save').textContent='Saved to your Claude account.';
     }catch(e){$('save').textContent='Saved in this browser only (account save failed).'}
   },what&&what.log!==undefined?0:600);
@@ -760,7 +784,7 @@ function save(what){
     col=c;
     let got=false;const logs={};let st=null;
     for(const s of snap.docs){const x=s.data();if(!x)continue;if(x.kind==='settings'){st=x;got=true}else if(x.kind==='log'&&x.date){const {kind,date,...rest}=x;logs[date]=rest;got=true}}
-    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps};if(st.miss)S.miss={...st.miss};if(st.sick)S.sick={...st.sick}}S.logs={...S.logs,...logs};render()}
+    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps};if(st.miss)S.miss={...st.miss};if(st.sick)S.sick={...st.sick};if('sickNow' in st)S.sickNow=st.sickNow||undefined}S.logs={...S.logs,...logs};render()}
     $('save').textContent='Saved to your Claude account.';
   }catch(e){}
 })();
@@ -842,7 +866,7 @@ $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)retu
   if(a.includes(c)){if(a.length===1)return;S.p.events=a.filter(x=>x!==c)}else S.p.events=Object.keys(EVS).filter(x=>a.includes(x)||x===c);
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
 $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render()});
-['meet','maxhr','age','main','second'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();changed=true;save();render()}));
+['meet','maxhr','age','main','second','exp','days'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();changed=true;save();render()}));
 $('addfx').onclick=()=>{const id='f'+Date.now();S.fixed.push({id,day:2,name:'',eff:3,rec:''});changed=true;save();render();$('fixed').querySelector(`.fx[data-id="${id}"] .dt`)?.focus()};
 $('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const k=e.target.dataset.k;if(!row||!k)return;const f=S.fixed.find(x=>x.id===row.dataset.id);if(!f)return;f[k]=k==='day'||k==='eff'?+e.target.value:e.target.value.trim();if(k==='title'&&f.title===autoTitle(f))f.title='';if(k==='eff')delete f.kind;changed=true;save();render()});
 $('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;S.fixed=S.fixed.filter(x=>x.id!==id);changed=true;save();render()});
@@ -874,10 +898,27 @@ $('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;cons
   const k=f.dataset.f;
   S.logs[k]={...(S.logs[k]&&S.logs[k].gym?{gym:S.logs[k].gym}:{}),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:String(fd.get('km')||'').trim(),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
   openLog=null;changed=true;save({log:k});render()});
-$('sickb').onclick=()=>{const f=$('sickf');f.hidden=!f.hidden;$('sickb').setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden){$('sk-d').value=keyOf(today);$('sk-n').focus()}};
-$('sickf').addEventListener('submit',e=>{e.preventDefault();const st=parseKey($('sk-d').value||keyOf(today)),n=+$('sk-n').value||1;S.sick=S.sick||{};for(let i=0;i<n;i++)S.sick[keyOf(addD(st,i))]=1;$('sickf').hidden=true;$('sickb').setAttribute('aria-expanded','false');changed=true;save();render();say('Get well soon. Sick days are now rest, and the plan eases you back in.')});
-$('sk-clr').onclick=()=>{const tk=keyOf(today);for(const k in (S.sick||{}))if(k>=tk)delete S.sick[k];$('sickf').hidden=true;changed=true;save();render();say('Welcome back. Your first days back stay easy.')};
+const ONB={exp:S.p.exp||'',days:S.p.days||0,main:S.p.main};
+const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data-v="${v}" aria-pressed="${String(ONB[k])===String(v)}">${l}</button>`;
+  return `<header><h2>Welcome to TrackKick</h2></header><article><p>Three quick questions so your plan fits you. You can change them later in settings.</p>
+  <h4>How much running have you done?</h4><div class="chips">${ch('exp','new','New to running')}${ch('exp','some','Some (under a year)')}${ch('exp','exp','A lot (a year or more)')}</div>
+  <h4>How many days a week do you want to run?</h4><div class="chips">${[3,4,5,6,7].map(n=>ch('days',n,n)).join('')}</div><p class="hint">${ONB.exp==='new'?'New runners do best with 3 days, with rest days between.':'Team practices count as running days.'}</p>
+  <h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
+  <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.exp&&ONB.days?'':'disabled'}>Build my plan</button></div></article>`};
+const showOnb=()=>{$('shc').innerHTML=onbHTML();sheet.hidden=false;sheet.dataset.ob='1';document.body.style.overflow='hidden'};
+sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;const b=e.target.closest('[data-onb]');
+  if(b){const k=b.dataset.onb,v=b.dataset.v;ONB[k]=k==='days'?+v:v;if(k==='exp'&&!S.p.days)ONB.days={new:3,some:4,exp:6}[v];showOnb();return}
+  if(e.target.closest('[data-onbgo]')){S.p.exp=ONB.exp;S.p.days=ONB.days;if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
+    S.p.onb=1;delete sheet.dataset.ob;norm();ev=S.p.main;changed=true;save();closeDetail();render();say('Your plan is set for '+S.p.days+' running days a week.')}},true);
+$('sickb').onclick=()=>{const f=$('sickf');
+  if(S.sickNow){const SN=S.sickNow,tk=keyOf(today);S.sick=S.sick||{};for(let q=parseKey(SN.from),n=0;keyOf(q)<tk&&n<60;q=addD(q,1),n++)S.sick[keyOf(q)]=SN.md;
+    delete S.sickNow;f.hidden=true;changed=true;save();render();say(SN.md===1?'Welcome back. Your first few workouts stay easy.':'Welcome back. Your plan is back to normal.');return}
+  f.hidden=!f.hidden;$('sickb').setAttribute('aria-expanded',String(!f.hidden))};
+$('sickf').addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(!b)return;const md=+b.dataset.sk;S.sickNow={from:keyOf(today),md};
+  if(S.sick)for(const k in S.sick)if(k>=keyOf(today))delete S.sick[k];
+  $('sickf').hidden=true;$('sickb').setAttribute('aria-expanded','false');changed=true;save();render();say(md===1?'Get well soon. Your workouts are easy until you tap I\'m better.':'Get well soon. Today is rest, and workouts move back until you tap I\'m better.')});
 render();
+if(!S.p.onb)showOnb();
 }
 </script>
 <script src="sync.js"></script>
