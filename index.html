@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796923332">
+<meta name="tk-build" content="1796923532">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,7 +75,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .dn small{display:block;font:500 14px Barlow,sans-serif;color:var(--mute);margin-top:4px}
 .it{border-left:6px solid var(--easy);padding-left:12px}
 .it+.it{margin-top:10px}
-.it.hard{border-color:var(--red2)}.it.med{border-color:#e8893a}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
+.it.hard{border-color:#e5392f}.it.hard.sharp{border-color:#f2662e}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
 .more{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute)}
 #sheet{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
 .sh-in{background:var(--bg);color:var(--ink);width:min(680px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 20px calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -514,6 +514,7 @@ const paceOf=(lab,t)=>{if(!isFinite(t))return '';if(/per km/.test(lab))return ''
 /* One workout from the library: event E, type ty, level hard/med/easy, n picks which one (week + swaps). */
 function qs(E,ty,ph,n,lvl){const c={r:ph==='race',s:ph==='sharpen'},G0=parseT(S.p['g'+E]),D=(EVS[E]||[400])[0],C=refTime(E),useG=isFinite(G0),G=useG?G0:C;
   const x=pickW(grp(E),ty,n),o={k:lvl,t:x.t,d:typeof x.d==='function'?x.d(c):x.d,ty};
+  if(lvl==='hard'&&ty==='speed'&&/fly|flying|wicket|skip/i.test(x.t))o.sharp=1;/* quick, low-fatigue speed: between medium and hard */
   if(lvl==='easy'){o.pz=easyPace();if(ty==='long'&&c.r)o.d='Meet week, so go about half as long. '+o.d}
   if(lvl==='med')o.pz='Relaxed and smooth, about 70% effort.';
   if(x.tg&&isFinite(G)){o.tg=x.tg(G,D,c);o.src=useG?'Based on your goal':'Based on your times'}
@@ -591,9 +592,9 @@ function plan(ws){
       const sc=gap-left(i).h/24;if(sc>bs){bs=sc;best=i}}
     if(best<0){notes.push('Skipped '+sx.t.toLowerCase()+' to keep hard days manageable.');return}
     const sw=swN(best);const sy=sw?qs(E,ty,ph,vv+sw,'hard'):sx;sy.sw=1;used.add(sy.t);
-    days[best].items.push(sy);const nm=FULL[best]+"'s "+sy.t.toLowerCase();ev.push({pos:best,eff:4,rec:48,name:nm});
+    days[best].items.push(sy);const nm=FULL[best]+"'s "+sy.t.toLowerCase();const se=sy.sharp?3:4,sr=sy.sharp?24:48;ev.push({pos:best,eff:se,rec:sr,name:nm});
     /* the plan repeats weekly, so also count this session in last and next week (keeps Sunday and Monday from both being hard) */
-    ev.push({pos:best-7,eff:4,rec:48,name:'last '+nm,ghost:1},{pos:best+7,eff:4,rec:48,name:nm,ghost:1});
+    ev.push({pos:best-7,eff:se,rec:sr,name:'last '+nm,ghost:1},{pos:best+7,eff:se,rec:sr,name:nm,ghost:1});
   });
   if(capSk.length)notes.push('Skipped '+capSk.join(' and ')+' to fit your '+CAP+' running days.');
   const longDay=!LKM&&T.long&&!COV.has('long')&&cnt()<CAP?[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1)&&left(i).h<24):undefined;
@@ -699,7 +700,7 @@ function render(){
   const tk=keyOf(today);
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
-    const its=d.items.map(x=>`<div class="it ${x.k}${x.missed?' miss':''}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${x.missed?' miss':''}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(hasRunLog(lg)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
