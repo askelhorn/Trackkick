@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796922782">
+<meta name="tk-build" content="1796923034">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -174,6 +174,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
         <div><label for="maxhr">Max HR (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
         <div><label for="exp">Experience</label><select id="exp"><option value="new">New to running</option><option value="some">Some (under a year)</option><option value="exp">A lot (a year or more)</option></select></div>
         <div><label for="days">Running days a week</label><select id="days"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
+        <div id="lrw" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select></div>
         <p class="hint" id="dayrec" style="grid-column:1/-1;margin:0"></p>
         <div style="grid-column:1/-1"><label for="age">Age (optional, used if no max HR)</label><input id="age" inputmode="numeric"></div>
       </div>
@@ -373,7 +374,7 @@ const listFor=(gr,ty)=>{const code=GC[gr];for(const t of [ty,...(FALL[ty]||[])])
 /* what a runner's own session already covers, so the plan doesn't repeat it */
 const FOCUS=[['lift','Gym',/gym|weights|lift|squat/i],['hill','Hills',/hill/i],['tempo','Tempo',/tempo|threshold/i],['starts','Starts and acceleration',/block|starts?\b|accel|drive phase|3[- ]?point|sled/i],
  ['speed','Top speed (flys)',/fly|flying|max ?v|top speed/i],['se','Speed endurance',/speed end|lactic|special end/i],['race','Race pace',/race[- ]?pace|goal pace|race model/i],
- ['int','Intervals',/interval|repeats|\b1k\b|1000s|fartlek/i]];
+ ['int','Intervals',/interval|repeats|\b1k\b|1000s|fartlek/i],['long','Long run / endurance',/long run|long easy|endurance run|aerobic run/i]];
 const AVRX={starts:/start|accel|block|3-point|resisted|sled|bound/i,speed:/fly|flying|top speed/i};
 const focusOf=f=>{if(f.focus==='none')return [];if(f.focus)return [f.focus];const t=(f.title||'')+' '+(f.name||'');return FOCUS.filter(x=>x[2].test(t)).map(x=>x[0])};
 let AVOID=null;
@@ -574,6 +575,10 @@ function plan(ws){
   const cnt=()=>days.filter(d=>d.items.some(x=>x.k!=='rest')).length;
   if(LV==='new'&&want.length>1)want.length=1;
   const capSk=[];
+  const LKM=S.p.events.some(e=>DIST(e)>=800)&&+S.p.lrkm||0;
+  if(LKM&&!COV.has('long')){const ld=[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1));
+    if(ld!==undefined){const km=ph==='race'?Math.round(LKM/2):LKM;days[ld].items.push({k:'easy',ty:'long',t:km+' km long run',d:(ph==='race'?'Meet week, so half the usual distance. ':'')+km+' km at an easy, chatty pace for endurance. Finish with 4 relaxed strides.',pz:easyPace()});
+      ev.push({pos:ld,eff:3,rec:24,name:FULL[ld]+"'s long run"},{pos:ld-7,eff:3,rec:24,name:"last week's long run",ghost:1},{pos:ld+7,eff:3,rec:24,name:"next week's long run",ghost:1})}}
   want.forEach(([E,ty],qn)=>{
     let vv=WK+qn*3,sx=qs(E,ty,ph,vv,'hard');for(let k=0;k<6&&used.has(sx.t);k++){vv++;sx=qs(E,ty,ph,vv,'hard')}
     if(load()>=MAXH){notes.push('Skipped '+sx.t.toLowerCase()+' to keep hard days manageable.');return}
@@ -591,7 +596,7 @@ function plan(ws){
     ev.push({pos:best-7,eff:4,rec:48,name:'last '+nm,ghost:1},{pos:best+7,eff:4,rec:48,name:nm,ghost:1});
   });
   if(capSk.length)notes.push('Skipped '+capSk.join(' and ')+' to fit your '+CAP+' running days.');
-  const longDay=T.long&&cnt()<CAP?[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1)&&left(i).h<24):undefined;
+  const longDay=!LKM&&T.long&&!COV.has('long')&&cnt()<CAP?[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1)&&left(i).h<24):undefined;
   if(longDay!==undefined)days[longDay].items.push(swd(qs(M,T.long,ph,WK+swN(longDay),'easy')));
   /* one medium day (tempo for sprinters to 800s, hills for 1500 up), kept clear of the hard days */
   const medTy=T.med&&COV.has(T.med)?(['tempo','hill'].find(t=>t!==T.med&&!COV.has(t)&&W.some(x=>x.ty===t&&x.g.split(' ').includes(GC[grp(M)])))||null):T.med;
@@ -616,7 +621,7 @@ function plan(ws){
      Power lifts (needs fresh legs) go before the easy run; strength and stability go after it. */
   const nL=Math.max(0,Math.min((T.lift||{})[ph]||0,LV==='new'?1:LV==='some'?2:9)-(COV.has('lift')?1:0));
   if(nL){const isHard=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race');
-    const rank=d=>{if(isHard(d.i)||d.items.some(x=>x.k==='rest'))return -1;if(mi>=0&&d.i>=mi-2)return -1;
+    const rank=d=>{if(isHard(d.i)||d.items.some(x=>x.k==='rest'||(x.ty==='long'&&LKM)))return -1;if(mi>=0&&d.i>=mi-2)return -1;
       if(isHard(d.i+1)||(d.i===6&&isHard(0)))return -1;return d.items.some(x=>x.k==='med')?2:isHard(d.i-1)?1.5:1};
     const cands=days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i),picks=[];
     for(const gap of [2,1])for(const c of cands){if(picks.length>=nL)break;if(picks.includes(c.d)||picks.some(p=>Math.abs(p.i-c.d.i)<gap))continue;picks.push(c.d)}
@@ -730,6 +735,7 @@ function render(){
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
   ['meet','maxhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});
   $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('sickb').classList.toggle('pri',!!S.sickNow);
+  $('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';
   $('exp').value=S.p.exp||'exp';$('days').value=String(S.p.days||7);
   {const r=recDays(S.p.exp,S.p.main,S.p['pb'+S.p.main],S.p['g'+S.p.main]),dn=+S.p.days||7;$('dayrec').textContent=r.why+(dn<r.n?' You have '+dn+' set.':'')}
   draw();
@@ -886,7 +892,7 @@ $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)retu
   if(a.includes(c)){if(a.length===1)return;S.p.events=a.filter(x=>x!==c)}else S.p.events=Object.keys(EVS).filter(x=>a.includes(x)||x===c);
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
 $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render()});
-['meet','maxhr','age','main','second','exp','days'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();changed=true;save();render()}));
+['meet','maxhr','age','main','second','exp','days','lrkm'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();changed=true;save();render()}));
 $('addfx').onclick=()=>{const id='f'+Date.now();S.fixed.push({id,day:2,name:'',eff:3,rec:''});changed=true;save();render();$('fixed').querySelector(`.fx[data-id="${id}"] .dt`)?.focus()};
 $('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const k=e.target.dataset.k;if(!row||!k)return;const f=S.fixed.find(x=>x.id===row.dataset.id);if(!f)return;f[k]=k==='day'||k==='eff'?+e.target.value:e.target.value.trim();if(k==='title'&&f.title===autoTitle(f))f.title='';if(k==='eff')delete f.kind;changed=true;save();render()});
 $('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;S.fixed=S.fixed.filter(x=>x.id!==id);changed=true;save();render()});
