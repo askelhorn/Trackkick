@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796912090">
+<meta name="tk-build" content="1796912230">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -106,7 +106,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fx{display:grid;grid-template-columns:84px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px}
 .fx .ti{font-weight:600}.fx .ti.auto{color:var(--mute);font-weight:500}
-.fx button{padding:0}.fx .dy{grid-area:1/1}.fx .ti{grid-area:1/2/2/4}.fx .rm{grid-area:1/4;border:0}.fx .dt{grid-area:2/1/3/5}.fx .k{grid-area:3/1/4/3}.fx .rc{grid-area:3/3/4/5}
+.fx button{padding:0}.fx .dy{grid-area:1/1}.fx .ti{grid-area:1/2/2/4}.fx .rm{grid-area:1/4;border:0}.fx .dt{grid-area:2/1/3/5}.fx .k{grid-area:3/1/4/3}.fx .rc{grid-area:3/3/4/5}.fx .fo{grid-area:4/1/5/5}
 .hrw{font-size:14px;color:var(--red2);margin-top:6px}
 .banner{background:color-mix(in srgb,var(--gold) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);border-radius:12px;padding:12px 14px;margin:0 0 14px}
 .banner[hidden]{display:none}.banner span{color:var(--mute)}
@@ -370,7 +370,14 @@ const TPL={
  dist:{build:['int','tempo'],sharpen:['int','race'],race:['race'],med:'hill',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:0}}};
 const FALL={lift:['lift'],speed:['se','race'],se:['race','speed'],race:['se','int'],int:['race','tempo'],tempo:['int','hill'],hill:['tempo','int'],light:['easy'],easy:['light'],long:['easy']};
 const listFor=(gr,ty)=>{const code=GC[gr];for(const t of [ty,...(FALL[ty]||[])]){const l=W.filter(x=>x.ty===t&&x.g.split(' ').includes(code));if(l.length)return l}return W.filter(x=>x.ty==='easy')};
-const pickW=(gr,ty,n)=>{const l=listFor(gr,ty);return l[((n||0)%l.length+l.length)%l.length]};
+/* what a runner's own session already covers, so the plan doesn't repeat it */
+const FOCUS=[['lift','Gym',/gym|weights|lift|squat/i],['hill','Hills',/hill/i],['tempo','Tempo',/tempo|threshold/i],['starts','Starts and acceleration',/block|starts?\b|accel|drive phase|3[- ]?point|sled/i],
+ ['speed','Top speed (flys)',/fly|flying|max ?v|top speed/i],['se','Speed endurance',/speed end|lactic|special end/i],['race','Race pace',/race[- ]?pace|goal pace|race model/i],
+ ['int','Intervals',/interval|repeats|\b1k\b|1000s|fartlek/i]];
+const AVRX={starts:/start|accel|block|3-point|resisted|sled|bound/i,speed:/fly|flying|top speed/i};
+const focusOf=f=>{if(f.focus==='none')return [];if(f.focus)return [f.focus];const t=(f.title||'')+' '+(f.name||'');return FOCUS.filter(x=>x[2].test(t)).map(x=>x[0])};
+let AVOID=null;
+const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
 /* ---------- workout details (tap a day) ----------
    Each section has a .viz slot (data-viz="<type or exercise>") that stays hidden until pictures or videos are added. */
 const WHY={speed:'Raises your top speed and acceleration. Quality over quantity: take full rest so every rep is fast.',
@@ -554,7 +561,14 @@ function plan(ws){
   days.forEach(d=>{if(d.items.some(x=>x.mine&&(x.k==='hard'||x.k==='race'))){const l=left(d.i);if(l.h>0)warns[d.i]='You may still be recovering from '+l.who.name+' (about '+Math.round(l.h)+' h left). Go a bit easier if you can.'}});
   const M=S.p.main,S2=S.p.second;
   const T=TPL[grp(M)],swN=i=>(S.swaps&&S.swaps[days[i].key])||0,swd=x=>(x.sw=1,x);
-  const want=mi>=0?(mi>=3?[[M,T.race[0]]]:[]):[[M,T[ph][0]],S2?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
+  const COV=new Set(),covBy={};for(const f of S.fixed)for(const c of focusOf(f)){COV.add(c);covBy[c]=covBy[c]||FULL[f.day]}
+  AVOID=[...COV].filter(c=>AVRX[c]).length?new RegExp([...COV].filter(c=>AVRX[c]).map(c=>AVRX[c].source).join('|'),'i'):null;
+  const covNote=new Set();
+  const adj=(E,ty)=>{if(!COV.has(ty))return ty;const gr=grp(E),code=GC[gr];const alt=(FALL[ty]||[]).find(t=>!COV.has(t)&&W.some(x=>x.ty===t&&x.g.split(' ').includes(code)));if(alt){covNote.add(covBy[ty]);return alt}return ty};
+  const want0=mi>=0?(mi>=3?[[M,T.race[0]]]:[]):[[M,T[ph][0]],S2?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
+  const want=want0.map(([E,ty])=>[E,adj(E,ty)]);
+  if(COV.has('starts')&&want0.some(w=>w[1]==='speed'))covNote.add(covBy.starts);
+  if(covNote.size)notes.push('Planned around what '+[...covNote].join(' and ')+' already covers.');
   const LV=S.p.exp||'exp',CAP=Math.min(7,Math.max(2,+S.p.days||7));
   const MAXH=LV==='new'?1.5:LV==='some'?2.5:3,used=new Set();
   const cnt=()=>days.filter(d=>d.items.some(x=>x.k!=='rest')).length;
@@ -580,9 +594,10 @@ function plan(ws){
   const longDay=T.long&&cnt()<CAP?[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1)&&left(i).h<24):undefined;
   if(longDay!==undefined)days[longDay].items.push(swd(qs(M,T.long,ph,WK+swN(longDay),'easy')));
   /* one medium day (tempo for sprinters to 800s, hills for 1500 up), kept clear of the hard days */
-  if(mi<0&&T.med&&load()+.5<=MAXH&&cnt()<CAP){let best=-1,bs=-1;
+  const medTy=T.med&&COV.has(T.med)?(['tempo','hill'].find(t=>t!==T.med&&!COV.has(t)&&W.some(x=>x.ty===t&&x.g.split(' ').includes(GC[grp(M)])))||null):T.med;
+  if(mi<0&&medTy&&load()+.5<=MAXH&&cnt()<CAP){let best=-1,bs=-1;
     for(let i=0;i<7;i++){if(!free(i)||left(i).h>36)continue;let gap=9;for(const e of ev){if(e.eff>=4)gap=Math.min(gap,Math.abs(e.pos-i))}if(gap<2)continue;if(gap>bs){bs=gap;best=i}}
-    if(best>=0){const m=swd(qs(M,T.med,ph,WK+swN(best),'med'));days[best].items.push(m);ev.push({pos:best,eff:3,rec:30,name:FULL[best]+"'s "+m.t.toLowerCase()})}}
+    if(best>=0){const m=swd(qs(M,medTy,ph,WK+swN(best),'med'));days[best].items.push(m);ev.push({pos:best,eff:3,rec:30,name:FULL[best]+"'s "+m.t.toLowerCase()})}}
   if(!days.some(d=>d.items.some(x=>x.k==='rest'))){
     const top=ev.filter(e=>e.pos>=0&&e.pos<6&&e.eff>=4).sort((a,b)=>b.eff-a.eff||b.rec-a.rec);
     const r=(top.map(e=>e.pos+1).find(free))??[4,2,3,1].find(free);
@@ -599,7 +614,7 @@ function plan(ws){
     let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>0&&!warns[d.i])d.rec=d.items.some(x=>!x.mine&&(x.k==='hard'||x.k==='med'))?'About '+Math.round(l.h)+' h of recovery left from '+l.who.name+'. Warm up well and ease off if your legs feel flat.':'Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
   /* weight room: never on hard days or the day before one, never in the last 2 days before a meet.
      Power lifts (needs fresh legs) go before the easy run; strength and stability go after it. */
-  const nL=Math.min((T.lift||{})[ph]||0,LV==='new'?1:LV==='some'?2:9);
+  const nL=Math.max(0,Math.min((T.lift||{})[ph]||0,LV==='new'?1:LV==='some'?2:9)-(COV.has('lift')?1:0));
   if(nL){const isHard=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race');
     const rank=d=>{if(isHard(d.i)||d.items.some(x=>x.k==='rest'))return -1;if(mi>=0&&d.i>=mi-2)return -1;
       if(isHard(d.i+1)||(d.i===6&&isHard(0)))return -1;return d.items.some(x=>x.k==='med')?2:isHard(d.i-1)?1.5:1};
@@ -704,7 +719,7 @@ function render(){
     <div class="fl"><label for="file-${d.key}" style="font-weight:500">Or fill from a GPX or TCX file (Garmin Connect: activity, ⚙, Export):</label><input type="file" id="file-${d.key}" data-file="${d.key}" accept=".gpx,.tcx,application/gpx+xml"></div>
     <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${hasRunLog(lg)?'<button type="button" data-del="'+d.key+'">Remove log</button>':''}</div></form>${gform}</li>`}).join('');
   S.fixed.sort((a,b)=>+a.day-+b.day);
-  $('fixed').innerHTML=S.fixed.length?S.fixed.map(f=>`<div class="fx" data-id="${esc(f.id)}"><select class="dy" aria-label="Day" data-k="day">${DAYS.map((n,i)=>`<option value="${i}"${+f.day===i?' selected':''}>${n}</option>`).join('')}</select><input class="ti${f.title?'':' auto'}" aria-label="Name" data-k="title" title="Type your own name, or clear it to get an automatic one" value="${esc(titleOf(f))}"><button class="rm" aria-label="Remove" data-rm="${esc(f.id)}">×</button><select class="k" aria-label="Effort, 1 to 5" data-k="eff">${EFF.map((o,n)=>`<option value="${n+1}"${effOf(f)===n+1?' selected':''}>${o}</option>`).join('')}</select><input class="dt" aria-label="Description" data-k="name" placeholder="Description, e.g. 3x10 4x20 with bands" value="${esc(f.name||'')}"><input class="rc" aria-label="Recovery hours from your watch" data-k="rec" inputmode="numeric" placeholder="Rec. hrs (${REC[effOf(f)]})" value="${esc(f.rec??'')}"></div>`).join(''):'<p class="hint">No runs yet. Add your team practice days here.</p>';
+  $('fixed').innerHTML=S.fixed.length?S.fixed.map(f=>`<div class="fx" data-id="${esc(f.id)}"><select class="dy" aria-label="Day" data-k="day">${DAYS.map((n,i)=>`<option value="${i}"${+f.day===i?' selected':''}>${n}</option>`).join('')}</select><input class="ti${f.title?'':' auto'}" aria-label="Name" data-k="title" title="Type your own name, or clear it to get an automatic one" value="${esc(titleOf(f))}"><button class="rm" aria-label="Remove" data-rm="${esc(f.id)}">×</button><select class="k" aria-label="Effort, 1 to 5" data-k="eff">${EFF.map((o,n)=>`<option value="${n+1}"${effOf(f)===n+1?' selected':''}>${o}</option>`).join('')}</select><input class="dt" aria-label="Description" data-k="name" placeholder="Description, e.g. 3x10 4x20 with bands" value="${esc(f.name||'')}"><select class="fo" aria-label="What this session covers" data-k="focus">${(()=>{const au=focusOf({...f,focus:''});return [['','Covers: '+(au.length?au.map(c=>FOCUS.find(x=>x[0]===c)[1]).join(', ').toLowerCase()+' (auto)':'nothing special (auto)')],...FOCUS.map(x=>[x[0],'Covers: '+x[1].toLowerCase()]),['none','Covers: nothing special']].map(o=>`<option value="${o[0]}"${(f.focus||'')===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')})()}</select><input class="rc" aria-label="Recovery hours from your watch" data-k="rec" inputmode="numeric" placeholder="Rec. hrs (${REC[effOf(f)]})" value="${esc(f.rec??'')}"></div>`).join(''):'<p class="hint">No runs yet. Add your team practice days here.</p>';
   document.body.classList.toggle('indoor',!!S.p.indoor);$('indoor').textContent=S.p.indoor?'Outdoor':'Indoor';$('indoor').setAttribute('aria-label',S.p.indoor?'Switch to outdoor track':'Switch to indoor track');
   $('seg').innerHTML=S.p.events.map(e=>`<button data-ev="${e}" aria-pressed="${e===ev}">${lblE(e)}</button>`).join('');
   $('chips').innerHTML=Object.keys(EVS).map(e=>`<button data-chip="${e}" aria-pressed="${S.p.events.includes(e)}">${lblE(e)}</button>`).join('');
