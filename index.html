@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797007788">
+<meta name="tk-build" content="1797008660">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -136,7 +136,8 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .modet{display:flex;border:1.5px solid #ffffff88;border-radius:10px;overflow:hidden}.modet button{min-height:34px;padding:0 10px;font-size:13px;border:0;border-radius:0}.modet button[aria-pressed=true]{background:#fff;color:var(--red)}
 body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!important}body.fit .top>.focus,body.fit .top>.trk,body.fit #phase{display:none!important}
 .fitcard{grid-area:r;align-self:center;display:flex;flex-direction:column;gap:12px;align-items:stretch;background:#0000002e;border:1px solid #ffffff40;border-radius:16px;padding:14px 16px;color:#fff}
-@media(min-width:801px){.fitcard{margin-top:34px}}.fhwrap{position:relative}.facebtn{position:absolute;top:6px;left:0;min-height:32px;padding:0 10px;font-size:13px;border-radius:999px;background:#00000040;border:1.5px solid #ffffffaa;color:#fff}.fithero{cursor:pointer;display:block;width:min(100%,300px);height:auto;margin:0 auto 4px}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
+@media(min-width:801px){.fitcard{margin-top:34px}}.fhwrap{position:relative}.crop{position:fixed;inset:0;z-index:70;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px}.crop-in{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;align-items:center;max-width:320px;width:100%}.crop-in h3{margin:0;font-size:18px}
+.crop-v{position:relative;width:260px;height:260px;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;background:#222}.crop-v img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}.crop-m{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #000000a0;pointer-events:none}.crop-z{display:flex;gap:10px;align-items:center;width:100%;font-size:14px}.crop-z input{flex:1;accent-color:var(--red);min-height:0;padding:0;border:0}.facebtn{position:absolute;top:6px;left:0;min-height:32px;padding:0 10px;font-size:13px;border-radius:999px;background:#00000040;border:1.5px solid #ffffffaa;color:#fff}.fithero{cursor:pointer;display:block;width:min(100%,300px);height:auto;margin:0 auto 4px}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
 .fitico{flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:24px}
 .fpb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr) 44px;gap:6px;margin:0 0 6px}.fpb button{padding:0}
 </style>
@@ -813,17 +814,38 @@ let WTIPS=[];
 /* the Casual runner picture: white figure, running shoes, and the runner's own photo as the face if they added one */
 const FACE_OK=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 function runnerSVG(){const f=FACE_OK.test(S.p.face||'')?S.p.face:'';
-  const head=f?'<clipPath id="fhc"><circle cx="128" cy="29" r="19"/></clipPath><image href="'+f+'" x="109" y="10" width="38" height="38" preserveAspectRatio="xMidYMid slice" clip-path="url(#fhc)"/><circle cx="128" cy="29" r="19" fill="none" stroke="#fff" stroke-width="3"/>':'<circle cx="128" cy="30" r="15" fill="#fff"/>';
+  const head=f?'<clipPath id="fhc"><circle cx="128" cy="29" r="19"/></clipPath><image href="'+f+'" x="109" y="10" width="38" height="38" preserveAspectRatio="xMidYMid slice" clip-path="url(#fhc)"/>':'<circle cx="128" cy="30" r="15" fill="#fff"/>';
   return '<svg class="fithero" viewBox="0 0 240 170" role="img" aria-label="Runner'+(f?' with your photo':'')+'"><defs><g id="tkshoe"><path d="M-8 -12 h11 l5 6 l11 3.5 q7 2 7 7 v1.5 h-34 z" fill="#ffd60a"/><path d="M-8 6 h34" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M2 -6 l4 4 M7 -6.5 l3 3.5" stroke="#b93a26" stroke-width="1.6" stroke-linecap="round"/></g></defs>'
    +'<ellipse cx="120" cy="156" rx="84" ry="8" fill="#00000030"/><g stroke="#ffffff55" stroke-width="6" stroke-linecap="round"><path d="M28 62h38"/><path d="M18 86h40"/><path d="M34 110h30"/></g>'
    +'<g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M118 48 L104 92"/><path d="M114 58 L138 74 L156 60"/><path d="M114 58 L92 66 L80 84"/><path d="M104 92 L132 108 L126 138"/><path d="M104 92 L86 118 L62 120"/></g>'
    +'<use href="#tkshoe" transform="translate(126 141)"/><use href="#tkshoe" transform="translate(60 119) rotate(115)"/>'+head+'</svg>'}
 /* profile photo: cropped to a square, shrunk to 160 px and saved with the plan (so it follows the account to other devices) */
 function setFace(file){if(!file||!/^image\//.test(file.type))return;const url=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{const n=160,c=document.createElement('canvas');c.width=c.height=n;const z=Math.min(im.naturalWidth,im.naturalHeight);
-    c.getContext('2d').drawImage(im,(im.naturalWidth-z)/2,(im.naturalHeight-z)/2,z,z,0,0,n,n);URL.revokeObjectURL(url);
-    S.p.face=c.toDataURL('image/jpeg',.82);changed=true;save();render();say('Your photo is on your runner.')};
+  im.onload=()=>cropFace(im,url);
   im.onerror=()=>{URL.revokeObjectURL(url);say("That picture couldn't be opened. Try a JPG or PNG.")};im.src=url}
+/* crop step: drag to move, pinch / slider to zoom, the circle shows what goes on the runner's head */
+function cropFace(im,url){const V=260,w=im.naturalWidth,h=im.naturalHeight,base=Math.max(V/w,V/h);let z=1,ox=0,oy=0;
+  const box=document.createElement('div');box.className='crop';
+  box.innerHTML='<div class="crop-in" role="dialog" aria-modal="true" aria-label="Crop your picture"><h3>Move and zoom your picture</h3><div class="crop-v"><img alt="" draggable="false"><div class="crop-m"></div></div><label class="crop-z">Zoom<input type="range" min="1" max="4" step="0.01" value="1"></label><div class="nav" style="margin:0;justify-content:center"><button type="button" class="sv" data-cx>Cancel</button><button type="button" class="pri" data-cs>Use picture</button></div></div>';
+  document.body.appendChild(box);const img=box.querySelector('img'),v=box.querySelector('.crop-v'),rg=box.querySelector('input');img.src=url;
+  const draw=()=>{const dw=w*base*z,dh=h*base*z;ox=Math.max(-(dw-V)/2,Math.min((dw-V)/2,ox));oy=Math.max(-(dh-V)/2,Math.min((dh-V)/2,oy));
+    img.style.width=dw+'px';img.style.height=dh+'px';img.style.left=(V/2-dw/2+ox)+'px';img.style.top=(V/2-dh/2+oy)+'px'};
+  const zoom=n=>{z=Math.max(1,Math.min(4,n));rg.value=z;draw()};
+  const pts=new Map();let last=null,dist0=0,z0=1;
+  v.addEventListener('pointerdown',e=>{v.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [a,b]=[...pts.values()];dist0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=z}last=[e.clientX,e.clientY]});
+  v.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size>=2){const [a,b]=[...pts.values()];if(dist0)zoom(z0*Math.hypot(a[0]-b[0],a[1]-b[1])/dist0);return}
+    if(last){ox+=e.clientX-last[0];oy+=e.clientY-last[1];last=[e.clientX,e.clientY];draw()}});
+  const up=e=>{pts.delete(e.pointerId);last=pts.size===1?[...pts.values()][0]:null;if(pts.size<2)dist0=0};
+  v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
+  v.addEventListener('wheel',e=>{e.preventDefault();zoom(z*(e.deltaY<0?1.08:1/1.08))},{passive:false});
+  rg.addEventListener('input',()=>zoom(+rg.value));
+  const close=()=>{box.remove();URL.revokeObjectURL(url)};
+  box.addEventListener('click',e=>{if(e.target.closest('[data-cx]'))return close();
+    if(e.target.closest('[data-cs]')){const n=160,c=document.createElement('canvas');c.width=c.height=n;const k=base*z,dw=w*k,dh=h*k;
+      c.getContext('2d').drawImage(im,(dw/2-V/2-ox)/k,(dh/2-V/2-oy)/k,V/k,V/k,0,0,n,n);close();
+      S.p.face=c.toDataURL('image/jpeg',.82);changed=true;save();render();say('Your picture is on your runner.')}});
+  draw()}
 function fitView(){const fit=S.p.lvl==='fit';document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='fit')===fit)));document.body.classList.toggle('fit',fit);$('evh').textContent=fit?'Your running':'Your events and times';if(!fit)return;
   const lk=Object.keys(S.logs||{}).filter(k=>k<=keyOf(today)&&hasRunLog(S.logs[k])&&(S.logs[k].km||S.logs[k].min)).sort().pop(),l=lk&&S.logs[lk];
   const b=(S.p.fpb||[]).filter(x=>x.t).sort((a,c)=>(a.w==='now'?0:1)-(c.w==='now'?0:1))[0];
