@@ -60,7 +60,8 @@ export default {
       if (p === '/runs') {
         if (!id) return json({ error: 'not_connected' }, 401);
         let runs = JSON.parse(await env.KV.get('runs:' + id) || '[]');
-        if (!runs.length) { await backfill(env, id); runs = JSON.parse(await env.KV.get('runs:' + id) || '[]'); }
+        // bf2: first backfill took the oldest runs instead of the newest, so redo it once.
+        if (!runs.length || !await env.KV.get('bf2:' + id)) { await backfill(env, id); runs = JSON.parse(await env.KV.get('runs:' + id) || '[]'); }
         return json({ runs });
       }
       if (p === '/disconnect' && req.method === 'POST') {
@@ -130,19 +131,24 @@ async function handle(env, ev) {
 // On first connect, pull the last 3 weeks so the current plan fills in.
 async function backfill(env, id) {
   const after = Math.floor(Date.now() / 1000) - 21 * 86400;
-  const list = await sget(env, id, '/athlete/activities?per_page=50&after=' + after);
+  const list = await sget(env, id, '/athlete/activities?per_page=60');
   if (!Array.isArray(list)) return;
-  const runs = [];
-  for (const s of list.filter(isRun).slice(0, 25)) {
+  // Keep the newest runs from the last 3 weeks (Strava lists newest first).
+  const newest = list.filter(a => isRun(a) && Date.parse(a.start_date) / 1000 >= after).sort((a, b) => String(b.start_date).localeCompare(String(a.start_date))).slice(0, 30);
+  const have = JSON.parse(await env.KV.get('runs:' + id) || '[]');
+  const byId = new Map(have.map(r => [r.id, r]));
+  for (const s of newest) {
+    if (byId.has(s.id)) continue;
     const a = await sget(env, id, '/activities/' + s.id);
-    runs.push(slim(a || s));
+    byId.set(s.id, slim(a || s));
   }
-  runs.sort((a, b) => b.date.localeCompare(a.date));
+  const runs = [...byId.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, KEEP);
   await env.KV.put('runs:' + id, JSON.stringify(runs));
+  await env.KV.put('bf2:' + id, '1');
 }
 
 async function forget(env, id) {
-  await env.KV.delete('tok:' + id); await env.KV.delete('runs:' + id);
+  await env.KV.delete('tok:' + id); await env.KV.delete('runs:' + id); await env.KV.delete('bf2:' + id);
 }
 
 function page(env, h, p) {
