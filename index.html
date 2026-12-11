@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797009363">
+<meta name="tk-build" content="1797010661">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -634,7 +634,7 @@ function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.tr
   /* effort: what the runner rated, then Strava's 1-10 effort; otherwise the highest of: heart-rate spikes, the workout's words and rep volume, and the effort set for their usual run that day. Heart rate can stay low in short sprints, so it never pulls a workout down. */
   const fx=day==null?[]:S.fixed.filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
   const se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||Math.max(se,effGuess(txt),fe,se?0:hrEff(l)),k=kOf(e);
-  const t=main.length?main.join(' + '):autoTitle({name:txt});
+  const t=main.length?main.join(' + '):txt.trim()?autoTitle({name:txt}):(+l.km>0||+l.min>0?'Your run':'Your workout');
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
   const pace=km>0&&mn>0&&mn/km<15?' ('+fmt(mn*60/km).replace(/\.\d$/,'')+' /km)':'';
   const st=[(km>0?km+' km':'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
@@ -646,11 +646,11 @@ function plan(ws){
   for(const f of S.fixed){const e=effOf(f),r=recOf(f);
     for(const w of [-7,0,7])ev.push({pos:+f.day+w,eff:e,rec:r,show:f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec)),name:FULL[f.day]+"'s "+titleOf(f).toLowerCase()});
     const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1,fx:f,sw:dd.key>=keyOf(today)?1:0})}
-  /* a run imported from Strava or a watch file becomes that day's workout, and the rest of the week plans around it */
+  /* a run that is done (typed in, or imported from Strava or a watch file) becomes that day's workout instead of the suggestion, and the rest of the week plans around it */
   const DONE={};
-  days.forEach(d=>{const l=S.logs[d.key];if(!l||!l.src||!hasRunLog(l))return;const x=doneItem(l,d.i);DONE[d.i]=x;d.items=[x];
+  days.forEach(d=>{const l=S.logs[d.key];if(!l||!hasRunLog(l))return;const x=doneItem(l,d.i);DONE[d.i]=x;d.items=[x];
     for(let j=ev.length-1;j>=0;j--)if(ev[j].pos===d.i)ev.splice(j,1);
-    ev.push({pos:d.i,eff:x.eff,rec:recDone(l,x.eff),show:1,name:FULL[d.i]+"'s "+x.t.toLowerCase(),log:1})});
+    ev.push({pos:d.i,eff:x.eff,rec:recDone(l,x.eff),show:1,name:FULL[d.i]+"'s "+x.t.toLowerCase().replace(/^your /,''),log:1})});
   for(const k in S.logs){const l=S.logs[k];const pos=Math.round((parseKey(k)-ws)/864e5);if(pos<-6||pos>6)continue;if(DONE[pos])continue;
     const e=Math.max(+l.feel||0,hrEff(l)),r=parseFloat(l.rec);if(!e&&!isFinite(r))continue;
     ev.push({pos,eff:e||3,rec:isFinite(r)?r:REC[e||3],show:1,name:FULL[(pos%7+7)%7]+"'s session",log:1})}
