@@ -43,7 +43,13 @@ jobs:
       - name: Deploy
         if: steps.check.outputs.ok == 'true'
         run: |
-          npx --yes wrangler@4 deploy | tee deploy.log
+          # A brand-new Worker can fail its first workers.dev setup; try a few times.
+          for i in 1 2 3; do
+            npx --yes wrangler@4 deploy 2>&1 | tee deploy.log
+            grep -q 'workers\.dev' deploy.log && break
+            echo "Deploy not finished yet, retrying in 10s"; sleep 10
+          done
+          grep -q 'workers\.dev' deploy.log || { echo "::error::Deploy failed"; exit 1; }
           printf '%s' "$STRAVA_CLIENT_SECRET" | npx --yes wrangler@4 secret put STRAVA_CLIENT_SECRET
       - name: Register Strava webhook
         if: steps.check.outputs.ok == 'true'
