@@ -6,6 +6,7 @@ compatibility_date = "2026-11-01"
 STRAVA_CLIENT_ID = "__CLIENT_ID__"
 APP_URL = "https://trackkick.ca/"
 VERIFY_TOKEN = "trackkick-hook"
+MAIL_FROM = "TrackKick <signin@trackkick.ca>"
 
 [[kv_namespaces]]
 binding = "KV"

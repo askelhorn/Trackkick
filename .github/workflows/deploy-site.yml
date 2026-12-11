@@ -2,7 +2,7 @@ name: Deploy app to trackkick.ca
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'sync.js', 'sw.js', 'manifest.json', '*.png', 'site/**', '.github/workflows/deploy-site.yml']
+    paths: ['index.html', 'sync.js', 'account.js', 'sw.js', 'manifest.json', '*.png', 'site/**', '.github/workflows/deploy-site.yml']
   workflow_dispatch:
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - name: Gather app files
         run: |
           mkdir -p site/public
-          cp index.html sync.js sw.js manifest.json *.png site/public/
+          cp index.html sync.js account.js sw.js manifest.json *.png site/public/
       - name: Deploy
         working-directory: site
         run: |
