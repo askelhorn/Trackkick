@@ -80,7 +80,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .eqlist{display:grid;gap:2px;padding:2px 10px 8px}.eqlist label{display:flex;gap:8px;align-items:center;min-height:38px;font-weight:500;font-size:14px;line-height:1.25}.eqlist input{flex:none}.eqlist label{white-space:normal;overflow:visible;text-overflow:clip;margin:0;min-height:34px;padding:0}.eqlist input{width:20px;height:20px;accent-color:var(--red)}
 #pastetxt{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .sugg{margin:0 0 12px;padding:10px 12px;border-left:4px solid #5bc0de;background:#5bc0de14;border-radius:8px;font-size:15px;line-height:1.45}
-.moved{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border:1px solid #5ec8b8;border-radius:12px;background:rgba(94,200,184,.1)}.pastemv{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.pastemv input{flex:1;min-width:0}.sickrow{display:flex;justify-content:flex-start;margin:0 0 10px}.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.moved{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border:1px solid #5ec8b8;border-radius:12px;background:rgba(94,200,184,.1)}.mvcode{margin:0;font:700 34px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.18em;color:#8fe3d6}.pastemv{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.pastemv input{flex:1;min-width:0}.sickrow{display:flex;justify-content:flex-start;margin:0 0 10px}.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .lvkey .l1{--c:#5bc0de}.lvkey .l2{--c:#5fbf86}.lvkey .l3{--c:#f5c53b}.lvkey .l4{--c:#f2662e}.lvkey .l5{--c:#e5392f}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
 .more{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute)}
 #sheet{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
@@ -154,7 +154,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 
 <main>
   <section class="band wrap">
-    <div class="moved" id="moved" hidden><p style="margin:0"><b>TrackKick has a new home: trackkick.ca.</b> To take your plan, runs and Strava connection with you:</p><ol style="margin:0;padding-left:20px"><li>Tap <b>Copy my plan</b>.</li><li>Tap <b>Open trackkick.ca</b>. In Safari or Chrome, add it to your home screen.</li><li>Open the new TrackKick app, paste into the box at the top and tap <b>Bring it over</b>.</li></ol><div class="nav" style="margin:0"><button type="button" class="pri" id="movego">Copy my plan</button><a class="btnl" id="moveopen" href="https://trackkick.ca/" target="_blank" rel="noopener">Open trackkick.ca</a></div></div>
+    <div class="moved" id="moved" hidden><p style="margin:0"><b>TrackKick has a new home: trackkick.ca.</b> To take your plan, runs and Strava connection with you:</p><ol style="margin:0;padding-left:20px"><li>Tap <b>Get my move code</b> and remember the 6 letters.</li><li>In Safari or Chrome, type <b>trackkick.ca</b> and add it to your home screen.</li><li>Open the new TrackKick app, type the code into the box at the top and tap <b>Bring it over</b>.</li></ol><div class="nav" style="margin:0"><button type="button" class="pri" id="movego">Get my move code</button></div><p id="movecode" class="mvcode" hidden></p></div>
     <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button></div></div>
     <p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p>
     <p class="banner" id="banner" role="status" hidden></p>
@@ -192,7 +192,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
         <div style="grid-column:1/-1"><label for="age">Age (optional, used if no max HR)</label><input id="age" inputmode="numeric"></div>
       </div>
       <p class="note">Type times like 56.2 or 2:14.8. Heart rate is optional; with it, TrackKick checks your easy runs really were easy. <span class="save" id="save">Saved on this phone.</span></p>
-      <div class="pastemv"><label for="mvin">Moving from the old TrackKick app? Paste your plan here</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="Paste here" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
+      <div class="pastemv"><label for="mvin">Moving from the old TrackKick app? Type your move code</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
       <div class="nav"><button id="bk">Download backup</button><label class="btnl" for="rs" style="border-color:var(--line)">Restore backup</label><input type="file" id="rs" accept=".json" hidden></div>
     </div>
   </section>
@@ -923,15 +923,24 @@ window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$};
 /* moving to trackkick.ca: the old app copies a link holding this phone's plan (and its Strava connection) in the part after #, which is never sent to any server.
    The new app takes it from the address bar, or pasted into a box: on iPhone a home-screen app keeps its own storage, so pasting inside the new app is the sure way. */
 const SVK=['trackkick.strava','trackkick.strava.done5'];
-const moveLink=()=>{const sv={};SVK.forEach(k=>{const v=localStorage.getItem(k);if(v)sv[k]=v});return 'https://trackkick.ca/#move='+btoa(unescape(encodeURIComponent(JSON.stringify({v:2,S,sv}))))};
-function takeMove(txt){const m=String(txt||'').trim().match(/#?move=([A-Za-z0-9+/=]+)/)||String(txt||'').trim().match(/^([A-Za-z0-9+/=]{40,})$/);if(!m)return false;
-  try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1])))),d=j&&j.v===2?j.S:j;if(!d||!d.p)return false;
-    S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S));Object.entries((j&&j.sv)||{}).forEach(([k,v])=>{if(SVK.includes(k))localStorage.setItem(k,v)})}catch(x){}
-    sessionStorage.setItem('tk.moved','1');location.replace(location.pathname);return true}catch(e){return false}}
+const MVSRV='https://trackkick-sync.avery-skeleton.workers.dev/handoff';
+function useMove(j){const d=j&&j.v===2?j.S:j;if(!d||!d.p)return false;
+  S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S));Object.entries((j&&j.sv)||{}).forEach(([k,v])=>{if(SVK.includes(k))localStorage.setItem(k,v)})}catch(x){}
+  sessionStorage.setItem('tk.moved','1');location.replace(location.pathname);return true}
+async function takeMove(txt){const t=String(txt||'').trim();
+  const code=t.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length===6){try{const r=await fetch(MVSRV+'?code='+code);if(r.ok)return useMove(await r.json())}catch(e){}return false}
+  const m=t.match(/#?move=([A-Za-z0-9+/=]+)/);if(!m)return false;
+  try{return useMove(JSON.parse(decodeURIComponent(escape(atob(m[1])))))}catch(e){return false}}
 if(/github\.io$/.test(location.hostname)){$('moved').hidden=false;
-  $('movego').onclick=async()=>{const l=moveLink();try{await navigator.clipboard.writeText(l);$('movego').textContent='Copied ✓';say('Copied. Now open trackkick.ca, add it to your home screen, and paste it into the box there.')}catch(e){prompt('Copy this, then paste it in the new app:',l)}}}
+  $('movego').onclick=async()=>{const b=$('movego'),out=$('movecode');b.disabled=true;b.textContent='Getting your code…';
+    const sv={};SVK.forEach(k=>{const v=localStorage.getItem(k);if(v)sv[k]=v});
+    try{const r=await fetch(MVSRV,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({v:2,S,sv})});const j=await r.json();if(!j.code)throw 0;
+      out.hidden=false;out.textContent=j.code.slice(0,3)+' '+j.code.slice(3);b.textContent='New code';say('Your move code works once, for the next hour. Type it into the new app at trackkick.ca.')}
+    catch(e){b.textContent='Get my move code';say('Could not get a code just now. Check your connection and try again.')}finally{b.disabled=false}}}
 else if(location.hash.startsWith('#move=')){const h=location.hash;history.replaceState(null,'',location.pathname);takeMove(h)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-mvgo]');if(!b)return;const inp=b.parentElement.querySelector('[data-mvin]');if(!takeMove(inp&&inp.value))say('That doesn\'t look like a TrackKick plan. In the old app tap Copy my plan, then paste here.')},true);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-mvgo]');if(!b)return;e.stopPropagation();const inp=b.parentElement.querySelector('[data-mvin]');b.disabled=true;
+  const ok=await takeMove(inp&&inp.value);b.disabled=false;if(!ok)say('That code didn\'t work. Codes last an hour and work once: get a fresh one in the old app.')},true);
 if(sessionStorage.getItem('tk.moved')){sessionStorage.removeItem('tk.moved');setTimeout(()=>say('Your plan'+(localStorage.getItem(SVK[0])?' and Strava connection':'')+' moved over. Welcome to the new TrackKick.'),300)}
 if(!(window.claude&&window.claude.use))$('strava').hidden=true;
 $('bk').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='trackkick-backup-'+keyOf(today)+'.json';document.body.appendChild(a);a.click();a.remove()};
@@ -1112,7 +1121,7 @@ const ONB={exp:S.p.exp||'',days:S.p.days||0,main:S.p.main,touched:!!S.p.days,eq:
 const onbRec=()=>recDays(ONB.exp,ONB.main,ONB.pb??S.p['pb'+ONB.main],ONB.g??S.p['g'+ONB.main]);
 const onbHint=()=>{const r=onbRec();return ONB.days&&ONB.days<r.n?r.why+' You picked '+ONB.days+'. You can still go with it, but you may improve more slowly.':r.why+' Team practices count as running days.'};
 const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data-v="${v}" aria-pressed="${String(ONB[k])===String(v)}">${l}</button>`,r=onbRec();
-  return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Paste your plan here</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="Paste here" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
+  return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Type your move code</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
   <h4>How much running have you done?</h4><div class="chips">${ch('exp','new','New to running')}${ch('exp','some','Some (under a year)')}${ch('exp','exp','A lot (a year or more)')}</div>
   <h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
   <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" inputmode="decimal" placeholder="e.g. 50.0" value="${esc(ONB.pb??S.p['pb'+ONB.main]??'')}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" inputmode="decimal" placeholder="e.g. 48.0" value="${esc(ONB.g??S.p['g'+ONB.main]??'')}"></div></div>
