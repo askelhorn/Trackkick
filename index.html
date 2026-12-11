@@ -80,7 +80,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .eqlist{display:grid;gap:2px;padding:2px 10px 8px}.eqlist label{display:flex;gap:8px;align-items:center;min-height:38px;font-weight:500;font-size:14px;line-height:1.25}.eqlist input{flex:none}.eqlist label{white-space:normal;overflow:visible;text-overflow:clip;margin:0;min-height:34px;padding:0}.eqlist input{width:20px;height:20px;accent-color:var(--red)}
 #pastetxt{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .sugg{margin:0 0 12px;padding:10px 12px;border-left:4px solid #5bc0de;background:#5bc0de14;border-radius:8px;font-size:15px;line-height:1.45}
-.sickrow{display:flex;justify-content:flex-start;margin:0 0 10px}.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.moved{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border:1px solid #5ec8b8;border-radius:12px;background:rgba(94,200,184,.1)}.sickrow{display:flex;justify-content:flex-start;margin:0 0 10px}.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .lvkey .l1{--c:#5bc0de}.lvkey .l2{--c:#5fbf86}.lvkey .l3{--c:#f5c53b}.lvkey .l4{--c:#f2662e}.lvkey .l5{--c:#e5392f}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
 .more{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute)}
 #sheet{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
@@ -154,6 +154,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 
 <main>
   <section class="band wrap">
+    <div class="moved" id="moved" hidden><p style="margin:0"><b>TrackKick has a new home: trackkick.ca.</b> Tap below to take your plan, runs and settings with you. Then add it to your home screen from there.</p><button type="button" class="pri" id="movego">Move my plan to trackkick.ca</button></div>
     <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button></div></div>
     <p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p>
     <p class="banner" id="banner" role="status" hidden></p>
@@ -912,6 +913,10 @@ function findArr(x,d=0){if(d>4||x==null)return null;if(typeof x==='string'){try{
 function mergeLog(key,a){const l={...(S.logs[key]||{})};
   if(!l.km&&a.km)l.km=a.km;if(!l.min&&a.min)l.min=a.min;if(!l.hr&&a.hr)l.hr=a.hr;if(!l.note&&a.note)l.note=a.note;l.src=a.src;l.saved=l.saved||Date.now();S.logs[key]=l;save({log:key})}
 window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$};
+/* moving to trackkick.ca: the old address hands this phone's data over in the part of the link after #, which browsers never send to any server */
+if(/github\.io$/.test(location.hostname)){$('moved').hidden=false;$('movego').onclick=()=>{const d=btoa(unescape(encodeURIComponent(JSON.stringify(S))));location.href='https://trackkick.ca/#move='+d}}
+else if(location.hash.startsWith('#move=')){const h=location.hash.slice(6);history.replaceState(null,'',location.pathname);
+  try{const j=JSON.parse(decodeURIComponent(escape(atob(h))));if(j&&j.p){S={...S,...j,p:{...S.p,...j.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(x){}setTimeout(()=>{render();say('Your plan moved over. Tap Connect Strava once to link Strava here too.')},0)}}catch(e){}}
 if(!(window.claude&&window.claude.use))$('strava').hidden=true;
 $('bk').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='trackkick-backup-'+keyOf(today)+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('rs').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||!j.p)throw 0;S={...S,...j,p:{...S.p,...j.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(x){}render();say('Backup restored.')}catch(x){say('That file is not a TrackKick backup.')}e.target.value=''});

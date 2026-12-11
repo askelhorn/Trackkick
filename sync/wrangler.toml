@@ -4,7 +4,7 @@ compatibility_date = "2026-11-01"
 
 [vars]
 STRAVA_CLIENT_ID = "__CLIENT_ID__"
-APP_URL = "https://askelhorn.github.io/Trackkick/"
+APP_URL = "https://trackkick.ca/"
 VERIFY_TOKEN = "trackkick-hook"
 
 [[kv_namespaces]]
