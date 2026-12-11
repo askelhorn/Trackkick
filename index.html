@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796936308">
+<meta name="tk-build" content="1796949868">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,6 +78,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .it.hard{border-color:#e5392f}.it.hard.sharp{border-color:#f2662e}.it.lv.l1{border-color:#5bc0de}.it.lv.l2{border-color:#5fbf86}.it.lv.l3{border-color:#f5c53b}.it.lv.l4{border-color:#f2662e}.it.lv.l5{border-color:#e5392f}
 .eqdd{border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}.eqdd{align-self:start;min-width:0}.eqdd summary{min-height:52px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:6px;padding:6px 10px;cursor:pointer;font-weight:600;list-style:none;line-height:1.2}.eqdd summary::-webkit-details-marker{display:none}.eqdd summary span{grid-column:1}.eqdd summary b{grid-column:1;font-weight:500;font-size:13px;color:var(--mute)}.eqdd summary::after{content:'▾';grid-column:2;grid-row:1/3}.eqdd[open] summary::after{content:'▴'}
 .eqlist{display:grid;gap:2px;padding:2px 10px 8px}.eqlist label{display:flex;gap:8px;align-items:center;min-height:38px;font-weight:500;font-size:14px;line-height:1.25}.eqlist input{flex:none}.eqlist label{white-space:normal;overflow:visible;text-overflow:clip;margin:0;min-height:34px;padding:0}.eqlist input{width:20px;height:20px;accent-color:var(--red)}
+#pastetxt{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .sugg{margin:0 0 12px;padding:10px 12px;border-left:4px solid #5bc0de;background:#5bc0de14;border-radius:8px;font-size:15px;line-height:1.45}
 .lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .lvkey .l1{--c:#5bc0de}.lvkey .l2{--c:#5fbf86}.lvkey .l3{--c:#f5c53b}.lvkey .l4{--c:#f2662e}.lvkey .l5{--c:#e5392f}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
@@ -167,7 +168,8 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
       <h2>Runs you already do</h2>
       <p class="hint">Team practice, races, fun runs. Rate each 1–5 and add your watch's recovery hours if you have them. TrackKick plans around them.</p>
       <div id="fixed"></div>
-      <button id="addfx">+ Add a run</button>
+      <div class="nav" style="margin:0"><button id="addfx">+ Add a run by hand</button><button id="pastefx" aria-expanded="false">Paste a schedule</button></div>
+      <div id="pastebox" class="lg" hidden style="margin-top:10px"><label for="pastetxt">Paste your coach's schedule or group-chat message</label><textarea id="pastetxt" rows="5" placeholder="Mon: block starts and flys&#10;Tue: tempo 8 x 200&#10;Thu: 3 x 300 hard&#10;Sat: 10k long run"></textarea><p class="hint" style="margin:0">TrackKick finds the days and the type of workout. Days you paste replace what's there; other days stay. Check the effort after.</p><div class="nav" style="margin:0"><button class="pri" id="pastego" type="button">Fill in my runs</button></div></div>
     </div>
     <div>
       <h2>Your events and times</h2>
@@ -942,7 +944,26 @@ $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)retu
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
 $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render()});
 ['meet','maxhr','age','main','second','exp','days','lrkm','lreff'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();changed=true;save();render()}));
-$('addfx').onclick=()=>{const id='f'+Date.now();S.fixed.push({id,day:2,name:'',eff:3,rec:''});changed=true;save();render();$('fixed').querySelector(`.fx[data-id="${id}"] .dt`)?.focus()};
+/* paste a schedule: find day names, take the text after each one as that day's session */
+const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
+const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
+function parseSchedule(txt){const hits=[...String(txt).matchAll(DAYRX)];const out=[];let group=[];
+  hits.forEach((m,i)=>{group.push(dayIdx(m[1]));const end=m.index+m[0].length,next=hits[i+1]?hits[i+1].index:txt.length;
+    const body=txt.slice(end,next);if(i+1<hits.length&&/^[\s\/,&+-]*(and)?[\s\/,&+-]*$/i.test(body))return;
+    const name=body.replace(/^[\s:.\-–—)]+/,'').replace(/[\s,;.\-–—(]+$/,'').split(/\n/)[0].trim();group.forEach(d=>out.push({day:d,name}));group=[]});
+  return out}
+function effGuess(name){const t=name.toLowerCase();if(/meet|race day|invitational|champs/.test(t))return 5;
+  const f=focusOf({name,title:''});if(f.some(x=>['se','race','int'].includes(x)))return 4;if(/hard|all out|max|\d+ ?x ?[3-9]00|lactic/.test(t))return 4;
+  if(f.some(x=>['tempo','hill','starts','speed'].includes(x)))return 3;if(/easy|recovery|jog|long|shake|mobility|drills|light/.test(t)||f.includes('long'))return 2;return 3}
+$('pastefx').onclick=()=>{const b=$('pastebox');b.hidden=!b.hidden;$('pastefx').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)$('pastetxt').focus()};
+$('pastego').onclick=()=>{const got=parseSchedule($('pastetxt').value).filter(r=>r.day>=0);
+  if(!got.length){say('No days found. Start each line with a day, like "Mon: block starts". Or add runs by hand.');return}
+  const off=got.filter(r=>!r.name||/^(off|rest|no practice|none)\b/i.test(r.name)),runs=got.filter(r=>!off.includes(r));
+  const days=new Set(got.map(r=>r.day));S.fixed=S.fixed.filter(f=>!days.has(+f.day));
+  runs.forEach((r,i)=>S.fixed.push({id:'f'+Date.now()+i,day:r.day,name:r.name,eff:effGuess(r.name),rec:''}));
+  S.fixed.sort((a,b)=>a.day-b.day);$('pastebox').hidden=true;$('pastefx').setAttribute('aria-expanded','false');$('pastetxt').value='';changed=true;save();render();
+  say('Added '+runs.length+' run'+(runs.length===1?'':'s')+(runs.length?': '+[...runs].sort((a,b)=>a.day-b.day).map(r=>DAYS[r.day]).join(', '):'')+'. Check the effort for each one.')};
+$('addfx').onclick=()=>{$('pastebox').hidden=true;const id='f'+Date.now();S.fixed.push({id,day:2,name:'',eff:3,rec:''});changed=true;save();render();$('fixed').querySelector(`.fx[data-id="${id}"] .dt`)?.focus()};
 $('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const k=e.target.dataset.k;if(!row||!k)return;const f=S.fixed.find(x=>x.id===row.dataset.id);if(!f)return;f[k]=k==='day'||k==='eff'?+e.target.value:e.target.value.trim();if(k==='title'&&f.title===autoTitle(f))f.title='';if(k==='eff')delete f.kind;changed=true;save();render()});
 $('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;S.fixed=S.fixed.filter(x=>x.id!==id);changed=true;save();render()});
 $('week').addEventListener('keydown',e=>{const o=e.target.closest&&e.target.closest('[data-open]');if(o&&e.target===o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(o.dataset.open)}});
