@@ -986,9 +986,12 @@ function findHabits(){const tk=keyOf(today),from=keyOf(addD(today,-42)),wk=new S
   for(const k of Object.keys(S.logs).sort()){const l=S.logs[k];if(k<from||k>=tk||!l.src||!hasRunLog(l))continue;const d=parseKey(k);wk.add(keyOf(monday(d)));by[(d.getDay()+6)%7].push(doneItem(l))}
   const n=wk.size;if(n<2)return [];const out=[];
   by.forEach((xs,day)=>{if(xs.length<Math.max(2,n/2))return;const c={};xs.forEach(x=>c[x.t]=(c[x.t]||0)+1);
-    const title=Object.keys(c).sort((a,b)=>c[b]-c[a])[0],last=[...xs].reverse().find(x=>x.t===title)||xs[xs.length-1];
     const es=xs.map(x=>x.eff).sort((a,b)=>a-b),eff=es[Math.floor(es.length/2)];
-    out.push({day,title,name:String(last.d||'').split(/\n/)[0].slice(0,90),eff,seen:xs.length,of:n})});
+    let title=Object.keys(c).sort((a,b)=>c[b]-c[a])[0],name='';
+    /* the same run most weeks: keep its name and latest description; a different workout each week: a plain name from the usual effort */
+    if(c[title]>=2){const last=[...xs].reverse().find(x=>x.t===title);name=String(last.d||'').split(/\n/)[0].slice(0,90)}
+    else{const team=xs.some(x=>/lions|team|club|practice|coach/i.test(x.txt));title=(team?'Team ':'')+(['','recovery run','easy run','steady session','hard session','key workout'][eff]||'run');title=title.charAt(0).toUpperCase()+title.slice(1)}
+    out.push({day,title,name,eff,seen:xs.length,of:n})});
   return out}
 function fillHabits(auto){const h=findHabits();if(!h.length){if(!auto)say('Not enough Strava runs yet to spot a pattern. Try again after a couple more weeks.');return 0}
   const days=new Set(h.map(r=>r.day));S.fixed=S.fixed.filter(f=>!days.has(+f.day));
