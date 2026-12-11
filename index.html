@@ -93,7 +93,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .evov{list-style:none;padding:0!important}.evov li{margin:0 0 8px}#gapsel{width:100%;margin:4px 0 6px}.skm{border:0;padding:0;margin:8px 0 0;display:grid;gap:6px}.skm legend{font-weight:600;margin-bottom:4px}.skm label{display:flex;gap:8px;align-items:center;min-height:36px}.sh-in .chips{margin:6px 0 4px}.sh-in .chips button{min-height:40px}button[disabled]{opacity:.45;cursor:default}.sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
 .exl{padding-left:22px;margin:4px 0}.exl li{margin:8px 0}.exl b{display:block}.exl .rs{display:block;font-style:normal;font-size:14px;color:var(--ink);opacity:.85}.exl span{display:block;color:var(--mute);font-size:15px;line-height:1.45}
 .viz:empty{display:none}
-.it.lift{border-color:#9b8cff}.it.miss{opacity:.5}.it.miss h3{text-decoration:line-through}.mb{color:var(--mute)}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:#ffd21f;box-shadow:-4px 0 12px -4px #ffd21fb3}
+.it.lift{border-color:#9b8cff}.it.miss{opacity:.5}.it.miss h3{text-decoration:line-through}.mb{color:var(--mute)}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:#5ec8b8;background:linear-gradient(90deg,rgba(94,200,184,.13),rgba(94,200,184,0) 70%);border-radius:0 10px 10px 0;padding-top:6px;padding-bottom:6px}.it.rest h3{color:#8fe3d6}.it.rest.sick{border-color:var(--line);background:none}.it.rest.sick h3{color:inherit}.it.race{border-color:#ffd21f;box-shadow:-4px 0 12px -4px #ffd21fb3}
 .it h3{font-size:22px}
 .tag{font:600 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
 .it p{margin:4px 0 0;color:var(--mute)}
@@ -411,6 +411,8 @@ let PREF=null;
 const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(PREF&&(ty==='speed'||ty==='race')){const k=l.filter(x=>PREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
 /* ---------- workout details (tap a day) ----------
    Each section has a .viz slot (data-viz="<type or exercise>") that stays hidden until pictures or videos are added. */
+/* rest days should feel like a reward, not a gap */
+const RESTMSG=['Recharge day. Your legs get faster while you rest.','Feet up. Today the training soaks in.','Enjoy it: rest is where the work turns into speed.','Day off, well earned.'];
 const WHY={speed:'Raises your top speed and acceleration. Quality over quantity: take full rest so every rep is fast.',
  se:'Teaches you to hold speed while tired. This is what decides the last 100m of a race.',
  race:'Locks in your goal pace so race day feels familiar. Hit the times, not faster.',
@@ -518,7 +520,7 @@ function detailHTML(d){
       const gp=S.p.gap||'';
       const gap=x.evs.length>1?sec('Between events',`<label for="gapsel">Time between your events</label><select id="gapsel" data-gap>${[['','Choose…'],...Object.keys(GAPS).map(k=>[k,GAPS[k][0]])].map(o=>`<option value="${o[0]}"${o[0]===gp?' selected':''}>${esc(o[1])}</option>`).join('')}</select>${gp&&GAPS[gp]?`<p>${esc(GAPS[gp][1])}</p>`:''}`):'';
       return `<article><h3>Meet day</h3><div class="viz" data-viz="meet-day"></div>${sec('Why',`<p>${esc(WHY.race_day)}</p>`)}${sec('Warm-up',ul(WARM.hard))}${sec(x.evs.length>1?'Your events':'Your event',`<ul class="evov">${ov}</ul>`)}${gap}${sec('Cool-down',ul(COOL.hard))}</article>`}
-    if(x.k==='rest')return `<article><h3>Rest</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
+    if(x.k==='rest')return `<article><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
     return `<article><h3>${esc(x.t)}${x.order?` <span class="tag">${esc(x.order)} your run</span>`:''}</h3><div class="viz" data-viz="${slug(x.base||x.t)}"></div>
       ${sec('Why',WHY[ty]?`<p>${esc(WHY[ty])}</p>`:'')}${sec('Warm-up',ul(WARM[lvl]))}${sec(x.lift?'Exercises':'Main set',main)}${sec('Cool-down',ul(COOL[lvl]))}${sec('Coaching tip',TIP[ty]?`<p>${esc(TIP[ty])}</p>`:'')}</article>`}).join('');
   return `<header><h2>${FULL[d.i]} <small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small></h2><button class="sh-x" data-close aria-label="Close">×</button></header>${parts}`;
@@ -553,7 +555,7 @@ function qs(E,ty,ph,n,lvl){const c={r:ph==='race',s:ph==='sharpen'},G0=parseT(S.
   return o}
 function sess(type,ph,v,n){
   switch(type){
-  case 'rest': return {k:'rest',t:'Rest',d:'Off, or a walk and some mobility'};
+  case 'rest': {const m=RESTMSG[Math.floor(Date.now()/864e5)%RESTMSG.length];return {k:'rest',t:'Rest day 😊',d:m+' A walk or some easy mobility is fine.'}}
   case 'shake': return {k:'easy',t:'Shakeout',d:'15 min easy, 3 strides, early night'};
   case 'race': {const evs=[S.p.main,S.p.second].filter(Boolean);return {k:'race',t:'Meet day',evs,d:(evs.length>1?'Racing '+evs.map(lblE).join(' and ')+'. ':'')+'Warm up 30–40 min before your first event. Tap for your race plan.',tg:evs.map(m=>[lblE(m)+' goal',parseT(S.p['g'+m])])}}
   }
@@ -781,7 +783,7 @@ function render(){
   const tk=keyOf(today);
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
-    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}"><h3>${esc(x.t)}${x.done?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}${x.sick?' sick':''}"><h3>${esc(x.t)}${x.done?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(hasRunLog(lg)&&!d.items.some(x=>x.done)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
