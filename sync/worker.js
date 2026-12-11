@@ -10,7 +10,7 @@ export default {
     // The app lives on APP_URL; the old GitHub Pages address still works while runners move over.
     const ok = [new URL(env.APP_URL).origin, 'https://askelhorn.github.io'], ro = req.headers.get('Origin') || '';
     const origin = ok.includes(ro) ? ro : ok[0];
-    const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Allow-Methods': 'GET,POST', 'Vary': 'Origin' };
+    const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST', 'Vary': 'Origin' };
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -46,6 +46,23 @@ export default {
         const ev = await req.json();
         ctx.waitUntil(handle(env, ev));
         return new Response('ok');
+      }
+
+      // Moving phones or addresses: the old app leaves its saved plan here for an hour under a short code; the new app collects it once.
+      if (p === '/handoff' && req.method === 'POST') {
+        const body = await req.text();
+        if (!body || body.length > 300000) return json({ error: 'too big' }, 400);
+        const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(6));
+        const code = [...b].map(x => A[x % A.length]).join('');
+        await env.KV.put('ho:' + code, body, { expirationTtl: 3600 });
+        return json({ code });
+      }
+      if (p === '/handoff') {
+        const code = (url.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const v = code.length === 6 && await env.KV.get('ho:' + code);
+        if (!v) return json({ error: 'not found' }, 404);
+        await env.KV.delete('ho:' + code);
+        return new Response(v, { headers: { 'content-type': 'application/json', ...cors } });
       }
 
       if (p === '/claim') {
