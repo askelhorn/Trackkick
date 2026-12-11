@@ -920,7 +920,8 @@ function save(what){
 })();
 
 /* ---------- imports ---------- */
-const say=(t)=>{const bn=$('banner');bn.hidden=false;bn.textContent=t};
+/* ms: hide the message again after that long (sync results show for 3 s) */
+let sayT=0;const say=(t,ms)=>{const bn=$('banner');bn.hidden=false;bn.textContent=t;clearTimeout(sayT);if(ms)sayT=setTimeout(()=>{if(bn.textContent===t)bn.hidden=true},ms)};
 function findArr(x,d=0){if(d>4||x==null)return null;if(typeof x==='string'){try{return findArr(JSON.parse(x),d+1)}catch(e){return null}}
   if(Array.isArray(x)){if(x.length&&typeof x[0]==='object'&&x[0]&&('distance'in x[0]||'start_date'in x[0]||'start_date_local'in x[0]))return x;for(const y of x){const r=findArr(y,d+1);if(r)return r}return null}
   if(typeof x==='object'){for(const k in x){const r=findArr(x[k],d+1);if(r)return r}}return null}
