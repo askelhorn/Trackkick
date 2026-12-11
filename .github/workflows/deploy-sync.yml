@@ -13,6 +13,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
       STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
     defaults:
       run:
         working-directory: sync
@@ -51,6 +52,8 @@ jobs:
           done
           grep -q 'workers\.dev' deploy.log || { echo "::error::Deploy failed"; exit 1; }
           printf '%s' "$STRAVA_CLIENT_SECRET" | npx --yes wrangler@4 secret put STRAVA_CLIENT_SECRET
+          # Sign-in emails: sent through Resend once its key is in the repo secrets.
+          if [ -n "$RESEND_API_KEY" ]; then printf '%s' "$RESEND_API_KEY" | npx --yes wrangler@4 secret put RESEND_API_KEY; else echo "::notice::RESEND_API_KEY not set yet: email sign-in won't send until it is."; fi
       - name: Register Strava webhook
         if: steps.check.outputs.ok == 'true'
         run: |

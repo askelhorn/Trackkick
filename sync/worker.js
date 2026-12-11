@@ -1,6 +1,8 @@
 // TrackKick sync server (Cloudflare Worker).
 // Lets a runner connect Strava once; new runs then arrive by webhook and are kept
-// in KV so the app can pull them. Secrets: STRAVA_CLIENT_SECRET. Vars: STRAVA_CLIENT_ID, APP_URL, VERIFY_TOKEN.
+// in KV so the app can pull them. It also holds TrackKick accounts (sign in by email link/code or with Strava)
+// and each account's saved plan. Secrets: STRAVA_CLIENT_SECRET, RESEND_API_KEY (sign-in emails).
+// Vars: STRAVA_CLIENT_ID, APP_URL, VERIFY_TOKEN, MAIL_FROM.
 const API = 'https://www.strava.com/api/v3';
 const KEEP = 120; // runs kept per athlete
 
@@ -10,7 +12,7 @@ export default {
     // The app lives on APP_URL; the old GitHub Pages address still works while runners move over.
     const ok = [new URL(env.APP_URL).origin, 'https://askelhorn.github.io'], ro = req.headers.get('Origin') || '';
     const origin = ok.includes(ro) ? ro : ok[0];
-    const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST', 'Vary': 'Origin' };
+    const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PUT', 'Vary': 'Origin' };
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -63,6 +65,11 @@ export default {
         if (!v) return json({ error: 'not found' }, 404);
         await env.KV.delete('ho:' + code);
         return new Response(v, { headers: { 'content-type': 'application/json', ...cors } });
+      }
+
+      if (p.startsWith('/auth/') || p === '/plan') {
+        const r = await accounts(req, env, url, p, json);
+        if (r) return r;
       }
 
       if (p === '/claim') {
@@ -173,11 +180,153 @@ async function forget(env, id) {
   await env.KV.delete('tok:' + id); await env.KV.delete('runs:' + id); await env.KV.delete('bf5:' + id);
 }
 
-function page(env, h, p) {
+/* ---------- accounts ----------
+   u:<uid> {email, sa, ss, c}   em:<email> uid   sa:<athlete> uid   as:<session> uid
+   ml:<pair> {email, code, t, n} (15 min)   mlt:<link token> pair (15 min)   ap:<pair> session (15 min)
+   plan:<uid> {rev, at, S} */
+const PAIR = /^[a-z0-9-]{16,80}$/;
+const rid = () => crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+const getJ = async (env, k) => JSON.parse(await env.KV.get(k) || 'null');
+const putJ = (env, k, v, o) => env.KV.put(k, JSON.stringify(v), o);
+
+async function newSession(env, uid) { const s = rid(); await env.KV.put('as:' + s, uid); return s; }
+async function userFor(env, kind, key, extra) {
+  let uid = await env.KV.get(kind + ':' + key);
+  if (!uid) { uid = crypto.randomUUID(); await env.KV.put(kind + ':' + key, uid); }
+  const u = await getJ(env, 'u:' + uid) || { c: Date.now() };
+  Object.assign(u, extra); await putJ(env, 'u:' + uid, u);
+  return uid;
+}
+async function limit(env, k, max) {
+  const n = +(await env.KV.get('rl:' + k) || 0);
+  if (n >= max) return false;
+  await env.KV.put('rl:' + k, String(n + 1), { expirationTtl: 3600 });
+  return true;
+}
+
+async function sendMail(env, to, subject, html, text) {
+  const from = env.MAIL_FROM || 'TrackKick <signin@trackkick.ca>';
+  if (env.RESEND_API_KEY) {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject, html, text }) });
+    if (!r.ok) throw new Error('mail ' + r.status + ' ' + (await r.text()).slice(0, 120));
+    return;
+  }
+  if (env.EMAIL && env.EMAIL.send) { await env.EMAIL.send({ from, to, subject, html, text }); return; }
+  throw new Error('no_mail');
+}
+
+async function finishEmail(env, pair) {
+  const m = await getJ(env, 'ml:' + pair);
+  if (!m) return null;
+  await env.KV.delete('ml:' + pair); await env.KV.delete('mlt:' + m.t);
+  let uid;
+  if (m.uid) {
+    uid = m.uid; await env.KV.put('em:' + m.email, uid);
+    const u = await getJ(env, 'u:' + uid) || { c: Date.now() }; u.email = m.email; await putJ(env, 'u:' + uid, u);
+  } else uid = await userFor(env, 'em', m.email, { email: m.email });
+  await env.KV.put('ap:' + pair, await newSession(env, uid), { expirationTtl: 900 });
+  return uid;
+}
+
+async function accounts(req, env, url, p, json) {
+  const ip = req.headers.get('CF-Connecting-IP') || 'x';
+  const form = /form/.test(req.headers.get('content-type') || '');
+  const body = req.method === 'POST' || req.method === 'PUT' ? await (form ? req.formData().then(f => Object.fromEntries(f)) : req.json()).catch(() => ({})) : {};
+  const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  const uid = tok && await env.KV.get('as:' + tok);
+
+  if (p === '/auth/email' && req.method === 'POST') {
+    const email = String(body.email || '').trim().toLowerCase(), pair = String(body.pair || '');
+    if (!/^[^\s@<>"]{1,64}@[^\s@<>"]+\.[a-z]{2,}$/.test(email) || email.length > 120) return json({ error: 'bad_email' }, 400);
+    if (!PAIR.test(pair)) return json({ error: 'bad_pair' }, 400);
+    if (!await limit(env, 'e:' + email, 5) || !await limit(env, 'i:' + ip, 20)) return json({ error: 'slow_down' }, 429);
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)), t = rid();
+    // Signed in already (say, with Strava): the email is added to that account instead of making a new one.
+    await putJ(env, 'ml:' + pair, { email, code, t, n: 0, uid: uid || '' }, { expirationTtl: 900 });
+    await env.KV.put('mlt:' + t, pair, { expirationTtl: 900 });
+    const link = url.origin + '/auth/link?t=' + t;
+    const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#222;max-width:480px">
+<h2 style="margin:0 0 12px">Sign in to TrackKick</h2>
+<p>Tap the button to sign in. The TrackKick app you asked from carries on by itself.</p>
+<p><a href="${link}" style="display:inline-block;background:#b93a26;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Sign in to TrackKick</a></p>
+<p>Or type this code in the app:</p><p style="font-size:30px;font-weight:700;letter-spacing:6px;margin:4px 0 16px">${code}</p>
+<p style="color:#777;font-size:13px">The link and code work once, for 15 minutes. If you didn't ask to sign in, you can ignore this email.</p></div>`;
+    const text = `Sign in to TrackKick\n\nOpen this link: ${link}\n\nOr type this code in the app: ${code}\n\nThe link and code work once, for 15 minutes. If you didn't ask to sign in, ignore this email.`;
+    try { await sendMail(env, email, 'Your TrackKick sign-in code: ' + code, html, text); }
+    catch (e) { return json({ error: String(e.message) === 'no_mail' ? 'mail_not_set_up' : 'mail_failed', detail: String(e.message).slice(0, 160) }, 503); }
+    return json({ ok: true });
+  }
+
+  // The emailed link opens a page with a button, so mail scanners that open links don't use it up.
+  if (p === '/auth/link') {
+    const t = String(url.searchParams.get('t') || body.t || '').replace(/[^a-z0-9]/g, '');
+    const pair = t && await env.KV.get('mlt:' + t);
+    if (!pair) return page(env, 'This link has expired', 'Sign-in links work once, for 15 minutes. Ask for a new one in TrackKick.');
+    if (req.method !== 'POST') return page(env, 'Sign in to TrackKick', 'Tap the button to finish signing in.', `<form method="post" action="/auth/link"><input type="hidden" name="t" value="${t}"><button style="font:600 18px system-ui;color:#fff;background:#b93a26;border:0;padding:14px 26px;border-radius:999px">Sign in</button></form>`);
+    const id = await finishEmail(env, pair);
+    if (!id) return page(env, 'This link has expired', 'Ask for a new one in TrackKick.');
+    const s = await newSession(env, id);
+    return page(env, "You're signed in", 'Go back to the TrackKick app: it signs in by itself. To use TrackKick in this browser instead, tap below.', '', env.APP_URL + '#acct=' + s);
+  }
+
+  if (p === '/auth/code' && req.method === 'POST') {
+    const pair = String(body.pair || ''), code = String(body.code || '').replace(/\D/g, '');
+    const m = PAIR.test(pair) && await getJ(env, 'ml:' + pair);
+    if (!m) return json({ error: 'expired' }, 400);
+    if (m.code !== code) {
+      m.n++;
+      if (m.n >= 5) { await env.KV.delete('ml:' + pair); await env.KV.delete('mlt:' + m.t); return json({ error: 'expired' }, 400); }
+      await putJ(env, 'ml:' + pair, m, { expirationTtl: 900 });
+      return json({ error: 'wrong_code' }, 400);
+    }
+    await finishEmail(env, pair);
+  }
+
+  if (p === '/auth/claim' || p === '/auth/code') {
+    const pair = String(url.searchParams.get('pair') || body.pair || '');
+    const s = PAIR.test(pair) && await env.KV.get('ap:' + pair);
+    if (!s) return json({ pending: true });
+    await env.KV.delete('ap:' + pair);
+    return json({ account: s });
+  }
+
+  // Sign in with Strava: the app already holds a Strava connection; turn it into an account (or link it to the signed-in one).
+  if (p === '/auth/strava' && req.method === 'POST') {
+    const ss = String(body.strava || ''), aid = ss && await env.KV.get('sess:' + ss);
+    if (!aid) return json({ error: 'not_connected' }, 401);
+    if (uid) {
+      await env.KV.put('sa:' + aid, uid);
+      const u = await getJ(env, 'u:' + uid) || {}; Object.assign(u, { sa: aid, ss }); await putJ(env, 'u:' + uid, u);
+      return json({ account: tok });
+    }
+    const id = await userFor(env, 'sa', aid, { sa: aid, ss });
+    return json({ account: await newSession(env, id) });
+  }
+
+  if (!uid) return json({ error: 'signed_out' }, 401);
+  const u = await getJ(env, 'u:' + uid) || {};
+
+  if (p === '/auth/me') return json({ email: u.email || '', strava: !!u.sa, ss: u.ss || '' });
+  if (p === '/auth/out' && req.method === 'POST') { await env.KV.delete('as:' + tok); return json({ ok: true }); }
+
+  if (p === '/plan' && req.method === 'GET') return json(await getJ(env, 'plan:' + uid) || { rev: 0 });
+  if (p === '/plan' && req.method === 'PUT') {
+    if (!body.S || !body.S.p) return json({ error: 'bad_plan' }, 400);
+    if (JSON.stringify(body.S).length > 1000000) return json({ error: 'too_big' }, 413);
+    const cur = await getJ(env, 'plan:' + uid) || { rev: 0 };
+    if ((+body.base || 0) !== cur.rev) return json({ conflict: true, ...cur }, 409);
+    const rev = cur.rev + 1;
+    await putJ(env, 'plan:' + uid, { rev, at: Date.now(), S: body.S });
+    return json({ rev });
+  }
+  return null;
+}
+
+function page(env, h, p, extra = '', link = env.APP_URL) {
   const esc = x => x.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
   return new Response(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrackKick</title>
 <body style="margin:0;font:18px system-ui;background:#0f0d0c;color:#f4ede8;display:grid;place-items:center;min-height:100vh;text-align:center">
 <div style="padding:24px"><h1 style="color:#ffd60a">${esc(h)}</h1><p>${esc(p)}</p>
-<p><a href="${esc(env.APP_URL)}" style="color:#fff;background:#b93a26;padding:12px 20px;border-radius:999px;text-decoration:none;display:inline-block">Open TrackKick</a></p></div>`,
+${extra}<p><a href="${esc(link)}" style="color:#fff;background:#b93a26;padding:12px 20px;border-radius:999px;text-decoration:none;display:inline-block">${extra ? 'Open TrackKick' : link === env.APP_URL ? 'Open TrackKick' : 'Use TrackKick in this browser'}</a></p></div>`,
     { headers: { 'content-type': 'text/html;charset=utf-8' } });
 }

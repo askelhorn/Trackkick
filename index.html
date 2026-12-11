@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1796950313">
+<meta name="tk-build" content="1797000119">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -894,6 +894,7 @@ const ro=new ResizeObserver(draw);ro.observe($('fig'));
 let tmr=null;
 function save(what){
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(window.TK&&TK.onSave)TK.onSave();
   if(!col)return;
   clearTimeout(tmr);tmr=setTimeout(async()=>{
     try{
@@ -925,7 +926,9 @@ function findArr(x,d=0){if(d>4||x==null)return null;if(typeof x==='string'){try{
   if(typeof x==='object'){for(const k in x){const r=findArr(x[k],d+1);if(r)return r}}return null}
 function mergeLog(key,a){const l={...(S.logs[key]||{})};
   if(!l.km&&a.km)l.km=a.km;if(!l.min&&a.min)l.min=a.min;if(!l.hr&&a.hr)l.hr=a.hr;if(!l.note&&a.note)l.note=a.note;l.src=a.src;l.saved=l.saved||Date.now();S.logs[key]=l;save({log:key})}
-window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$};
+window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$,
+  /* account.js: put a whole saved plan in place (from the TrackKick account) */
+  setS(d){S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}};
 /* moving to trackkick.ca: the old app copies a link holding this phone's plan (and its Strava connection) in the part after #, which is never sent to any server.
    The new app takes it from the address bar, or pasted into a box: on iPhone a home-screen app keeps its own storage, so pasting inside the new app is the sure way. */
 const SVK=['trackkick.strava','trackkick.strava.done5'];
@@ -1136,7 +1139,7 @@ const ONB={exp:S.p.exp||'',days:S.p.days||0,main:S.p.main,touched:!!S.p.days,eq:
 const onbRec=()=>recDays(ONB.exp,ONB.main,ONB.pb??S.p['pb'+ONB.main],ONB.g??S.p['g'+ONB.main]);
 const onbHint=()=>{const r=onbRec();return ONB.days&&ONB.days<r.n?r.why+' You picked '+ONB.days+'. You can still go with it, but you may improve more slowly.':r.why+' Team practices count as running days.'};
 const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data-v="${v}" aria-pressed="${String(ONB[k])===String(v)}">${l}</button>`,r=onbRec();
-  return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
+  return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="nav" style="margin:0 0 12px"><button type="button" class="pri" data-signin>Already use TrackKick? Sign in</button></div><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
   <h4>How much running have you done?</h4><div class="chips">${ch('exp','new','New to running')}${ch('exp','some','Some (under a year)')}${ch('exp','exp','A lot (a year or more)')}</div>
   <h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
   <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" inputmode="decimal" placeholder="e.g. 50.0" value="${esc(ONB.pb??S.p['pb'+ONB.main]??'')}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" inputmode="decimal" placeholder="e.g. 48.0" value="${esc(ONB.g??S.p['g'+ONB.main]??'')}"></div></div>
@@ -1167,6 +1170,7 @@ if(!S.p.onb)showOnb();
 }
 </script>
 <script src="sync.js"></script>
+<script src="account.js"></script>
 <script>
 // Phones resume the app without reloading it, so check for a newer version each time it comes back.
 (()=>{const mine=document.querySelector('meta[name=tk-build]').content;let busy=false;

@@ -19,7 +19,7 @@
     if (!pair || ses()) return false;
     try {
       const r = await (await fetch(SYNC + '/claim?pair=' + pair)).json();
-      if (r.session) { localStorage.setItem(K, r.session); localStorage.removeItem(KP); label(); say('Strava connected. New runs will fill in by themselves.'); return true; }
+      if (r.session) { localStorage.setItem(K, r.session); localStorage.removeItem(KP); label(); say('Strava connected. New runs will fill in by themselves.'); if (TK.onStrava) TK.onStrava(); return true; }
     } catch (e) {}
     return false;
   }
