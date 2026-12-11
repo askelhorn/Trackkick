@@ -60,8 +60,8 @@ export default {
       if (p === '/runs') {
         if (!id) return json({ error: 'not_connected' }, 401);
         let runs = JSON.parse(await env.KV.get('runs:' + id) || '[]');
-        // bf3: redo the 3-week import once (bf2 fixed newest-first, bf3 adds descriptions).
-        if (!runs.length || !await env.KV.get('bf3:' + id)) { await backfill(env, id); runs = JSON.parse(await env.KV.get('runs:' + id) || '[]'); }
+        // bf4: redo the 3-week import once (bf2 newest-first, bf3 descriptions, bf4 effort and Relative Effort).
+        if (!runs.length || !await env.KV.get('bf4:' + id)) { await backfill(env, id); runs = JSON.parse(await env.KV.get('runs:' + id) || '[]'); }
         return json({ runs });
       }
       if (p === '/disconnect' && req.method === 'POST') {
@@ -105,6 +105,7 @@ function slim(a) {
   return {
     id: a.id, date: String(a.start_date_local || '').slice(0, 10), at: String(a.start_date_local || ''), name: a.name || '', type: a.sport_type || a.type || '',
     desc: String(a.description || '').slice(0, 500),
+    rpe: a.perceived_exertion || 0, se: a.suffer_score || 0,
     m: Math.round(a.distance || 0), s: a.moving_time || a.elapsed_time || 0, hr: a.average_heartrate ? Math.round(a.average_heartrate) : 0,
     laps: (a.laps || []).map(l => ({ m: Math.round(l.distance || 0), s: l.elapsed_time || l.moving_time || 0 }))
   };
@@ -139,17 +140,17 @@ async function backfill(env, id) {
   const have = JSON.parse(await env.KV.get('runs:' + id) || '[]');
   const byId = new Map(have.map(r => [r.id, r]));
   for (const s of newest) {
-    if (byId.has(s.id) && byId.get(s.id).desc !== undefined) continue;
+    if (byId.has(s.id) && byId.get(s.id).se !== undefined) continue;
     const a = await sget(env, id, '/activities/' + s.id);
     byId.set(s.id, slim(a || s));
   }
   const runs = [...byId.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, KEEP);
   await env.KV.put('runs:' + id, JSON.stringify(runs));
-  await env.KV.put('bf3:' + id, '1');
+  await env.KV.put('bf4:' + id, '1');
 }
 
 async function forget(env, id) {
-  await env.KV.delete('tok:' + id); await env.KV.delete('runs:' + id); await env.KV.delete('bf3:' + id);
+  await env.KV.delete('tok:' + id); await env.KV.delete('runs:' + id); await env.KV.delete('bf4:' + id);
 }
 
 function page(env, h, p) {

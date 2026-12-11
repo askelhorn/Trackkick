@@ -2,7 +2,7 @@
 (() => {
   const { mergeLog, render, say, save, keyOf, fmt, $ } = window.TK;
   const SYNC = 'https://trackkick-sync.avery-skeleton.workers.dev';
-  const K = 'trackkick.strava', KP = 'trackkick.strava.pair', KD = 'trackkick.strava.done3', KH = 'trackkick.strava.habits';
+  const K = 'trackkick.strava', KP = 'trackkick.strava.pair', KD = 'trackkick.strava.done4', KH = 'trackkick.strava.habits';
   const b = $('strava');
   if (!SYNC) { b.hidden = true; return; }
   b.hidden = false;
@@ -35,11 +35,12 @@
       const fresh = new Set(runs.filter(a => a.date && a.date >= cut && !seen.has(a.id)).map(a => a.date));
       for (const a of runs) {
         if (!fresh.has(a.date)) continue;
-        const x = by[a.date] || (by[a.date] = { m: 0, s: 0, hrw: 0, hrs: 0, n: [], ds: [], laps: [], ids: [] });
+        const x = by[a.date] || (by[a.date] = { m: 0, s: 0, hrw: 0, hrs: 0, n: [], ds: [], laps: [], ids: [], rpe: 0, se: 0 });
         x.ids.push(a.id); x.m += a.m || 0; x.s += a.s || 0;
         if (a.hr && a.s) { x.hrw += a.hr * a.s; x.hrs += a.s; }
         if (a.name) x.n.push(a.name);
         if (a.desc && a.desc.trim()) x.ds.push(a.desc.trim());
+        x.rpe = Math.max(x.rpe, a.rpe || 0); x.se += a.se || 0;
         // Reps: laps clearly quicker than the run's average pace (skips warm-up, cool-down and recoveries).
         const avg = a.m ? a.s / a.m : 0, L = a.laps || [];
         let reps = L.filter(l => l.m >= 50 && l.m <= 2000 && avg && l.s / l.m < avg * 0.92);
@@ -51,13 +52,16 @@
       for (const k of ks) {
         const x = by[k];
         const a = { km: x.m ? (x.m / 1000).toFixed(2) : '', min: x.s ? (x.s / 60).toFixed(0) : '', hr: x.hrs ? String(Math.round(x.hrw / x.hrs)) : '', note: x.n.join(' + '), src: 'Strava' };
+        // Strava has no watch recovery time. Its Relative Effort gives a rough estimate: about 1 h of recovery per 2 points, 6 to 96 h.
+        const ex = { rpe: x.rpe || 0, se: x.se || 0, erec: x.se ? Math.max(6, Math.min(96, Math.round(x.se / 2))) : 0 };
         const old = TK.S.logs[k];
         // A day that only ever came from Strava is refreshed whole; a day the runner edited keeps their entries.
-        if (old && old.src === 'Strava' && !old.mixed) { TK.S.logs[k] = { ...old, ...a, desc: x.ds.join('\n'), times: x.laps.length ? x.laps.join(', ') : old.times }; save({ log: k }); }
+        if (old && old.src === 'Strava' && !old.mixed) { TK.S.logs[k] = { ...old, ...a, ...ex, desc: x.ds.join('\n'), times: x.laps.length ? x.laps.join(', ') : old.times }; save({ log: k }); }
         else {
           mergeLog(k, a);
           const l = TK.S.logs[k];
           if (old) l.mixed = 1;
+          for (const q in ex) if (!l[q]) l[q] = ex[q];
           if (x.ds.length && !l.desc) l.desc = x.ds.join('\n');
           if (x.laps.length && !l.times) l.times = x.laps.join(', ');
           save({ log: k });
