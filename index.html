@@ -602,7 +602,7 @@ function plan(ws){
   const ev=[];/* {pos,eff,rec,name} */
   for(const f of S.fixed){const e=effOf(f),r=recOf(f);
     for(const w of [-7,0,7])ev.push({pos:+f.day+w,eff:e,rec:r,show:f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec)),name:FULL[f.day]+"'s "+titleOf(f).toLowerCase()});
-    const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1})}
+    const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1,fx:f,sw:dd.key>=keyOf(today)?1:0})}
   /* a run imported from Strava or a watch file becomes that day's workout, and the rest of the week plans around it */
   const DONE={};
   days.forEach(d=>{const l=S.logs[d.key];if(!l||!l.src||!hasRunLog(l))return;const x=doneItem(l,d.i);DONE[d.i]=x;d.items=[x];
@@ -624,6 +624,12 @@ function plan(ws){
   days.forEach(d=>{if(d.items.some(x=>x.mine&&!x.done&&(x.k==='hard'||x.k==='race'))){const l=left(d.i);if(l.h>0)warns[d.i]='You may still be recovering from '+l.who.name+' (about '+Math.round(l.h)+' h left). Go a bit easier if you can.'}});
   const M=S.p.main,S2=S.p.second;
   const T=TPL[grp(M)],swN=i=>(S.swaps&&S.swaps[days[i].key])||0,swd=x=>(x.sw=1,x);
+  /* today and later: ↻ on a usual run cycles through other workouts of a similar effort, then back to the usual run */
+  days.forEach(d=>{const j=d.items.findIndex(x=>x.fx);if(j<0||DONE[d.i])return;const n=swN(d.i);if(!n)return;const u=d.items[j],e=u.eff,code=GC[grp(M)];
+    const raw=e>=4?[...T.build||[],...T.sharpen||[],'race','se','int','speed']:e===3?[T.med,'tempo','hill','speed']:[T.easy,'long',T.med];
+    const alts=[...new Set(raw.filter(Boolean))].filter(t=>W.some(x=>x.ty===t&&x.g.split(' ').includes(code)));const m=n%(alts.length+1);if(!m)return;
+    const lvl=e>=4?'hard':e===3?'med':'easy',x=qs(M,alts[m-1],ph,WK+Math.floor(n/(alts.length+1)),lvl);
+    x.sw=1;x.alt=1;x.d=(x.d||'')+' (Instead of your usual '+u.t.toLowerCase()+'. Tap ↻ for another option or to go back.)';d.items[j]=x});
   const COV=new Set(),covBy={};for(const f of S.fixed)if(!DONE[f.day])for(const c of focusOf(f)){COV.add(c);covBy[c]=covBy[c]||FULL[f.day]}
   for(const i in DONE)for(const c of focusOf({name:DONE[i].txt,title:''})){COV.add(c);covBy[c]=covBy[c]||FULL[i]}
   AVOID=[...COV].filter(c=>AVRX[c]).length?new RegExp([...COV].filter(c=>AVRX[c]).map(c=>AVRX[c].source).join('|'),'i'):null;
