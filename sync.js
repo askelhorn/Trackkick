@@ -2,7 +2,7 @@
 (() => {
   const { mergeLog, render, say, save, keyOf, fmt, $ } = window.TK;
   const SYNC = 'https://trackkick-sync.avery-skeleton.workers.dev';
-  const K = 'trackkick.strava', KP = 'trackkick.strava.pair', KD = 'trackkick.strava.done2';
+  const K = 'trackkick.strava', KP = 'trackkick.strava.pair', KD = 'trackkick.strava.done3', KH = 'trackkick.strava.habits';
   const b = $('strava');
   if (!SYNC) { b.hidden = true; return; }
   b.hidden = false;
@@ -42,7 +42,9 @@
         if (a.desc && a.desc.trim()) x.ds.push(a.desc.trim());
         // Reps: laps clearly quicker than the run's average pace (skips warm-up, cool-down and recoveries).
         const avg = a.m ? a.s / a.m : 0, L = a.laps || [];
-        const reps = L.filter(l => l.m >= 50 && l.m <= 2000 && avg && l.s / l.m < avg * 0.92);
+        let reps = L.filter(l => l.m >= 50 && l.m <= 2000 && avg && l.s / l.m < avg * 0.92);
+        // Drop short bits (recovery jogs, lap-button blips) much shorter than the real reps.
+        const top = Math.max(0, ...reps.map(l => l.m)); reps = reps.filter(l => l.m >= top * 0.6);
         if (reps.length >= 2 && reps.length < L.length) x.laps.push(...reps.map(l => fmt(l.s)));
       }
       const ks = Object.keys(by);
@@ -63,7 +65,11 @@
         x.ids.forEach(i => seen.add(i));
       }
       localStorage.setItem(KD, JSON.stringify([...seen].slice(-400)));
-      if (ks.length) { render(); say('Added ' + ks.length + (ks.length === 1 ? ' day' : ' days') + ' of runs from Strava.'); }
+      if (ks.length) {
+        render(); say('Added ' + ks.length + (ks.length === 1 ? ' day' : ' days') + ' of runs from Strava.');
+        // First time with Strava runs and no regular runs set: fill them in from the pattern in their history.
+        if (!TK.S.fixed.length && !localStorage.getItem(KH) && TK.fillHabits) { localStorage.setItem(KH, '1'); TK.fillHabits(1); }
+      }
       else if (loud) say('Up to date with Strava.');
     } catch (e) { if (loud) say('Strava could not be reached just now. Try again in a minute.'); }
   }
