@@ -7,10 +7,11 @@
   if (!SYNC) { b.hidden = true; return; }
   b.hidden = false;
   const off = document.createElement('button');
-  off.className = 'sv'; off.textContent = 'Disconnect Strava'; off.style.fontSize = '13px';
-  b.after(off);
+  off.className = 'sv'; off.type = 'button'; off.textContent = 'Disconnect Strava';
+  // Disconnect lives with the other settings; Sync stays in the week header.
+  const host = $('bk') && $('bk').parentElement; if (host) host.appendChild(off); else b.after(off);
   const ses = () => localStorage.getItem(K);
-  const label = () => { b.textContent = ses() ? 'Sync Strava' : 'Connect Strava'; off.hidden = !ses(); };
+  const label = () => { b.textContent = ses() ? 'Synced ✓' : 'Connect Strava'; b.title = ses() ? 'Strava is connected. Tap to sync now.' : ''; b.classList.toggle('on', !!ses()); off.hidden = !ses(); };
   const done = () => { try { return new Set(JSON.parse(localStorage.getItem(KD) || '[]')); } catch (e) { return new Set(); } };
 
   async function claim() {
