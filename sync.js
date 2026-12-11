@@ -1,7 +1,7 @@
 // Strava auto-sync for the installable TrackKick app. Talks to the sync server in /sync.
 (() => {
   const { mergeLog, render, say, save, keyOf, fmt, $ } = window.TK;
-  const SYNC = ''; // sync server address, filled in once it is deployed
+  const SYNC = 'https://trackkick-sync.avery-skeleton.workers.dev';
   const K = 'trackkick.strava', KP = 'trackkick.strava.pair', KD = 'trackkick.strava.done';
   const b = $('strava');
   if (!SYNC) { b.hidden = true; return; }
