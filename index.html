@@ -154,7 +154,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 
 <main>
   <section class="band wrap">
-    <div class="moved" id="moved" hidden><p style="margin:0"><b>TrackKick has a new home: trackkick.ca.</b> To take your plan, runs and Strava connection with you:</p><ol style="margin:0;padding-left:20px"><li>Tap <b>Get my move code</b>, then <b>Copy code</b> (or write it down).</li><li>Tap <b>Open trackkick.ca</b> (or type trackkick.ca in Safari or Chrome) and add it to your home screen.</li><li>Open the new TrackKick app, paste or type the code into the box at the top and tap <b>Bring it over</b>.</li></ol><button type="button" class="pri" id="movego">Get my move code</button><p id="movecode" class="mvcode" hidden></p><div class="mvrow"><button type="button" id="movecopy" hidden>Copy code</button><a class="btnl" href="https://trackkick.ca/" target="_blank" rel="noopener">Open trackkick.ca</a></div></div>
+    <div class="moved" id="moved" hidden><p style="margin:0"><b>TrackKick has a new home: trackkick.ca.</b> To take your plan, runs and Strava connection with you:</p><ol style="margin:0;padding-left:20px"><li>Tap <b>Get my move code</b>, then <b>Copy code</b> (or write it down).</li><li>Tap <b>Open trackkick.ca</b> (or type trackkick.ca in Safari or Chrome) and add it to your home screen.</li><li>Open the new TrackKick app, paste or type the code into the box at the top and tap <b>Bring it over</b>.</li></ol><div class="mvrow"><button type="button" class="pri" id="movego">Get my move code</button><a class="btnl" href="https://trackkick.ca/" target="_blank" rel="noopener">Open trackkick.ca</a></div><p id="movest" class="hint" style="margin:0" hidden></p><p id="movecode" class="mvcode" hidden></p><button type="button" id="movecopy" hidden>Copy code</button></div>
     <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button></div></div>
     <p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p>
     <p class="banner" id="banner" role="status" hidden></p>
@@ -932,14 +932,20 @@ async function takeMove(txt){const t=String(txt||'').trim();
   if(code.length===6){try{const r=await fetch(MVSRV+'?code='+code);if(r.ok)return useMove(await r.json())}catch(e){}return false}
   const m=t.match(/#?move=([A-Za-z0-9+/=]+)/);if(!m)return false;
   try{return useMove(JSON.parse(decodeURIComponent(escape(atob(m[1])))))}catch(e){return false}}
-if(/github\.io$/.test(location.hostname)){$('moved').hidden=false;
-  $('movego').onclick=async()=>{const b=$('movego'),out=$('movecode');b.disabled=true;b.textContent='Getting your code…';
-    const sv={};SVK.forEach(k=>{const v=localStorage.getItem(k);if(v)sv[k]=v});
-    try{const r=await fetch(MVSRV,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({v:2,S,sv})});const j=await r.json();if(!j.code)throw 0;
-      out.hidden=false;$('movecopy').hidden=false;out.textContent=j.code;$('movecopy').textContent='Copy code';b.textContent='New code';say('Your move code works once, for the next hour. Type it into the new app at trackkick.ca.')}
-    catch(e){b.textContent='Get my move code';say('Could not get a code just now. Check your connection and try again.')}finally{b.disabled=false}}}
 if($('movecopy'))$('movecopy').onclick=async()=>{const c=$('movecode').textContent,b=$('movecopy');try{await navigator.clipboard.writeText(c);b.textContent='Copied ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('movecode'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);try{document.execCommand('copy');b.textContent='Copied ✓'}catch(x){b.textContent='Hold the code to copy'}}};
-else if(location.hash.startsWith('#move=')){const h=location.hash;history.replaceState(null,'',location.pathname);takeMove(h)}
+if(/github\.io$/.test(location.hostname)){$('moved').hidden=false;
+  /* status shows right under the button, so a problem is never silent */
+  const st=t=>{const m=$('movest');m.hidden=!t;m.textContent=t||''};
+  $('movego').addEventListener('click',async()=>{const b=$('movego'),out=$('movecode');b.disabled=true;b.textContent='Getting your code…';st('Contacting the TrackKick server…');
+    let why='';
+    try{const sv={};SVK.forEach(k=>{try{const v=localStorage.getItem(k);if(v)sv[k]=v}catch(x){}});
+      const body=JSON.stringify({v:2,S,sv});const ac=typeof AbortController!=='undefined'?new AbortController():null;const tm=setTimeout(()=>ac&&ac.abort(),15000);
+      const r=await fetch(MVSRV,{method:'POST',headers:{'content-type':'text/plain'},body,signal:ac?ac.signal:undefined});clearTimeout(tm);
+      const j=await r.json().catch(()=>({}));if(!r.ok||!j.code){why='server said '+r.status+(j.error?' ('+j.error+')':'');throw 0}
+      out.hidden=false;$('movecopy').hidden=false;out.textContent=j.code;$('movecopy').textContent='Copy code';b.textContent='New code';st('Code ready. It works once, for the next hour.')}
+    catch(e){b.textContent='Try again';st('Could not get a code: '+(why||(e&&e.name==='AbortError'?'no answer after 15 s':(e&&e.message)||'network error'))+'. Check your internet and try again.')}
+    finally{b.disabled=false}})}
+if(!/github\.io$/.test(location.hostname)&&location.hash.startsWith('#move=')){const h=location.hash;history.replaceState(null,'',location.pathname);takeMove(h)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-mvgo]');if(!b)return;e.stopPropagation();const inp=b.parentElement.querySelector('[data-mvin]');b.disabled=true;
   const ok=await takeMove(inp&&inp.value);b.disabled=false;if(!ok)say('That code didn\'t work. Codes last an hour and work once: get a fresh one in the old app.')},true);
 if(sessionStorage.getItem('tk.moved')){sessionStorage.removeItem('tk.moved');setTimeout(()=>say('Your plan'+(localStorage.getItem(SVK[0])?' and Strava connection':'')+' moved over. Welcome to the new TrackKick.'),300)}
