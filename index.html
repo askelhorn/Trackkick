@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797006133">
+<meta name="tk-build" content="1797006423">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -131,6 +131,14 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 @media(max-width:600px){.cues .cue{grid-template-columns:62px minmax(0,1fr) auto;gap:8px;padding:8px 10px}.cues b{font-size:18px}.fig{aspect-ratio:1.45/1}.fig{aspect-ratio:1.7/1}.day{grid-template-columns:52px minmax(0,1fr)}.day>.act{grid-column:2}.lg{grid-column:1/3}.fx{grid-template-columns:72px minmax(0,1fr) minmax(0,1fr) 44px}}
 @media(prefers-reduced-motion:no-preference){.runner{transition:transform .6s ease}}
 .lvlc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 10px}.lvlc button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 14px;height:auto;border-radius:12px}.lvlc button span{font-weight:400;font-size:14px;color:var(--mute)}.lvlc button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}.lvlc button[aria-pressed=true] span{color:#ffffffd8}.req{font:600 12px Barlow,sans-serif;color:var(--gold);text-transform:none;letter-spacing:0;margin-left:6px}
+.top{position:relative}.topbar{position:absolute;z-index:5;top:max(10px,calc(env(safe-area-inset-top) + 6px));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center}
+@media(max-width:560px){.top{padding-top:calc(env(safe-area-inset-top) + 58px)!important}}
+.modet{display:flex;border:1.5px solid #ffffff88;border-radius:10px;overflow:hidden}.modet button{min-height:34px;padding:0 10px;font-size:13px;border:0;border-radius:0}.modet button[aria-pressed=true]{background:#fff;color:var(--red)}
+body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!important}body.fit .top>.focus,body.fit .top>.trk,body.fit #phase{display:none!important}
+.fitcard{grid-area:r;align-self:center;display:flex;gap:14px;align-items:center;background:#0000002e;border:1px solid #ffffff40;border-radius:16px;padding:14px 16px;color:#fff}
+.fitcard p{margin:0 0 6px;display:flex;flex-direction:column}.fitcard p:last-child{margin:0}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
+.fitico{flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:24px}
+.fpb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr) 44px;gap:6px;margin:0 0 6px}.fpb button{padding:0}
 </style>
 </head>
 <body>
@@ -151,6 +159,8 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
     </div><button id="indoor" class="inb">Indoor</button></div>
     <div class="fig" id="fig"><svg id="trk" role="img" aria-label="Running track with goal split times"></svg></div>
   </div>
+  <div class="fitcard fitonly" id="fitcard"></div>
+  <div class="topbar" id="topbar"><div class="modet" role="group" aria-label="Plan type"><button type="button" data-mode="race">Race</button><button type="button" data-mode="fit">Casual</button></div></div>
 </header>
 
 <main>
@@ -174,21 +184,22 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
       <div id="pastebox" class="lg" hidden style="margin-top:10px"><label for="pastetxt">Paste your coach's schedule or group-chat message</label><textarea id="pastetxt" rows="5" placeholder="Mon: block starts and flys&#10;Tue: tempo 8 x 200&#10;Thu: 3 x 300 hard&#10;Sat: 10k long run"></textarea><p class="hint" style="margin:0">TrackKick finds the days and the type of workout. Days you paste replace what's there; other days stay. Check the effort after.</p><div class="nav" style="margin:0"><button class="pri" id="pastego" type="button">Fill in my runs</button></div></div>
     </div>
     <div>
-      <h2>Your events and times</h2>
-      <p class="hint">Tap the events you run. Leave a best time blank if you haven't raced it yet.</p>
-      <div class="chips" id="chips"></div>
-      <div class="grid2" id="evrows"></div>
+      <h2 id="evh">Your events and times</h2>
+      <p class="hint raceonly">Tap the events you run. Leave a best time blank if you haven't raced it yet.</p>
+      <div class="fitonly" id="fitpbs"></div>
+      <div class="chips raceonly" id="chips"></div>
+      <div class="grid2 raceonly" id="evrows"></div>
       <div class="grid2" style="margin-top:12px">
-        <div><label for="main">Main event</label><select id="main"></select></div>
-        <div><label for="meet">Next meet</label><input id="meet" type="date"></div>
-        <div><label for="second">Second event</label><select id="second"></select></div>
+        <div class="raceonly"><label for="main">Main event</label><select id="main"></select></div>
+        <div class="raceonly"><label for="meet">Next meet</label><input id="meet" type="date"></div>
+        <div class="raceonly"><label for="second">Second event</label><select id="second"></select></div>
         <div><label for="maxhr" id="maxhrl">Max HR (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
         <div><label for="lvl">Running for</label><select id="lvl"><option value="race">Racing</option><option value="fit">Fitness and fun</option></select></div>
         <div><label for="exp">Experience</label><select id="exp"><option value="new">New to running</option><option value="some">Some (under a year)</option><option value="exp">A lot (a year or more)</option></select></div>
         <div><label for="days">Running days a week</label><select id="days"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
-        <div id="lrw" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select><label for="lreff" style="margin-top:8px">How hard the long run feels for you</label><select id="lreff"><option value="2">Easy: a hard workout the next day is fine</option><option value="3">Moderate: keep the next day lighter</option><option value="4">Hard: treat it like a hard day</option></select></div>
+        <div id="lrw" class="raceonly" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select><label for="lreff" style="margin-top:8px">How hard the long run feels for you</label><select id="lreff"><option value="2">Easy: a hard workout the next day is fine</option><option value="3">Moderate: keep the next day lighter</option><option value="4">Hard: treat it like a hard day</option></select></div>
         <details class="eqdd"><summary><span>Your equipment</span><b id="eqsum"></b></summary><div class="eqlist" id="eqchips" data-which="eq"></div></details>
-        <details class="eqdd"><summary><span>Team equipment</span><b id="teqsum"></b></summary><div class="eqlist" id="teqchips" data-which="teq"></div></details>
+        <details class="eqdd raceonly"><summary><span>Team equipment</span><b id="teqsum"></b></summary><div class="eqlist" id="teqchips" data-which="teq"></div></details>
         <p class="hint" id="dayrec" style="grid-column:1/-1;margin:0"></p>
         <div style="grid-column:1/-1"><label for="age">Age (optional, used if no max HR)</label><input id="age" inputmode="numeric"></div>
       </div>
@@ -674,6 +685,7 @@ function plan(ws){
   const MAXH=LV==='new'?1.5:LV==='some'?2.5:3,used=new Set();
   const cnt=()=>days.filter(d=>d.items.some(x=>x.k!=='rest')).length;
   if(LV==='new'&&want.length>1)want.length=1;
+  if(S.p.lvl==='fit'&&S.p.easeTo&&keyOf(ws)<S.p.easeTo&&want.length){want.length=0;const e=parseKey(S.p.easeTo);notes.push('Easing you in: comfortable runs for now. Harder sessions start the week of '+e.getDate()+' '+e.toLocaleDateString(undefined,{month:'short'})+'.')}
   const capSk=[];
   const LKM=S.p.events.some(e=>DIST(e)>=800)&&+S.p.lrkm||0;
   if(LKM&&!COV.has('long')){const ld=[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1));
@@ -790,6 +802,16 @@ const lvOf=x=>{if(x.k==='rest'||x.k==='lift'||x.k==='race'||x.sick)return 0;if(x
   if(x.k==='easy')return x.ty==='light'||x.t==='Shakeout'||/recovery|mobility|bike|pool/i.test(x.t)?1:2;if(x.k==='med')return 3;if(x.k==='hard')return x.sharp?4:5;return 0};
 const $=id=>document.getElementById(id);
 let WTIPS=[];
+/* fitness runners: a small card up top with their latest run and best time, and a best-times list in settings */
+function fitView(){const fit=S.p.lvl==='fit';document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='fit')===fit)));document.body.classList.toggle('fit',fit);$('evh').textContent=fit?'Your running':'Your events and times';if(!fit)return;
+  const lk=Object.keys(S.logs||{}).filter(k=>k<=keyOf(today)&&hasRunLog(S.logs[k])&&(S.logs[k].km||S.logs[k].min)).sort().pop(),l=lk&&S.logs[lk];
+  const b=(S.p.fpb||[]).filter(x=>x.t).sort((a,c)=>(a.w==='now'?0:1)-(c.w==='now'?0:1))[0];
+  const rows=[];
+  if(l){const d=parseKey(lk);rows.push(['Latest run',d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' · '+[l.km?(+l.km).toFixed(1).replace(/\.0$/,'')+' km':'',l.min?l.min+' min':''].filter(Boolean).join(' in ')])}
+  if(b)rows.push(['Your best',fpbName(b.d)+' in '+b.t+(b.w==='now'?'':b.w==='recent'?' (1–3 years ago)':' (a while ago)')]);
+  if(!rows.length)rows.push(['Ready when you are','Log a run, or add a best time in settings, to see it here.']);
+  $('fitcard').innerHTML='<span class="fitico" aria-hidden="true">🏃</span><div>'+rows.map(r=>'<p><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></p>').join('')+'</div>';
+  const fp=$('fitpbs');if(!fp.contains(document.activeElement))fp.innerHTML='<h4 style="margin:0 0 6px">Your best times</h4>'+fpbHTML(S.p.fpb||(S.p.fpb=[]))}
 function render(){
   norm();if(!S.p.events.includes(ev))ev=S.p.main;
   const ws=addD(monday(today),off*7);
@@ -798,6 +820,7 @@ function render(){
   {const txt=days.flatMap(d=>d.items.filter(x=>!x.missed).map(x=>(x.t||'')+' '+(x.d||''))).join(' ');
    const lines=sug.map(g=>g.t+(PREF===null&&hasEq(g.q)&&!/team has/.test(g.t)?(EQRX[g.q].test(txt)?' This week has a session with them.':' Add '+(g.q==='blocks'?'6 block starts':'4 wicket runs')+' to the start of a speed day.'):''));
    WTIPS=lines}
+  if(S.p.lvl==='fit')WTIPS=[];fitView();
   DAYMAP={};days.forEach(d=>DAYMAP[d.key]=d);
   const place={};days.forEach(d=>d.items.forEach(x=>{if(!x.mine&&x.k==='hard')place[x.t]=d.i}));
   const msg=[];
@@ -808,7 +831,7 @@ function render(){
   const sk=[],other=[];notes.forEach(n=>{const m=n.match(/^Skipped (.+) to keep hard days manageable\.$/);if(m)sk.push(m[1]);else other.push(n)});
   const lines2=[];if(sk.length)lines2.push('Skipped '+(sk.length>1?sk.slice(0,-1).join(', ')+' and '+sk[sk.length-1]:sk[0])+' to keep hard days manageable.');lines2.push(...other);
   const sick=notes.some(n=>/sick|harder than planned/.test(n));
-  const sum=[(sick?'Adjusted while you recover · ':'')+hc+' hard '+(hc===1?'day':'days')];if(sk.length)sum.push(sk.length+' skipped');if(WTIPS.length)sum.push(WTIPS.length+(WTIPS.length===1?' tip':' tips'));
+  const hn=Math.floor(hc),sum=[(sick?'Adjusted while you recover · ':'')+(hn?hn+' hard '+(hn===1?'day':'days'):'No hard days')];if(sk.length)sum.push(sk.length+' skipped');if(WTIPS.length)sum.push(WTIPS.length+(WTIPS.length===1?' tip':' tips'));
   const wk=$('wkc');wk.hidden=!(lines2.length||WTIPS.length);$('wkcs').textContent=sum.join(' · ');
   $('wkcb').innerHTML=lines2.map(l=>'<p>'+esc(l)+'</p>').join('')+WTIPS.map(l=>'<p class="tip"><b>Tip:</b> '+esc(l)+'</p>').join('');
   const lbl={race:'Meet week: lighter, sharper',sharpen:'Sharpening phase',build:'Building phase'}[ph];
@@ -871,7 +894,7 @@ function render(){
    const sum=a=>a.length?a.length===EQ.length?'All':a.length+' selected':'None';
    $('eqchips').innerHTML=box(mine);$('teqchips').innerHTML=box(team);$('eqsum').textContent=sum(mine);$('teqsum').textContent=sum(team)}
   $('lvl').value=S.p.lvl==='fit'?'fit':'race';$('exp').value=S.p.exp||'exp';$('days').value=String(S.p.days||7);
-  {const r=recDays(S.p.exp,S.p.main,S.p['pb'+S.p.main],S.p['g'+S.p.main]),dn=+S.p.days||7;$('dayrec').textContent=r.why+(dn<r.n?' You have '+dn+' set.':'')}
+  {const fit=S.p.lvl==='fit',r=recDays(S.p.exp,fit?'5000':S.p.main,fit?'':S.p['pb'+S.p.main],fit?'':S.p['g'+S.p.main]),dn=+S.p.days||7;$('dayrec').textContent=r.why+(dn<r.n?' You have '+dn+' set.':'')}
   draw();
 }
 
@@ -1063,7 +1086,10 @@ $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)retu
   if(a.includes(c)){if(a.length===1)return;S.p.events=a.filter(x=>x!==c)}else S.p.events=Object.keys(EVS).filter(x=>a.includes(x)||x===c);
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
 $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render()});
-['meet','maxhr','age','main','second','lvl','exp','days','lrkm','lreff'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+$('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
+$('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e)){fitEase();changed=true;save();render()}});
+$('fitpbs').addEventListener('click',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
+['meet','maxhr','age','main','second','lvl','exp','days','lrkm','lreff'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
@@ -1167,28 +1193,39 @@ const recDays=(lv,m,pbS,gS)=>{let n={new:3,some:4,exp:5}[lv||'exp'];const pb=par
   if(DIST(m)>=1500)n++;n=Math.min(lv==='new'?4:6,Math.max(3,n));
   const why=isFinite(gp)?'To go from '+fmt(pb)+' to '+fmt(g)+' in the '+lblE(m)+' ('+(gp*100).toFixed(1)+'% faster)':lv==='new'?'For someone new to running':'For your experience';
   return {n,why:why+', we recommend '+n+' running days a week.'}};
-const ONB={lvl:S.p.lvl||'',exp:S.p.exp||'',days:S.p.days||0,main:S.p.main,touched:!!S.p.days,eq:Array.isArray(S.p.eq)?[...S.p.eq]:[],teq:Array.isArray(S.p.teq)?[...S.p.teq]:[]};
+const ONB={fpb:Array.isArray(S.p.fpb)?S.p.fpb.map(x=>({...x})):[{d:'5000',t:'',w:'old'}],lvl:S.p.lvl||'',exp:S.p.exp||'',days:S.p.days||0,main:S.p.main,touched:!!S.p.days,eq:Array.isArray(S.p.eq)?[...S.p.eq]:[],teq:Array.isArray(S.p.teq)?[...S.p.teq]:[]};
 const onbRec=()=>recDays(ONB.exp,ONB.main,ONB.pb??S.p['pb'+ONB.main],ONB.g??S.p['g'+ONB.main]);
 const onbHint=()=>{const r=onbRec();return ONB.days&&ONB.days<r.n?r.why+' You picked '+ONB.days+'. You can still go with it, but you may improve more slowly.':r.why+' Team practices count as running days.'};
+/* ---------- fitness and fun: best times (distance, time, when) instead of events ---------- */
+const FPBD=[['1600','1 mile'],['5000','5K'],['10000','10K'],['21097','Half marathon'],['42195','Marathon'],['400','400m'],['800','800m'],['1500','1500m'],['3000','3000m']];
+const FPBW=[['now','This year'],['recent','1–3 years ago'],['old','Longer ago']];
+const fpbName=d=>(FPBD.find(x=>x[0]===String(d))||[0,d+'m'])[1];
+const fpbHTML=L=>`<p class="hint" style="margin:0 0 8px">Pick a distance and type your time, like 25:30. It's fine if it was a while ago: TrackKick starts you gently.</p>${(L||[]).map((x,i)=>`<div class="fpb"><select data-fpb="d" data-i="${i}" aria-label="Distance">${FPBD.map(([v,l])=>`<option value="${v}"${String(x.d)===v?' selected':''}>${l}</option>`).join('')}</select><input data-fpb="t" data-i="${i}" aria-label="Time" placeholder="Time, e.g. 25:30" inputmode="decimal" value="${esc(x.t||'')}"><select data-fpb="w" data-i="${i}" aria-label="When">${FPBW.map(([v,l])=>`<option value="${v}"${x.w===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="sv" data-fpbx="${i}" aria-label="Remove">×</button></div>`).join('')}<div class="nav" style="margin:6px 0 0"><button type="button" class="sv" data-fpbadd>+ Add a best time</button></div>`;
+const fpbEdit=(L,e)=>{const t=e.target,k=t.dataset&&t.dataset.fpb;if(k){const r=L[+t.dataset.i];if(r)r[k]=t.value.trim();return 'set'}
+  const x=t.closest&&t.closest('[data-fpbx]');if(x){L.splice(+x.dataset.fpbx,1);return 'redraw'}
+  if(t.closest&&t.closest('[data-fpbadd]')){L.push({d:'5000',t:'',w:'old'});return 'redraw'}return ''};
+/* No best time from this year means coming back after a while: three weeks of comfortable running before any harder session. */
+function fitEase(){if(S.p.lvl!=='fit')return;const now=(S.p.fpb||[]).some(x=>x.t&&x.w==='now');if(now){if(S.p.easeTo&&S.p.easeTo>keyOf(today))delete S.p.easeTo}else if(!S.p.easeTo)S.p.easeTo=keyOf(addD(monday(today),21))}
 const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data-v="${v}" aria-pressed="${String(ONB[k])===String(v)}">${l}</button>`,r=onbRec(),fit=ONB.lvl==='fit',
   lv=(v,l,d)=>`<button type="button" data-onb="lvl" data-v="${v}" aria-pressed="${ONB.lvl===v}"><b>${l}</b><span>${d}</span></button>`;
   return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="nav" style="margin:0 0 12px"><button type="button" class="pri" data-signin>Already use TrackKick? Sign in</button></div><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
   <h4>First, how do you run? <span class="req">Pick one</span></h4><div class="lvlc">${lv('race','I race','Track meets, school or club team. Starts, sprints and race-pace sessions.')}${lv('fit','For fitness and fun','Easy runs, steady runs and simple intervals. No track or gear needed.')}</div>
   <div class="nav" style="margin:0 0 6px"><button type="button" class="sv" data-onbskip ${ONB.lvl?'':'disabled'}>Skip the rest for now</button></div><p class="hint" style="margin:0">${ONB.lvl?'Everything below is optional. Skip and you get a starter plan.':'Pick one to build your plan. Everything else is optional.'}</p>
-  <h4>${fit?'Distance you run most (optional)':'Main event'}</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
+  ${fit?`<h4>Your best times (optional)</h4>${fpbHTML(ONB.fpb)}`:`<h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
   <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" inputmode="decimal" placeholder="e.g. 50.0" value="${esc(ONB.pb??S.p['pb'+ONB.main]??'')}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" inputmode="decimal" placeholder="e.g. 48.0" value="${esc(ONB.g??S.p['g'+ONB.main]??'')}"></div></div>
-  <h4>What equipment do you have?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oeq="${k}" aria-pressed="${ONB.eq.includes(k)}">${esc(l)}</button>`).join('')}</div><p class="hint">Tap all that apply. Workouts that need something you don't have are left out.</p>
+  <h4>What equipment do you have?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oeq="${k}" aria-pressed="${ONB.eq.includes(k)}">${esc(l)}</button>`).join('')}</div><p class="hint">Tap all that apply. Workouts that need something you don't have are left out.</p>`}
   ${fit?'':`<h4>What does your team have at practice?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oteq="${k}" aria-pressed="${ONB.teq.includes(k)}">${esc(l)}</button>`).join('')}</div>`}
   <h4>How many days a week do you want to run?</h4><div class="chips" id="ob-days">${[2,3,4,5,6,7].map(n=>ch('days',n,n+(n===r.n?' ★':''))).join('')}</div><p class="hint" id="ob-hint">${esc(onbHint())}</p>
-  <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.lvl&&ONB.days?'':'disabled'}>Build my plan</button></div><p class="hint" style="margin:0">${ONB.lvl?'You can change any of this later under Your events and times.':'Pick how you run at the top to build your plan.'}</p></article>`};
+  <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.lvl&&ONB.days?'':'disabled'}>Build my plan</button></div><p class="hint" style="margin:0">${ONB.lvl?'You can change any of this later in settings.':'Pick how you run at the top to build your plan.'}</p></article>`};
 const showOnb=()=>{const y=sheet.querySelector('.sh-in').scrollTop;$('shc').innerHTML=onbHTML();sheet.hidden=false;sheet.dataset.ob='1';document.body.style.overflow='hidden';sheet.querySelector('.sh-in').scrollTop=y};
 /* fitness runners have no meet unless they add one in settings */
-const onbLvl=()=>{S.p.lvl=ONB.lvl;if(ONB.lvl==='fit')S.p.meet=''};
+const onbLvl=()=>{S.p.lvl=ONB.lvl;if(ONB.lvl==='fit'){S.p.meet='';S.p.fpb=ONB.fpb.filter(x=>x.t);fitEase()}};
 const onbAuto=()=>{if(!ONB.touched&&ONB.exp)ONB.days=onbRec().n};
 sheet.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.obt;if(!k||!sheet.dataset.ob)return;ONB[k]=e.target.value.trim();onbAuto();const r=onbRec();
   $('ob-days').querySelectorAll('[data-v]').forEach(b=>{const n=+b.dataset.v;b.textContent=n+(n===r.n?' ★':'');b.setAttribute('aria-pressed',String(n===ONB.days))});$('ob-hint').textContent=onbHint();
   const go=sheet.querySelector('[data-onbgo]');if(go)go.disabled=!(ONB.lvl&&ONB.days)});
-sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;const q=e.target.closest('[data-oeq],[data-oteq]');if(q){const a=q.dataset.oeq?ONB.eq:ONB.teq,k=q.dataset.oeq||q.dataset.oteq,i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);q.setAttribute('aria-pressed',String(i<0));return}
+sheet.addEventListener('change',e=>{if(sheet.dataset.ob)fpbEdit(ONB.fpb,e)});
+sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;if(fpbEdit(ONB.fpb,e)==='redraw'){showOnb();return}const q=e.target.closest('[data-oeq],[data-oteq]');if(q){const a=q.dataset.oeq?ONB.eq:ONB.teq,k=q.dataset.oeq||q.dataset.oteq,i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);q.setAttribute('aria-pressed',String(i<0));return}
   const b=e.target.closest('[data-onb]');
   if(b){const k=b.dataset.onb,v=b.dataset.v;if(k==='main'&&v!==ONB.main){delete ONB.pb;delete ONB.g}ONB[k]=k==='days'?+v:v;if(k==='lvl'&&!S.p.exp)ONB.exp=v==='fit'?'new':'exp';if(k==='days')ONB.touched=true;onbAuto();showOnb();return}
   /* Skip: a starter plan from whatever was tapped so far (some experience, the recommended days) */
