@@ -80,7 +80,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .eqlist{display:grid;gap:2px;padding:2px 10px 8px}.eqlist label{display:flex;gap:8px;align-items:center;min-height:38px;font-weight:500;font-size:14px;line-height:1.25}.eqlist input{flex:none}.eqlist label{white-space:normal;overflow:visible;text-overflow:clip;margin:0;min-height:34px;padding:0}.eqlist input{width:20px;height:20px;accent-color:var(--red)}
 #pastetxt{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .sugg{margin:0 0 12px;padding:10px 12px;border-left:4px solid #5bc0de;background:#5bc0de14;border-radius:8px;font-size:15px;line-height:1.45}
-.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.keyrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.keyrow .lvkey{margin:0}.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .lvkey .l1{--c:#5bc0de}.lvkey .l2{--c:#5fbf86}.lvkey .l3{--c:#f5c53b}.lvkey .l4{--c:#f2662e}.lvkey .l5{--c:#e5392f}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
 .more{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute)}
 #sheet{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
@@ -154,9 +154,9 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 
 <main>
   <section class="band wrap">
-    <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button><button id="sickb" class="sv" type="button" aria-expanded="false">I'm sick</button></div></div>
+    <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button></div></div>
+    <div class="keyrow"><p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p><button id="sickb" class="sv" type="button" aria-expanded="false">I'm sick</button></div>
     <div id="sickf" class="lg" hidden><p style="margin:0"><b>Sorry you're sick.</b> What should your plan do until you're better?</p><div class="nav" style="margin:0"><button type="button" class="pri" data-sk="1">Easier workouts</button><button type="button" data-sk="2">Move workouts until I'm better</button></div><p class="hint" style="margin:0">Tap "I'm better" when you're over it.</p></div>
-    <p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p>
     <p class="banner" id="banner" role="status" hidden></p>
     <p class="sugg" id="sugg" hidden></p>
     <ul class="week" id="week"></ul>
@@ -567,14 +567,17 @@ const hrEff=l=>{const h=parseFloat(l&&l.hr);if(!(h>40))return 0;const zt=z2top()
   const p=h/maxHR().v;return p<.7?1:p<.8?2:p<.87?3:p<.93?4:5};
 /* turn an imported run into a workout card: title from the run names (warm-up and cool-down dropped), description from Strava */
 const WUCD=/^(wu|cd|warm[- ]?up|cool[- ]?down|morning run|afternoon run|evening run|lunch run|night run|boredom jog)$/i;
-function doneItem(l){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
-  const txt=names.join(' ')+' '+(l.desc||''),e=Math.max(+l.feel||0,hrEff(l),effGuess(txt)),k=kOf(e);
+function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
+  const txt=names.join(' ')+' '+(l.desc||'');
+  /* effort: what the runner rated, then Strava's 1-10 effort, then the effort set for their usual run that day (or heart rate if harder), then a guess from the words */
+  const fx=day==null?[]:S.fixed.filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
+  const e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||(fe?Math.max(fe,hrEff(l)):Math.max(hrEff(l),effGuess(txt))),k=kOf(e);
   const t=main.length?main.join(' + '):autoTitle({name:txt});
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
   const pace=km>0&&mn>0&&mn/km<15?' ('+fmt(mn*60/km).replace(/\.\d$/,'')+' /km)':'';
-  const st=[(km>0?km+' km':'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr,l.feel&&'effort '+l.feel+'/5',ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
+  const st=[(km>0?km+' km':'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr,'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
   return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),d:String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt}}
-const recDone=(l,e)=>{const r=parseFloat(l.rec);return isFinite(r)?r:REC[e]};
+const recDone=(l,e)=>{const r=parseFloat(l.rec);return isFinite(r)?r:+l.erec>0?+l.erec:REC[e]};
 function plan(ws){
   const days=DAYS.map((n,i)=>{const d=addD(ws,i);return {i,n,d,key:keyOf(d),items:[]}});
   const ev=[];/* {pos,eff,rec,name} */
@@ -583,7 +586,7 @@ function plan(ws){
     const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1})}
   /* a run imported from Strava or a watch file becomes that day's workout, and the rest of the week plans around it */
   const DONE={};
-  days.forEach(d=>{const l=S.logs[d.key];if(!l||!l.src||!hasRunLog(l))return;const x=doneItem(l);DONE[d.i]=x;d.items=[x];
+  days.forEach(d=>{const l=S.logs[d.key];if(!l||!l.src||!hasRunLog(l))return;const x=doneItem(l,d.i);DONE[d.i]=x;d.items=[x];
     for(let j=ev.length-1;j>=0;j--)if(ev[j].pos===d.i)ev.splice(j,1);
     ev.push({pos:d.i,eff:x.eff,rec:recDone(l,x.eff),show:1,name:FULL[d.i]+"'s "+x.t.toLowerCase(),log:1})});
   for(const k in S.logs){const l=S.logs[k];const pos=Math.round((parseKey(k)-ws)/864e5);if(pos<-6||pos>6)continue;if(DONE[pos])continue;
