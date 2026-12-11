@@ -19,7 +19,7 @@ jobs:
       - name: Gather app files
         run: |
           mkdir -p site/public
-          cp index.html sync.js account.js sw.js manifest.json *.png site/public/
+          cp index.html privacy.html sync.js account.js sw.js manifest.json *.png site/public/
       - name: Deploy
         working-directory: site
         run: |
