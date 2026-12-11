@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797000119">
+<meta name="tk-build" content="1797004216">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1141,14 +1141,14 @@ const ONB={exp:S.p.exp||'',days:S.p.days||0,main:S.p.main,touched:!!S.p.days,eq:
 const onbRec=()=>recDays(ONB.exp,ONB.main,ONB.pb??S.p['pb'+ONB.main],ONB.g??S.p['g'+ONB.main]);
 const onbHint=()=>{const r=onbRec();return ONB.days&&ONB.days<r.n?r.why+' You picked '+ONB.days+'. You can still go with it, but you may improve more slowly.':r.why+' Team practices count as running days.'};
 const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data-v="${v}" aria-pressed="${String(ONB[k])===String(v)}">${l}</button>`,r=onbRec();
-  return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="nav" style="margin:0 0 12px"><button type="button" class="pri" data-signin>Already use TrackKick? Sign in</button></div><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
+  return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="nav" style="margin:0 0 12px"><button type="button" class="pri" data-signin>Already use TrackKick? Sign in</button><button type="button" class="sv" data-onbskip>Skip for now</button></div><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
   <h4>How much running have you done?</h4><div class="chips">${ch('exp','new','New to running')}${ch('exp','some','Some (under a year)')}${ch('exp','exp','A lot (a year or more)')}</div>
   <h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
   <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" inputmode="decimal" placeholder="e.g. 50.0" value="${esc(ONB.pb??S.p['pb'+ONB.main]??'')}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" inputmode="decimal" placeholder="e.g. 48.0" value="${esc(ONB.g??S.p['g'+ONB.main]??'')}"></div></div>
   <h4>What equipment do you have?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oeq="${k}" aria-pressed="${ONB.eq.includes(k)}">${esc(l)}</button>`).join('')}</div><p class="hint">Tap all that apply. Workouts that need something you don't have are left out.</p>
   <h4>What does your team have at practice?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oteq="${k}" aria-pressed="${ONB.teq.includes(k)}">${esc(l)}</button>`).join('')}</div>
   <h4>How many days a week do you want to run?</h4><div class="chips" id="ob-days">${[2,3,4,5,6,7].map(n=>ch('days',n,n+(n===r.n?' ★':''))).join('')}</div><p class="hint" id="ob-hint">${esc(onbHint())}</p>
-  <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.exp&&ONB.days?'':'disabled'}>Build my plan</button></div></article>`};
+  <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.exp&&ONB.days?'':'disabled'}>Build my plan</button><button type="button" class="sv" data-onbskip>Skip for now</button></div><p class="hint" style="margin:0">Every question is optional. Skip and you get a starter plan; change it any time under Your events and times.</p></article>`};
 const showOnb=()=>{const y=sheet.querySelector('.sh-in').scrollTop;$('shc').innerHTML=onbHTML();sheet.hidden=false;sheet.dataset.ob='1';document.body.style.overflow='hidden';sheet.querySelector('.sh-in').scrollTop=y};
 const onbAuto=()=>{if(!ONB.touched&&ONB.exp)ONB.days=onbRec().n};
 sheet.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.obt;if(!k||!sheet.dataset.ob)return;ONB[k]=e.target.value.trim();onbAuto();const r=onbRec();
@@ -1157,6 +1157,9 @@ sheet.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.ob
 sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;const q=e.target.closest('[data-oeq],[data-oteq]');if(q){const a=q.dataset.oeq?ONB.eq:ONB.teq,k=q.dataset.oeq||q.dataset.oteq,i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);q.setAttribute('aria-pressed',String(i<0));return}
   const b=e.target.closest('[data-onb]');
   if(b){const k=b.dataset.onb,v=b.dataset.v;if(k==='main'&&v!==ONB.main){delete ONB.pb;delete ONB.g}ONB[k]=k==='days'?+v:v;if(k==='days')ONB.touched=true;onbAuto();showOnb();return}
+  /* Skip: a starter plan from whatever was tapped so far (some experience, the recommended days) */
+  if(e.target.closest('[data-onbskip]')){S.p.exp=ONB.exp||'some';if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
+    S.p.days=ONB.days||recDays(S.p.exp,S.p.main,S.p['pb'+S.p.main],S.p['g'+S.p.main]).n;S.p.eq=[...ONB.eq];S.p.teq=[...ONB.teq];S.p.onb=1;delete sheet.dataset.ob;norm();ev=S.p.main;changed=true;save();closeDetail();render();say('Here\'s a starter plan. Set your events, times and running days below whenever you like.');return}
   if(e.target.closest('[data-onbgo]')){S.p.exp=ONB.exp;S.p.days=ONB.days;if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
     if(ONB.pb!==undefined)S.p['pb'+ONB.main]=ONB.pb;if(ONB.g!==undefined)S.p['g'+ONB.main]=ONB.g;
     S.p.eq=[...ONB.eq];S.p.teq=[...ONB.teq];S.p.onb=1;delete sheet.dataset.ob;norm();ev=S.p.main;changed=true;save();closeDetail();render();say('Your plan is set for '+S.p.days+' running days a week.')}},true);
