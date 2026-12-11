@@ -394,9 +394,9 @@ const eqOK=x=>needsOf(x).every(hasEq);
 const listFor=(gr,ty)=>{const code=GC[gr];for(const t of [ty,...(FALL[ty]||[])]){const l=W.filter(x=>x.ty===t&&x.g.split(' ').includes(code)&&eqOK(x));if(l.length)return l}return W.filter(x=>x.ty==='easy')};
 /* what a runner's own session already covers, so the plan doesn't repeat it */
 const FOCUS=[['lift','Gym',/gym|weights|lift|squat/i],['hill','Hills',/hill/i],['tempo','Tempo',/tempo|threshold/i],['starts','Starts and acceleration',/block|starts?\b|accel|drive phase|3[- ]?point|sled/i],
- ['speed','Top speed (flys)',/fly|flying|max ?v|top speed/i],['se','Speed endurance',/speed end|lactic|special end/i],['race','Race pace',/race[- ]?pace|goal pace|race model/i],
+ ['speed','Top speed (flys)',/fly|flying|max ?v|top speed|wicket/i],['se','Speed endurance',/speed end|lactic|special end/i],['race','Race pace',/race[- ]?pace|goal pace|race model/i],
  ['int','Intervals',/interval|repeats|\b1k\b|1000s|fartlek/i],['long','Long run / endurance',/long run|long easy|endurance run|aerobic run/i]];
-const AVRX={starts:/start|accel|block|3-point|resisted|sled|bound/i,speed:/fly|flying|top speed/i};
+const AVRX={starts:/start|accel|block|3-point|resisted|sled|bound/i,speed:/fly|flying|top speed|wicket/i};
 const focusOf=f=>{if(f.focus==='none')return [];if(f.focus)return [f.focus];const t=(f.title||'')+' '+(f.name||'');return FOCUS.filter(x=>x[2].test(t)).map(x=>x[0])};
 let AVOID=null;
 let PREF=null;
@@ -502,6 +502,7 @@ function detailHTML(d){
     let main='';
     if(x.lift)main=`<ol class="exl">${x.d.split(' · ').filter(e=>!/^Rest /.test(e)).map(e=>{const h=howTo(e);return `<li><b>${esc(e)}</b><em class="rs">${restFor(e)?'Rest '+restFor(e)+' between sets':''}</em>${h?`<span>${esc(h)}</span>`:''}<div class="viz" data-viz="${slug(e.replace(/\d.*$/,''))}"></div></li>`}).join('')}</ol>`+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
     else main=(x.d?`<p>${esc(x.d)}</p>`:'')+(x.tg&&x.tg.some(t=>isFinite(t[1]))?ul(x.tg.filter(t=>isFinite(t[1])).map(t=>t[0]+': '+fmt(t[1])+(paceOf(t[0],t[1])?' ('+paceOf(t[0],t[1])+')':''))):'')+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
+    if(x.done)return `<article><h3>${esc(x.t)} <span class="tag">done</span></h3>${main}</article>`;
     if(x.mine)return `<article><h3>${esc(x.t)} <span class="tag">your run</span></h3>${main}${sec('Tip',`<p>${esc(x.k==='hard'?'Your own hard session: TrackKick keeps its hard sessions out of your recovery after it.':'Your own session: run it how your coach or group does.')}</p>`)}</article>`;
     if(x.k==='race'&&x.evs){
       const ov=x.evs.map(m=>{const g=parseT(S.p['g'+m]),pb=parseT(S.p['pb'+m]);
@@ -564,13 +565,28 @@ const z2top=()=>NaN;const z2old=()=>{const m=String(S.p.z2||'').match(/(\d{2,3})
 const hrEff=l=>{const h=parseFloat(l&&l.hr);if(!(h>40))return 0;const zt=z2top();
   if(zt>80){if(h<=zt)return 2;const mx=maxHR().v,band=(mx-zt)/3;return h<=zt+band?3:h<=zt+2*band?4:5}
   const p=h/maxHR().v;return p<.7?1:p<.8?2:p<.87?3:p<.93?4:5};
+/* turn an imported run into a workout card: title from the run names (warm-up and cool-down dropped), description from Strava */
+const WUCD=/^(wu|cd|warm[- ]?up|cool[- ]?down|morning run|afternoon run|evening run|lunch run|night run|boredom jog)$/i;
+function doneItem(l){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
+  const txt=names.join(' ')+' '+(l.desc||''),e=Math.max(+l.feel||0,hrEff(l),effGuess(txt)),k=kOf(e);
+  const t=main.length?main.join(' + '):autoTitle({name:txt});
+  const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
+  const pace=km>0&&mn>0&&mn/km<15?' ('+fmt(mn*60/km).replace(/\.\d$/,'')+' /km)':'';
+  const st=[(km>0?km+' km':'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr,l.feel&&'effort '+l.feel+'/5',ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
+  return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),d:String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt}}
+const recDone=(l,e)=>{const r=parseFloat(l.rec);return isFinite(r)?r:REC[e]};
 function plan(ws){
   const days=DAYS.map((n,i)=>{const d=addD(ws,i);return {i,n,d,key:keyOf(d),items:[]}});
   const ev=[];/* {pos,eff,rec,name} */
   for(const f of S.fixed){const e=effOf(f),r=recOf(f);
     for(const w of [-7,0,7])ev.push({pos:+f.day+w,eff:e,rec:r,show:f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec)),name:FULL[f.day]+"'s "+titleOf(f).toLowerCase()});
     const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1})}
-  for(const k in S.logs){const l=S.logs[k];const pos=Math.round((parseKey(k)-ws)/864e5);if(pos<-6||pos>6)continue;
+  /* a run imported from Strava or a watch file becomes that day's workout, and the rest of the week plans around it */
+  const DONE={};
+  days.forEach(d=>{const l=S.logs[d.key];if(!l||!l.src||!hasRunLog(l))return;const x=doneItem(l);DONE[d.i]=x;d.items=[x];
+    for(let j=ev.length-1;j>=0;j--)if(ev[j].pos===d.i)ev.splice(j,1);
+    ev.push({pos:d.i,eff:x.eff,rec:recDone(l,x.eff),show:1,name:FULL[d.i]+"'s "+x.t.toLowerCase(),log:1})});
+  for(const k in S.logs){const l=S.logs[k];const pos=Math.round((parseKey(k)-ws)/864e5);if(pos<-6||pos>6)continue;if(DONE[pos])continue;
     const e=Math.max(+l.feel||0,hrEff(l)),r=parseFloat(l.rec);if(!e&&!isFinite(r))continue;
     ev.push({pos,eff:e||3,rec:isFinite(r)?r:REC[e||3],show:1,name:FULL[(pos%7+7)%7]+"'s session",log:1})}
   const meet=S.p.meet?parseKey(S.p.meet):null;
@@ -583,10 +599,11 @@ function plan(ws){
   const left=i=>{let m=0,who=null;for(const e of ev){if(e.pos<i&&e.eff>=3){const r=e.rec-(i-e.pos)*24;if(r>m){m=r;who=e}}}return {h:m,who}};
   const load=()=>ev.filter(e=>e.pos>=0&&e.pos<7).reduce((a,e)=>a+(e.eff>=4?1:e.eff===3?.5:0),0);
   const warns={},notes=[];
-  days.forEach(d=>{if(d.items.some(x=>x.mine&&(x.k==='hard'||x.k==='race'))){const l=left(d.i);if(l.h>0)warns[d.i]='You may still be recovering from '+l.who.name+' (about '+Math.round(l.h)+' h left). Go a bit easier if you can.'}});
+  days.forEach(d=>{if(d.items.some(x=>x.mine&&!x.done&&(x.k==='hard'||x.k==='race'))){const l=left(d.i);if(l.h>0)warns[d.i]='You may still be recovering from '+l.who.name+' (about '+Math.round(l.h)+' h left). Go a bit easier if you can.'}});
   const M=S.p.main,S2=S.p.second;
   const T=TPL[grp(M)],swN=i=>(S.swaps&&S.swaps[days[i].key])||0,swd=x=>(x.sw=1,x);
-  const COV=new Set(),covBy={};for(const f of S.fixed)for(const c of focusOf(f)){COV.add(c);covBy[c]=covBy[c]||FULL[f.day]}
+  const COV=new Set(),covBy={};for(const f of S.fixed)if(!DONE[f.day])for(const c of focusOf(f)){COV.add(c);covBy[c]=covBy[c]||FULL[f.day]}
+  for(const i in DONE)for(const c of focusOf({name:DONE[i].txt,title:''})){COV.add(c);covBy[c]=covBy[c]||FULL[i]}
   AVOID=[...COV].filter(c=>AVRX[c]).length?new RegExp([...COV].filter(c=>AVRX[c]).map(c=>AVRX[c].source).join('|'),'i'):null;
   const covNote=new Set();
   const adj=(E,ty)=>{if(!COV.has(ty))return ty;const gr=grp(E),code=GC[gr];const alt=(FALL[ty]||[]).find(t=>!COV.has(t)&&W.some(x=>x.ty===t&&x.g.split(' ').includes(code)));if(alt){covNote.add(covBy[ty]);return alt}return ty};
@@ -645,7 +662,7 @@ function plan(ws){
      Power lifts (needs fresh legs) go before the easy run; strength and stability go after it. */
   const nL=Math.max(0,Math.min((T.lift||{})[ph]||0,LV==='new'?1:LV==='some'?2:9)-(COV.has('lift')?1:0));
   if(nL){const isHard=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race');
-    const rank=d=>{if(isHard(d.i)||d.items.some(x=>x.k==='rest'||(x.ty==='long'&&LKM)))return -1;if(mi>=0&&d.i>=mi-2)return -1;
+    const rank=d=>{if(DONE[d.i]||isHard(d.i)||d.items.some(x=>x.k==='rest'||(x.ty==='long'&&LKM)))return -1;if(mi>=0&&d.i>=mi-2)return -1;
       if(isHard(d.i+1)||(d.i===6&&isHard(0)))return -1;return d.items.some(x=>x.k==='med')?2:isHard(d.i-1)?1.5:1};
     const cands=days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i),picks=[];
     for(const gap of [2,1])for(const c of cands){if(picks.length>=nL)break;if(picks.includes(c.d)||picks.some(p=>Math.abs(p.i-c.d.i)<gap))continue;picks.push(c.d)}
@@ -698,7 +715,7 @@ const NEED={blocks:{'100':3,'200':2,'400':1},wickets:{'100':2,'200':2,'400':1}};
 const EQRX={blocks:/block/i,wickets:/wicket/i},EQNM={blocks:'block starts',wickets:'wicket runs'};
 function suggest(ws){PREF=null;const out=[],pref=[],evs=[S.p.main,S.p.second].filter(Boolean),tk=keyOf(today);
   const items=[];for(let w=-2;w<=0;w++){const r=plan(addD(ws,7*w));r.days.forEach(d=>d.items.forEach(x=>{if(!x.missed&&x.k!=='rest')items.push((x.t||'')+' '+(x.d||''))}))}
-  for(const k in S.logs){const d=parseKey(k);if(d>=addD(ws,-14)&&d<addD(ws,7))items.push(String(S.logs[k].note||''))}
+  for(const k in S.logs){const d=parseKey(k);if(d>=addD(ws,-14)&&d<addD(ws,7))items.push(String(S.logs[k].note||'')+' '+String(S.logs[k].desc||''))}
   const team=Array.isArray(S.p.teq)?S.p.teq:[],tday=S.fixed.length?FULL[[...S.fixed].sort((a,b)=>a.day-b.day)[0].day]:'';
   for(const q of ['blocks','wickets']){const need=Math.max(0,...evs.map(e=>NEED[q][e]||0));if(!need)continue;
     const got=items.filter(t=>EQRX[q].test(t)).length;if(got>=need)continue;
@@ -744,10 +761,10 @@ function render(){
   const tk=keyOf(today);
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
-    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}"><h3>${esc(x.t)}${x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}"><h3>${esc(x.t)}${x.done?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
-    if(hasRunLog(lg)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
+    if(hasRunLog(lg)&&!d.items.some(x=>x.done)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
       const cmp=tgt&&isFinite(av)?` (target ${fmt(tgt[0][1])}, ${av<=tgt[0][1]?'on pace':fmt(av-tgt[0][1])+' s off'})`:'';
       done=`<div class="done"><b>Done.</b> ${ts.length?'Average '+esc(fmt(av))+esc(cmp)+'. ':''}${lg.feel?'Effort '+esc(lg.feel)+'/5. ':''}${lg.hr?'Avg HR '+esc(lg.hr)+'. ':''}${lg.km?esc(lg.km)+' km':''}${lg.min?(lg.km?' in ':'')+esc(lg.min)+' min':''}${lg.km&&lg.min&&parseFloat(lg.km)>0?' ('+esc(fmt(parseFloat(lg.min)*60/parseFloat(lg.km)).replace(/\.\d$/,''))+' /km)':''}${lg.km||lg.min?'. ':''}${lg.rec?'Recovery '+esc(lg.rec)+' h. ':''}${lg.src?'From '+esc(lg.src)+'. ':''}${esc(lg.note||'')}</div>`}
     const open=openLog===d.key,lift=d.items.find(x=>x.lift),gl=lg&&lg.gym,gopen=openLog===d.key+'G';
@@ -758,7 +775,7 @@ function render(){
       <div><label for="gm-${d.key}">Time in minutes</label><input id="gm-${d.key}" name="min" inputmode="numeric" placeholder="e.g. 45" value="${esc(gl?.min||'')}"></div>
       <div style="grid-column:1/-1"><label for="gn-${d.key}">Note</label><input id="gn-${d.key}" name="note" placeholder="e.g. squats felt heavy" value="${esc(gl?.note||'')}"></div></div>
       <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${gl?'<button type="button" data-gdel="'+d.key+'">Remove gym log</button>':''}</div></form>`:'';
-    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}${gdone}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${!(S.sick||{})[d.key]&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
+    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}${gdone}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${!(S.sick||{})[d.key]&&!d.items.some(x=>x.done)&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
     <form class="lg" data-f="${d.key}" ${open?'':'hidden'}><div><label for="t-${d.key}">Rep times (comma between)</label><input id="t-${d.key}" name="times" placeholder="32.4, 32.9, 33.1" value="${esc(lg?.times||'')}"></div>
     <div class="grid2"><div><label for="f-${d.key}">How hard it was (1 to 5)</label><select id="f-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(lg?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
     <div><label for="r-${d.key}">Watch recovery time (hours)</label><input id="r-${d.key}" name="rec" inputmode="numeric" placeholder="e.g. 90" value="${esc(lg?.rec||'')}"></div>
@@ -992,7 +1009,8 @@ $('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;cons
     S.logs[k]={...(S.logs[k]||{}),gym:{ex,feel:String(fd.get('feel')||''),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()}};
     openLog=null;changed=true;save({log:k});render();return}
   const k=f.dataset.f;
-  S.logs[k]={...(S.logs[k]&&S.logs[k].gym?{gym:S.logs[k].gym}:{}),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:String(fd.get('km')||'').trim(),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
+  const o0=S.logs[k]||{};
+  S.logs[k]={...(o0.gym?{gym:o0.gym}:{}),...(o0.src?{src:o0.src,mixed:1}:{}),...(o0.desc?{desc:o0.desc}:{}),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:String(fd.get('km')||'').trim(),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
   openLog=null;changed=true;save({log:k});render()});
 /* recommended running days: experience sets the base, a bigger jump from PB to goal and longer events need more */
 const recDays=(lv,m,pbS,gS)=>{let n={new:3,some:4,exp:5}[lv||'exp'];const pb=parseT(pbS),g=parseT(gS);let gp=NaN;
