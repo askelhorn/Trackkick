@@ -60,8 +60,8 @@ export default {
       if (p === '/runs') {
         if (!id) return json({ error: 'not_connected' }, 401);
         let runs = JSON.parse(await env.KV.get('runs:' + id) || '[]');
-        // bf4: redo the 3-week import once (bf2 newest-first, bf3 descriptions, bf4 effort and Relative Effort).
-        if (!runs.length || !await env.KV.get('bf4:' + id)) { await backfill(env, id); runs = JSON.parse(await env.KV.get('runs:' + id) || '[]'); }
+        // bf5: redo the 3-week import once (bf2 newest-first, bf3 descriptions, bf4 effort and Relative Effort, bf5 peak heart rate).
+        if (!runs.length || !await env.KV.get('bf5:' + id)) { await backfill(env, id); runs = JSON.parse(await env.KV.get('runs:' + id) || '[]'); }
         return json({ runs });
       }
       if (p === '/disconnect' && req.method === 'POST') {
@@ -107,7 +107,8 @@ function slim(a) {
     desc: String(a.description || '').slice(0, 500),
     rpe: a.perceived_exertion || 0, se: a.suffer_score || 0,
     m: Math.round(a.distance || 0), s: a.moving_time || a.elapsed_time || 0, hr: a.average_heartrate ? Math.round(a.average_heartrate) : 0,
-    laps: (a.laps || []).map(l => ({ m: Math.round(l.distance || 0), s: l.elapsed_time || l.moving_time || 0 }))
+    mx: a.max_heartrate ? Math.round(a.max_heartrate) : 0,
+    laps: (a.laps || []).map(l => ({ m: Math.round(l.distance || 0), s: l.elapsed_time || l.moving_time || 0, mx: l.max_heartrate ? Math.round(l.max_heartrate) : 0 }))
   };
 }
 const isRun = a => /run/i.test(a.sport_type || a.type || '');
@@ -140,17 +141,17 @@ async function backfill(env, id) {
   const have = JSON.parse(await env.KV.get('runs:' + id) || '[]');
   const byId = new Map(have.map(r => [r.id, r]));
   for (const s of newest) {
-    if (byId.has(s.id) && byId.get(s.id).se !== undefined) continue;
+    if (byId.has(s.id) && byId.get(s.id).mx !== undefined) continue;
     const a = await sget(env, id, '/activities/' + s.id);
     byId.set(s.id, slim(a || s));
   }
   const runs = [...byId.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, KEEP);
   await env.KV.put('runs:' + id, JSON.stringify(runs));
-  await env.KV.put('bf4:' + id, '1');
+  await env.KV.put('bf5:' + id, '1');
 }
 
 async function forget(env, id) {
-  await env.KV.delete('tok:' + id); await env.KV.delete('runs:' + id); await env.KV.delete('bf4:' + id);
+  await env.KV.delete('tok:' + id); await env.KV.delete('runs:' + id); await env.KV.delete('bf5:' + id);
 }
 
 function page(env, h, p) {

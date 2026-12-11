@@ -565,17 +565,25 @@ const z2top=()=>NaN;const z2old=()=>{const m=String(S.p.z2||'').match(/(\d{2,3})
 const hrEff=l=>{const h=parseFloat(l&&l.hr);if(!(h>40))return 0;const zt=z2top();
   if(zt>80){if(h<=zt)return 2;const mx=maxHR().v,band=(mx-zt)/3;return h<=zt+band?3:h<=zt+2*band?4:5}
   const p=h/maxHR().v;return p<.7?1:p<.8?2:p<.87?3:p<.93?4:5};
+/* heart-rate spikes: the top heart rate in each lap, against the runner's max (typed in, else the highest seen on their imported runs, else from age).
+   Average heart rate drags low when the watch runs through rests, so reps are judged by how high they push it. */
+const topHR=()=>{const m=parseFloat(S.p.maxhr);if(m>120)return m;let b=0;for(const k in S.logs)b=Math.max(b,+S.logs[k].pk||0);return b>=165?b:maxHR().v};
+const spikeEff=(l,txt)=>{const pk=+l.pk||0;if(!(pk>60))return 0;const M=topHR(),lx=String(l.lx||'').split(',').map(Number).filter(v=>v>60);
+  const p=pk/M,hot=lx.filter(v=>v>=.9*M).length,warm=lx.filter(v=>v>=.85*M).length;
+  const e=p>=.95&&hot>=4?5:p>=.95||(p>=.9&&hot>=2)||warm>=4?4:p>=.85||warm>=2?3:p>=.75?2:1;
+  /* one short spike in a run the words call easy (strides at the end) stays easy */
+  return hot<2&&effGuess(txt||'')<=2?Math.min(e,2):e};
 /* turn an imported run into a workout card: title from the run names (warm-up and cool-down dropped), description from Strava */
 const WUCD=/^(wu|cd|warm[- ]?up|cool[- ]?down|morning run|afternoon run|evening run|lunch run|night run|boredom jog)$/i;
 function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
   const txt=names.join(' ')+' '+(l.desc||'');
-  /* effort: what the runner rated, then Strava's 1-10 effort, then the effort set for their usual run that day (or heart rate if harder), then a guess from the words */
+  /* effort: what the runner rated, then Strava's 1-10 effort, then heart-rate spikes, then the effort set for their usual run that day (or average heart rate if harder), then a guess from the words */
   const fx=day==null?[]:S.fixed.filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
-  const e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||(fe?Math.max(fe,hrEff(l)):Math.max(hrEff(l),effGuess(txt))),k=kOf(e);
+  const se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||se||(fe?Math.max(fe,hrEff(l)):Math.max(hrEff(l),effGuess(txt))),k=kOf(e);
   const t=main.length?main.join(' + '):autoTitle({name:txt});
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
   const pace=km>0&&mn>0&&mn/km<15?' ('+fmt(mn*60/km).replace(/\.\d$/,'')+' /km)':'';
-  const st=[(km>0?km+' km':'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr,'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
+  const st=[(km>0?km+' km':'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
   return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),d:String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt}}
 const recDone=(l,e)=>{const r=parseFloat(l.rec);return isFinite(r)?r:+l.erec>0?+l.erec:REC[e]};
 function plan(ws){
@@ -1033,7 +1041,7 @@ $('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;cons
     openLog=null;changed=true;save({log:k});render();return}
   const k=f.dataset.f;
   const o0=S.logs[k]||{};
-  S.logs[k]={...(o0.gym?{gym:o0.gym}:{}),...(o0.src?{src:o0.src,mixed:1}:{}),...(o0.desc?{desc:o0.desc}:{}),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:String(fd.get('km')||'').trim(),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
+  S.logs[k]={...(o0.gym?{gym:o0.gym}:{}),...(o0.src?{src:o0.src,mixed:1}:{}),...(o0.desc?{desc:o0.desc}:{}),...Object.fromEntries(['rpe','se','erec','pk','lx'].filter(q=>o0[q]).map(q=>[q,o0[q]])),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:String(fd.get('km')||'').trim(),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
   openLog=null;changed=true;save({log:k});render()});
 /* recommended running days: experience sets the base, a bigger jump from PB to goal and longer events need more */
 const recDays=(lv,m,pbS,gS)=>{let n={new:3,some:4,exp:5}[lv||'exp'];const pb=parseT(pbS),g=parseT(gS);let gp=NaN;
