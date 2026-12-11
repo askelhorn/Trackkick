@@ -80,7 +80,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .eqlist{display:grid;gap:2px;padding:2px 10px 8px}.eqlist label{display:flex;gap:8px;align-items:center;min-height:38px;font-weight:500;font-size:14px;line-height:1.25}.eqlist input{flex:none}.eqlist label{white-space:normal;overflow:visible;text-overflow:clip;margin:0;min-height:34px;padding:0}.eqlist input{width:20px;height:20px;accent-color:var(--red)}
 #pastetxt{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .sugg{margin:0 0 12px;padding:10px 12px;border-left:4px solid #5bc0de;background:#5bc0de14;border-radius:8px;font-size:15px;line-height:1.45}
-.keyrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.keyrow .lvkey{margin:0}.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.sickrow{display:flex;justify-content:flex-end;margin:0 0 10px}.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .lvkey .l1{--c:#5bc0de}.lvkey .l2{--c:#5fbf86}.lvkey .l3{--c:#f5c53b}.lvkey .l4{--c:#f2662e}.lvkey .l5{--c:#e5392f}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
 .more{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute)}
 #sheet{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
@@ -155,10 +155,11 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 <main>
   <section class="band wrap">
     <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp">Import runs (Garmin CSV, GPX, TCX)</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button></div></div>
-    <div class="keyrow"><p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p><button id="sickb" class="sv" type="button" aria-expanded="false">I'm sick</button></div>
-    <div id="sickf" class="lg" hidden><p style="margin:0"><b>Sorry you're sick.</b> What should your plan do until you're better?</p><div class="nav" style="margin:0"><button type="button" class="pri" data-sk="1">Easier workouts</button><button type="button" data-sk="2">Move workouts until I'm better</button></div><p class="hint" style="margin:0">Tap "I'm better" when you're over it.</p></div>
+    <p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p>
     <p class="banner" id="banner" role="status" hidden></p>
     <p class="sugg" id="sugg" hidden></p>
+    <div class="sickrow"><button id="sickb" class="sv" type="button" aria-expanded="false">I'm sick</button></div>
+    <div id="sickf" class="lg" hidden><p style="margin:0"><b>Sorry you're sick.</b> What should your plan do until you're better?</p><div class="nav" style="margin:0"><button type="button" class="pri" data-sk="1">Easier workouts</button><button type="button" data-sk="2">Move workouts until I'm better</button></div><p class="hint" style="margin:0">Tap "I'm better" when you're over it.</p></div>
     <ul class="week" id="week"></ul>
     <p class="note">Hard sessions wait until your recovery time is up. Starter numbers are an example: change them below.</p>
   </section>
@@ -993,26 +994,41 @@ $('pastego').onclick=()=>{const got=parseSchedule($('pastetxt').value).filter(r=
   S.fixed.sort((a,b)=>a.day-b.day);$('pastebox').hidden=true;$('pastefx').setAttribute('aria-expanded','false');$('pastetxt').value='';changed=true;save();render();
   say('Added '+runs.length+' run'+(runs.length===1?'':'s')+(runs.length?': '+[...runs].sort((a,b)=>a.day-b.day).map(r=>DAYS[r.day]).join(', '):'')+'. Check the effort for each one.')};
 /* the days a runner usually runs, from imported runs over the last 6 weeks: a weekday counts if it has a run in at least half the weeks (and at least 2) */
+/* the usual week from Strava: a weekday counts when it has a run in at least half the weeks. Names and notes are broad (what that day usually is), so they fit future weeks; on the day, the real Strava run replaces it. */
+const HFOC=[[/wicket/,'wickets'],[/hurdle/,'hurdles'],[/block/,'block starts'],[/drill|a-skip|b-skip|band/,'drills'],[/plyo|pylo|pogo|bound|box jump/,'plyos'],[/fly|flying/,'flys'],[/sprint|accel|\d+ ?m\b(?! ?(at|@) ?(800|1500|mile|2k))/,'sprints'],[/\d+ ?x ?\(?\d|repeat|interval|rep/,'reps'],[/tempo|threshold|progression/,'tempo'],[/fartlek|pickup/,'fartlek'],[/stride/,'strides'],[/hill/,'hills'],[/med ball|core|plank/,'core']];
 function findHabits(){const tk=keyOf(today),from=keyOf(addD(today,-42)),wk=new Set(),by=[[],[],[],[],[],[],[]];
-  for(const k of Object.keys(S.logs).sort()){const l=S.logs[k];if(k<from||k>=tk||!l.src||!hasRunLog(l))continue;const d=parseKey(k);wk.add(keyOf(monday(d)));by[(d.getDay()+6)%7].push(doneItem(l))}
+  for(const k of Object.keys(S.logs).sort()){const l=S.logs[k];if(k<from||k>=tk||!l.src||!hasRunLog(l))continue;const d=parseKey(k);wk.add(keyOf(monday(d)));by[(d.getDay()+6)%7].push({...doneItem(l),km:parseFloat(l.km)||0,mn:parseFloat(l.min)||0})}
   const n=wk.size;if(n<2)return [];const out=[];
-  by.forEach((xs,day)=>{if(xs.length<Math.max(2,n/2))return;const c={};xs.forEach(x=>c[x.t]=(c[x.t]||0)+1);
+  by.forEach((xs,day)=>{if(xs.length<Math.max(2,n/2))return;
     const es=xs.map(x=>x.eff).sort((a,b)=>a-b),eff=es[Math.floor(es.length/2)];
-    let title=Object.keys(c).sort((a,b)=>c[b]-c[a])[0],name='';
-    /* the same run most weeks: keep its name and latest description; a different workout each week: a plain name from the usual effort */
-    if(c[title]>=2){const last=[...xs].reverse().find(x=>x.t===title);name=String(last.d||'').split(/\n/)[0].slice(0,90)}
-    else{const team=xs.some(x=>/lions|team|club|practice|coach/i.test(x.txt));title=(team?'Team ':'')+(['','recovery run','easy run','steady session','hard session','key workout'][eff]||'run');title=title.charAt(0).toUpperCase()+title.slice(1)}
+    const txt=xs.map(x=>x.txt.toLowerCase()),team=txt.some(t=>/lions|team|club|practice|coach/.test(t));
+    /* focus words that show up in at least a third of these runs, most common first */
+    const foc=HFOC.map(([re,w])=>[w,txt.filter(t=>re.test(t)).length]).filter(([,c])=>c>=Math.max(1,xs.length/3)).sort((p,q)=>q[1]-p[1]).map(([w])=>w).slice(0,4);
+    const real=xs.filter(x=>x.km>0&&x.mn>0&&x.mn/x.km<15),av=f=>real.length?real.reduce((a,x)=>a+f(x),0)/real.length:0;
+    const km=av(x=>x.km),mn=av(x=>x.mn),long=km>=9||txt.filter(t=>/long run|\blr\b/.test(t)).length>=xs.length/2;
+    const sprinty=foc.some(w=>/sprints|block|drills|plyos|flys|wickets|hurdles/.test(w))&&!foc.slice(0,1).some(w=>/reps|tempo|fartlek/.test(w));
+    let kind=long?'long run':sprinty?(eff>=4?'sprint session':'sprints and drills'):eff>=4?'hard session':eff===3?'steady session':'easy run';
+    let title=(team?'Team ':'')+kind;title=title.charAt(0).toUpperCase()+title.slice(1);
+    const bits=[];if(foc.length)bits.push('Often '+foc.join(', '));if(km>0)bits.push('about '+(km>=3?Math.round(km):km.toFixed(1))+' km'+(mn>0?' in '+Math.round(mn)+' min':''));
+    const name=bits.length?bits.join(', ')+'. Strava fills in what you actually did on the day.':'';
     out.push({day,title,name,eff,seen:xs.length,of:n})});
   return out}
+/* auto: after a Strava sync. Only days that are empty or were filled from Strava before are touched, so anything the runner typed or changed stays. */
 function fillHabits(auto){const h=findHabits();if(!h.length){if(!auto)say('Not enough Strava runs yet to spot a pattern. Try again after a couple more weeks.');return 0}
-  const days=new Set(h.map(r=>r.day));S.fixed=S.fixed.filter(f=>!days.has(+f.day));
-  h.forEach((r,i)=>S.fixed.push({id:'f'+Date.now()+i,day:r.day,title:r.title,name:r.name,eff:r.eff,rec:''}));
-  S.fixed.sort((a,b)=>a.day-b.day);changed=true;save();render();
-  say((auto?'From your Strava history, you usually run ':'Filled in ')+h.map(r=>FULL[r.day]+' ('+r.title.toLowerCase()+')').join(', ')+'. These are now your regular runs. Change or remove anything under Runs you already do.');return h.length}
+  const hd=new Set(h.map(r=>r.day)),mine=new Set(S.fixed.filter(f=>!f.auto).map(f=>+f.day));
+  const use=auto?h.filter(r=>!mine.has(r.day)):h;
+  const before=JSON.stringify(S.fixed.filter(f=>f.auto).map(f=>[f.day,f.title,f.name,f.eff]));
+  S.fixed=S.fixed.filter(f=>auto?!f.auto:!hd.has(+f.day));
+  use.forEach((r,i)=>S.fixed.push({id:'f'+Date.now()+i,day:r.day,title:r.title,name:r.name,eff:r.eff,rec:'',auto:1}));
+  S.fixed.sort((a,b)=>a.day-b.day);
+  const after=JSON.stringify(S.fixed.filter(f=>f.auto).map(f=>[f.day,f.title,f.name,f.eff]));
+  if(auto&&before===after)return 0;
+  changed=true;save();render();
+  say((auto?'Your usual week from Strava: ':'Filled in ')+use.map(r=>FULL[r.day]+' ('+r.title.toLowerCase()+')').join(', ')+'. It repeats every week and Strava fills in the real run on the day. Change anything under Runs you already do.');return use.length}
 window.TK.fillHabits=fillHabits;
 $('habitfx').onclick=()=>fillHabits(0);
 $('addfx').onclick=()=>{$('pastebox').hidden=true;const id='f'+Date.now();S.fixed.push({id,day:2,name:'',eff:3,rec:''});changed=true;save();render();$('fixed').querySelector(`.fx[data-id="${id}"] .dt`)?.focus()};
-$('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const k=e.target.dataset.k;if(!row||!k)return;const f=S.fixed.find(x=>x.id===row.dataset.id);if(!f)return;f[k]=k==='day'||k==='eff'?+e.target.value:e.target.value.trim();if(k==='title'&&f.title===autoTitle(f))f.title='';if(k==='eff')delete f.kind;changed=true;save();render()});
+$('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const k=e.target.dataset.k;if(!row||!k)return;const f=S.fixed.find(x=>x.id===row.dataset.id);if(!f)return;f[k]=k==='day'||k==='eff'?+e.target.value:e.target.value.trim();if(k==='title'&&f.title===autoTitle(f))f.title='';if(k==='eff')delete f.kind;delete f.auto;changed=true;save();render()});
 $('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;S.fixed=S.fixed.filter(x=>x.id!==id);changed=true;save();render()});
 $('week').addEventListener('keydown',e=>{const o=e.target.closest&&e.target.closest('[data-open]');if(o&&e.target===o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(o.dataset.open)}});
 $('week').addEventListener('click',e=>{
