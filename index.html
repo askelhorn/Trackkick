@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797004216">
+<meta name="tk-build" content="1797006133">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -130,6 +130,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 @media(max-width:800px){.top{grid-template-columns:minmax(0,1fr);grid-template-areas:'l' 'r' 'f';gap:16px}.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.cues .cue{grid-template-columns:62px minmax(0,1fr) auto;gap:8px;padding:8px 10px}.cues b{font-size:18px}.fig{aspect-ratio:1.45/1}.fig{aspect-ratio:1.7/1}.day{grid-template-columns:52px minmax(0,1fr)}.day>.act{grid-column:2}.lg{grid-column:1/3}.fx{grid-template-columns:72px minmax(0,1fr) minmax(0,1fr) 44px}}
 @media(prefers-reduced-motion:no-preference){.runner{transition:transform .6s ease}}
+.lvlc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 10px}.lvlc button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 14px;height:auto;border-radius:12px}.lvlc button span{font-weight:400;font-size:14px;color:var(--mute)}.lvlc button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}.lvlc button[aria-pressed=true] span{color:#ffffffd8}.req{font:600 12px Barlow,sans-serif;color:var(--gold);text-transform:none;letter-spacing:0;margin-left:6px}
 </style>
 </head>
 <body>
@@ -182,6 +183,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
         <div><label for="meet">Next meet</label><input id="meet" type="date"></div>
         <div><label for="second">Second event</label><select id="second"></select></div>
         <div><label for="maxhr" id="maxhrl">Max HR (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
+        <div><label for="lvl">Running for</label><select id="lvl"><option value="race">Racing</option><option value="fit">Fitness and fun</option></select></div>
         <div><label for="exp">Experience</label><select id="exp"><option value="new">New to running</option><option value="some">Some (under a year)</option><option value="exp">A lot (a year or more)</option></select></div>
         <div><label for="days">Running days a week</label><select id="days"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
         <div id="lrw" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select><label for="lreff" style="margin-top:8px">How hard the long run feels for you</label><select id="lreff"><option value="2">Easy: a hard workout the next day is fine</option><option value="3">Moderate: keep the next day lighter</option><option value="4">Hard: treat it like a hard day</option></select></div>
@@ -243,7 +245,9 @@ const EFF=['1 Very easy','2 Easy','3 Medium','4 Hard','5 Very hard'];const FULL=
 
 /* ---------- sessions ---------- */
 const SPL={'100':[[.55,'50m']],'200':[[.53,'100m']],'400':[[.2218,'100m'],[.4782,'200m'],[.7309,'300m']],'800':[[.2423,'200m'],[.4885,'400m'],[.7423,'600m']]};
-const grp=e=>['100','200'].includes(e)?'sprint':e==='400'?'400':e==='800'?'800':(e==='1500'||e==='mile')?'mid':'dist';
+/* runners who run for fitness and fun get their own plan whatever their distance; grp0 is the event's own group */
+const grp=e=>S.p.lvl==='fit'?'fit':grp0(e);
+const grp0=e=>['100','200'].includes(e)?'sprint':e==='400'?'400':e==='800'?'800':(e==='1500'||e==='mile')?'mid':'dist';
 /* Workout library. Each workout is tagged with:
    g  = runner groups it suits: S sprint (100/200), Q 400, E 800, M mid (1500/mile), L distance (3k/5k)
    ty = what it trains: speed, se (speed endurance), race (race pace), int (intervals), tempo, hill,
@@ -343,7 +347,7 @@ w('Q E','lift','Single-leg strength','Bulgarian split squat 3 × 6 each · Step-
 w('Q E','lift','Gym circuit','3 rounds, 1 min between: goblet squat 10 · push-ups 12 · step-ups 8 each · kettlebell swings 15 · plank 40 s');
 w('Q E','lift','Upper body + core','Push press 3 × 6 · Pull-ups 3 × 6 · Dumbbell rows 3 × 10 · Med ball slams 3 × 10 · Hollow hold 3 × 30 s');
 w('S Q E','lift','Bodyweight power','Jump squats 4 × 6 · Split-squat jumps 3 × 5 each · Broad jumps 4 × 3 · Nordic curls 3 × 5 · Hollow hold 3 × 30 s');
-w('S Q E M L','lift','Home strength','Bulgarian split squat 3 × 8 each · Single-leg glute bridge 3 × 10 · Push-ups 3 × 12 · Calf raises 3 × 20 · Side plank 3 × 30 s');
+w('S Q E M L C','lift','Home strength','Bulgarian split squat 3 × 8 each · Single-leg glute bridge 3 × 10 · Push-ups 3 × 12 · Calf raises 3 × 20 · Side plank 3 × 30 s');
 w('M L','lift','Runner strength','Goblet squat 3 × 8 · Single-leg RDL 3 × 8 each · Step-ups 3 × 10 each · Calf raises 3 × 15 straight and bent knee · Plank 3 × 45 s');
 w('M L','lift','Hips and stability','Clamshells 3 × 15 · Side-lying leg raises 3 × 12 · Single-leg glute bridge 3 × 10 · Band monster walks 3 × 15m · Bird dogs 3 × 10');
 w('M L','lift','Heavy and simple','Trap-bar deadlift 3 × 5 · Bulgarian split squat 3 × 6 each · Tibialis raises 3 × 15 · Copenhagen plank 3 × 20 s · Dead bugs 3 × 10');
@@ -377,14 +381,36 @@ w('M','long','Long run with strides','10 km relaxed, then 6 × 100m strides');
 w('L','long','Long run','14–18 km relaxed');
 w('L','long','Long run on trails','14–18 km relaxed on soft ground');
 w('L','long','Long run, steady finish','14–16 km relaxed, last 2 km a little quicker');
-const GC={sprint:'S','400':'Q','800':'E',mid:'M',dist:'L'};
+/* ----- fitness and fun (C): plain words, effort instead of splits, no track gear ----- */
+w('C','int','Minute repeats',c=>R(c,6,8,8)+' × 1 min at a strong pace, with 2 min easy jogging or walking between');
+w('C','int','3-minute repeats',c=>R(c,3,4,4)+' × 3 min at a strong, steady pace, 2 min easy between');
+w('C','int','Pyramid','1, 2, 3, 2, 1 min at a strong pace, with the same time easy between each');
+w('C','int','Lamppost pick-ups','25–30 min easy, with 8 pick-ups of about 20 seconds (lamppost to lamppost, or tree to tree). Ease back to easy between');
+w('C','tempo','Steady run',c=>'10 min easy, '+R(c,10,15,15)+' min steady (you can talk in short sentences), 5 min easy');
+w('C','tempo','Steady sections',c=>'10 min easy, '+R(c,2,2,3)+' × 8 min steady, 3 min easy between, 5 min easy');
+w('C','tempo','Progression run','25–30 min, starting very easy and finishing at a steady effort');
+w('C','hill','Gentle hills',c=>'15 min easy, then '+R(c,4,6,6)+' × 30 s up a gentle hill at a strong effort. Walk down. 5 min easy');
+w('C','hill','Rolling route','30 min on a hilly route. Steady up the hills, relaxed down');
+w('C','race','Fitness check','10 min easy, then 1.6 km (one mile, or 4 laps of a track) at a strong, even effort. Note your time to see your progress. 5 min easy');
+w('C','race','Strong finish','20 min easy, then the last 5 min at a strong effort');
+w('C','easy','Easy run','20–30 min at a chatty pace. Walk breaks are fine');
+w('C','easy','Easy run + strides','20–25 min easy, then 4 × 15 seconds a little quicker, staying relaxed');
+w('C','easy','Run-walk','30 min: 4 min easy running, 1 min walking, repeat');
+w('C','easy','Easy bike, swim or walk','30 min easy on a bike, in the pool or a brisk walk. Keeps you fit with no pounding');
+w('C','long','Longer easy run','35–50 min at a chatty pace');
+w('C','long','Long run-walk','45 min: 8 min easy running, 1 min walking, repeat');
+w('C','long','Park or trail run','40 min easy on grass or trails');
+w('C','lift','Easy strength','Squats to a chair 3 × 10 · Glute bridges 3 × 12 · Calf raises 3 × 15 · Push-ups (on your knees or a wall is fine) 3 × 10 · Plank 3 × 20–30 s');
+w('C','lift','Balance and mobility','Single-leg balance 3 × 30 s each · Lunges 2 × 8 each · Side plank 2 × 20 s · Hip and calf stretches 5 min');
+const GC={sprint:'S','400':'Q','800':'E',mid:'M',dist:'L',fit:'C'};
 /* Weekly template per runner type: hard sessions by phase, a medium day, what easy days are, and the longer day. */
 const TPL={
  sprint:{build:['speed','se'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',long:null,lift:{build:3,sharpen:2,race:1}},
  '400':{build:['se','speed'],sharpen:['se','race'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:2,sharpen:2,race:1}},
  '800':{build:['race','int'],sharpen:['race','se'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:1}},
  mid:{build:['int','race'],sharpen:['race','int'],race:['race'],med:'hill',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:0}},
- dist:{build:['int','tempo'],sharpen:['int','race'],race:['race'],med:'hill',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:0}}};
+ dist:{build:['int','tempo'],sharpen:['int','race'],race:['race'],med:'hill',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:0}},
+ fit:{build:['int','hill'],sharpen:['int','race'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:1,sharpen:1,race:0}}};
 const FALL={lift:['lift'],speed:['se','race'],se:['race','speed'],race:['se','int'],int:['race','tempo'],tempo:['int','hill'],hill:['tempo','int'],light:['easy'],easy:['light'],long:['easy']};
 /* equipment: workouts that need something the runner doesn't have are left out (no answer yet = everything available) */
 const EQ=[['gym','Full gym'],['db','Dumbbells'],['wickets','Wickets'],['blocks','Blocks'],['band','Sled or bands'],['medball','Med ball'],['hill','Hill nearby']];
@@ -430,6 +456,10 @@ const WARM={hard:['10–15 min easy jog','Dynamic stretches: leg swings, walking
  med:['10 min easy jog','Drills: A-skips, high knees (2 × 20m each)','2 relaxed strides'],
  easy:['Start slower than you want for the first 5 minutes'],
  lift:['5 min on a bike or easy jog','Hip and ankle mobility','1–2 light warm-up sets before the first lift']};
+const WARMF={hard:['5–10 min easy jog or brisk walk','Leg swings and a few gentle lunges','2–3 short, relaxed pick-ups'],med:['5–10 min easy jog','Leg swings']};
+const WHYF={int:'Short spells of harder running make your heart and lungs stronger, so everyday runs feel easier.',race:'A check-in on your fitness. Run strong and even, then compare your time in a few weeks.',
+ hill:'Builds leg strength with less pounding than running fast on the flat.',tempo:'Builds your engine at a controlled effort, without wearing you out.'};
+const TIPF={int:'Strong, not flat out. You should finish feeling you could do one more.',race:'Start a little slower than you think, then finish strong.',hill:'Short steps, lean slightly forward, and walk down.'};
 const COOL={hard:['10–15 min easy jog','Light stretching: calves, hamstrings, hip flexors'],med:['10 min easy jog','Light stretching'],easy:['Walk 2–3 min','Light stretching if you like'],lift:['5 min foam rolling or light stretching']};
 const TIP={speed:'If you start slowing down noticeably, stop. Tired sprinting is slow practice.',
  se:'The last reps will hurt. Hold your form: tall, relaxed shoulders, arms driving.',
@@ -507,7 +537,7 @@ const GAPS={short:['Under 30 min','Stay warm: layers on, walk and jog lightly, s
  h4:['4+ hours','Treat it as two race days. Eat a normal meal straight away, then rest or nap. Walk 10 min halfway through so your legs don\'t stiffen. 45 min out, your full warm-up again.']};
 function detailHTML(d){
   const sec=(h,body)=>body?`<section><h4>${h}</h4>${body}</section>`:'';
-  const ul=a=>a&&a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  const ul=a=>a&&a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'',FIT=S.p.lvl==='fit';
   const parts=d.items.map(x=>{
     const lvl=x.k==='lift'?'lift':x.k==='hard'?'hard':x.k==='med'?'med':x.k==='race'?'hard':'easy';
     const ty=x.k==='lift'?'lift':x.k==='race'?'race_day':x.k==='rest'?'rest':x.t==='Shakeout'?'shake':x.ty||'';
@@ -524,7 +554,7 @@ function detailHTML(d){
       return `<article><h3>Meet day</h3><div class="viz" data-viz="meet-day"></div>${sec('Why',`<p>${esc(WHY.race_day)}</p>`)}${sec('Warm-up',ul(WARM.hard))}${sec(x.evs.length>1?'Your events':'Your event',`<ul class="evov">${ov}</ul>`)}${gap}${sec('Cool-down',ul(COOL.hard))}</article>`}
     if(x.k==='rest')return `<article><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
     return `<article><h3>${esc(x.t)}${x.order?` <span class="tag">${esc(x.order)} your run</span>`:''}</h3><div class="viz" data-viz="${slug(x.base||x.t)}"></div>
-      ${sec('Why',WHY[ty]?`<p>${esc(WHY[ty])}</p>`:'')}${sec('Warm-up',ul(WARM[lvl]))}${sec(x.lift?'Exercises':'Main set',main)}${sec('Cool-down',ul(COOL[lvl]))}${sec('Coaching tip',TIP[ty]?`<p>${esc(TIP[ty])}</p>`:'')}</article>`}).join('');
+      ${sec('Why',(FIT&&WHYF[ty]||WHY[ty])?`<p>${esc(FIT&&WHYF[ty]||WHY[ty])}</p>`:'')}${sec('Warm-up',ul(FIT&&WARMF[lvl]||WARM[lvl]))}${sec(x.lift?'Exercises':'Main set',main)}${sec('Cool-down',ul(COOL[lvl]))}${sec('Coaching tip',(FIT&&TIPF[ty]||TIP[ty])?`<p>${esc(FIT&&TIPF[ty]||TIP[ty])}</p>`:'')}</article>`}).join('');
   return `<header><h2>${FULL[d.i]} <small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small></h2><button class="sh-x" data-close aria-label="Close">×</button></header>${parts}`;
 }
 let DAYMAP={};
@@ -541,7 +571,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden&&!she
 const DIST=e=>(EVS[e]||[0])[0];
 function refTime(E){const D=DIST(E),own=parseT(S.p['pb'+E]);if(isFinite(own))return own;
   let best=null;for(const e of Object.keys(EVS)){const t=parseT(S.p['pb'+e]);if(!isFinite(t))continue;
-    if(grp(e)==='sprint'&&D>400)continue;const r=Math.abs(Math.log(DIST(e)/D));if(!best||r<best.r)best={r,t,d:DIST(e)}}
+    if(grp0(e)==='sprint'&&D>400)continue;const r=Math.abs(Math.log(DIST(e)/D));if(!best||r<best.r)best={r,t,d:DIST(e)}}
   return best&&best.r<1.4?best.t*Math.pow(D/best.d,1.06):NaN}
 function easyPace(){return 'Should feel truly easy: you can chat the whole way.'}
 const paceOf=(lab,t)=>{if(!isFinite(t))return '';if(/per km/.test(lab))return '';const m=String(lab).match(/(\d+)/);if(!m)return '';const d=+m[1];
@@ -840,7 +870,7 @@ function render(){
    const box=(a)=>EQ.map(([k,l])=>`<label><input type="checkbox" data-eq="${k}"${a.includes(k)?' checked':''}> ${esc(l)}</label>`).join('');
    const sum=a=>a.length?a.length===EQ.length?'All':a.length+' selected':'None';
    $('eqchips').innerHTML=box(mine);$('teqchips').innerHTML=box(team);$('eqsum').textContent=sum(mine);$('teqsum').textContent=sum(team)}
-  $('exp').value=S.p.exp||'exp';$('days').value=String(S.p.days||7);
+  $('lvl').value=S.p.lvl==='fit'?'fit':'race';$('exp').value=S.p.exp||'exp';$('days').value=String(S.p.days||7);
   {const r=recDays(S.p.exp,S.p.main,S.p['pb'+S.p.main],S.p['g'+S.p.main]),dn=+S.p.days||7;$('dayrec').textContent=r.why+(dn<r.n?' You have '+dn+' set.':'')}
   draw();
 }
@@ -1033,7 +1063,7 @@ $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)retu
   if(a.includes(c)){if(a.length===1)return;S.p.events=a.filter(x=>x!==c)}else S.p.events=Object.keys(EVS).filter(x=>a.includes(x)||x===c);
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
 $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render()});
-['meet','maxhr','age','main','second','exp','days','lrkm','lreff'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+['meet','maxhr','age','main','second','lvl','exp','days','lrkm','lreff'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
@@ -1137,30 +1167,34 @@ const recDays=(lv,m,pbS,gS)=>{let n={new:3,some:4,exp:5}[lv||'exp'];const pb=par
   if(DIST(m)>=1500)n++;n=Math.min(lv==='new'?4:6,Math.max(3,n));
   const why=isFinite(gp)?'To go from '+fmt(pb)+' to '+fmt(g)+' in the '+lblE(m)+' ('+(gp*100).toFixed(1)+'% faster)':lv==='new'?'For someone new to running':'For your experience';
   return {n,why:why+', we recommend '+n+' running days a week.'}};
-const ONB={exp:S.p.exp||'',days:S.p.days||0,main:S.p.main,touched:!!S.p.days,eq:Array.isArray(S.p.eq)?[...S.p.eq]:[],teq:Array.isArray(S.p.teq)?[...S.p.teq]:[]};
+const ONB={lvl:S.p.lvl||'',exp:S.p.exp||'',days:S.p.days||0,main:S.p.main,touched:!!S.p.days,eq:Array.isArray(S.p.eq)?[...S.p.eq]:[],teq:Array.isArray(S.p.teq)?[...S.p.teq]:[]};
 const onbRec=()=>recDays(ONB.exp,ONB.main,ONB.pb??S.p['pb'+ONB.main],ONB.g??S.p['g'+ONB.main]);
 const onbHint=()=>{const r=onbRec();return ONB.days&&ONB.days<r.n?r.why+' You picked '+ONB.days+'. You can still go with it, but you may improve more slowly.':r.why+' Team practices count as running days.'};
-const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data-v="${v}" aria-pressed="${String(ONB[k])===String(v)}">${l}</button>`,r=onbRec();
-  return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="nav" style="margin:0 0 12px"><button type="button" class="pri" data-signin>Already use TrackKick? Sign in</button><button type="button" class="sv" data-onbskip>Skip for now</button></div><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
-  <h4>How much running have you done?</h4><div class="chips">${ch('exp','new','New to running')}${ch('exp','some','Some (under a year)')}${ch('exp','exp','A lot (a year or more)')}</div>
-  <h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
+const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data-v="${v}" aria-pressed="${String(ONB[k])===String(v)}">${l}</button>`,r=onbRec(),fit=ONB.lvl==='fit',
+  lv=(v,l,d)=>`<button type="button" data-onb="lvl" data-v="${v}" aria-pressed="${ONB.lvl===v}"><b>${l}</b><span>${d}</span></button>`;
+  return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="nav" style="margin:0 0 12px"><button type="button" class="pri" data-signin>Already use TrackKick? Sign in</button></div><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
+  <h4>First, how do you run? <span class="req">Pick one</span></h4><div class="lvlc">${lv('race','I race','Track meets, school or club team. Starts, sprints and race-pace sessions.')}${lv('fit','For fitness and fun','Easy runs, steady runs and simple intervals. No track or gear needed.')}</div>
+  <div class="nav" style="margin:0 0 6px"><button type="button" class="sv" data-onbskip ${ONB.lvl?'':'disabled'}>Skip the rest for now</button></div><p class="hint" style="margin:0">${ONB.lvl?'Everything below is optional. Skip and you get a starter plan.':'Pick one to build your plan. Everything else is optional.'}</p>
+  <h4>${fit?'Distance you run most (optional)':'Main event'}</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
   <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" inputmode="decimal" placeholder="e.g. 50.0" value="${esc(ONB.pb??S.p['pb'+ONB.main]??'')}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" inputmode="decimal" placeholder="e.g. 48.0" value="${esc(ONB.g??S.p['g'+ONB.main]??'')}"></div></div>
   <h4>What equipment do you have?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oeq="${k}" aria-pressed="${ONB.eq.includes(k)}">${esc(l)}</button>`).join('')}</div><p class="hint">Tap all that apply. Workouts that need something you don't have are left out.</p>
-  <h4>What does your team have at practice?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oteq="${k}" aria-pressed="${ONB.teq.includes(k)}">${esc(l)}</button>`).join('')}</div>
+  ${fit?'':`<h4>What does your team have at practice?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oteq="${k}" aria-pressed="${ONB.teq.includes(k)}">${esc(l)}</button>`).join('')}</div>`}
   <h4>How many days a week do you want to run?</h4><div class="chips" id="ob-days">${[2,3,4,5,6,7].map(n=>ch('days',n,n+(n===r.n?' ★':''))).join('')}</div><p class="hint" id="ob-hint">${esc(onbHint())}</p>
-  <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.exp&&ONB.days?'':'disabled'}>Build my plan</button><button type="button" class="sv" data-onbskip>Skip for now</button></div><p class="hint" style="margin:0">Every question is optional. Skip and you get a starter plan; change it any time under Your events and times.</p></article>`};
+  <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.lvl&&ONB.days?'':'disabled'}>Build my plan</button></div><p class="hint" style="margin:0">${ONB.lvl?'You can change any of this later under Your events and times.':'Pick how you run at the top to build your plan.'}</p></article>`};
 const showOnb=()=>{const y=sheet.querySelector('.sh-in').scrollTop;$('shc').innerHTML=onbHTML();sheet.hidden=false;sheet.dataset.ob='1';document.body.style.overflow='hidden';sheet.querySelector('.sh-in').scrollTop=y};
+/* fitness runners have no meet unless they add one in settings */
+const onbLvl=()=>{S.p.lvl=ONB.lvl;if(ONB.lvl==='fit')S.p.meet=''};
 const onbAuto=()=>{if(!ONB.touched&&ONB.exp)ONB.days=onbRec().n};
 sheet.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.obt;if(!k||!sheet.dataset.ob)return;ONB[k]=e.target.value.trim();onbAuto();const r=onbRec();
   $('ob-days').querySelectorAll('[data-v]').forEach(b=>{const n=+b.dataset.v;b.textContent=n+(n===r.n?' ★':'');b.setAttribute('aria-pressed',String(n===ONB.days))});$('ob-hint').textContent=onbHint();
-  const go=sheet.querySelector('[data-onbgo]');if(go)go.disabled=!(ONB.exp&&ONB.days)});
+  const go=sheet.querySelector('[data-onbgo]');if(go)go.disabled=!(ONB.lvl&&ONB.days)});
 sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;const q=e.target.closest('[data-oeq],[data-oteq]');if(q){const a=q.dataset.oeq?ONB.eq:ONB.teq,k=q.dataset.oeq||q.dataset.oteq,i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);q.setAttribute('aria-pressed',String(i<0));return}
   const b=e.target.closest('[data-onb]');
-  if(b){const k=b.dataset.onb,v=b.dataset.v;if(k==='main'&&v!==ONB.main){delete ONB.pb;delete ONB.g}ONB[k]=k==='days'?+v:v;if(k==='days')ONB.touched=true;onbAuto();showOnb();return}
+  if(b){const k=b.dataset.onb,v=b.dataset.v;if(k==='main'&&v!==ONB.main){delete ONB.pb;delete ONB.g}ONB[k]=k==='days'?+v:v;if(k==='lvl'&&!S.p.exp)ONB.exp=v==='fit'?'new':'exp';if(k==='days')ONB.touched=true;onbAuto();showOnb();return}
   /* Skip: a starter plan from whatever was tapped so far (some experience, the recommended days) */
-  if(e.target.closest('[data-onbskip]')){S.p.exp=ONB.exp||'some';if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
+  if(e.target.closest('[data-onbskip]')){if(!ONB.lvl)return;onbLvl();S.p.exp=ONB.exp||'some';if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
     S.p.days=ONB.days||recDays(S.p.exp,S.p.main,S.p['pb'+S.p.main],S.p['g'+S.p.main]).n;S.p.eq=[...ONB.eq];S.p.teq=[...ONB.teq];S.p.onb=1;delete sheet.dataset.ob;norm();ev=S.p.main;changed=true;save();closeDetail();render();say('Here\'s a starter plan. Set your events, times and running days below whenever you like.');return}
-  if(e.target.closest('[data-onbgo]')){S.p.exp=ONB.exp;S.p.days=ONB.days;if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
+  if(e.target.closest('[data-onbgo]')){if(!ONB.lvl)return;onbLvl();S.p.exp=ONB.exp;S.p.days=ONB.days;if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
     if(ONB.pb!==undefined)S.p['pb'+ONB.main]=ONB.pb;if(ONB.g!==undefined)S.p['g'+ONB.main]=ONB.g;
     S.p.eq=[...ONB.eq];S.p.teq=[...ONB.teq];S.p.onb=1;delete sheet.dataset.ob;norm();ev=S.p.main;changed=true;save();closeDetail();render();say('Your plan is set for '+S.p.days+' running days a week.')}},true);
 $('sickb').onclick=()=>{const f=$('sickf');
