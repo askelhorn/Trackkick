@@ -1,0 +1,28 @@
+name: Deploy app to trackkick.ca
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'sync.js', 'sw.js', 'manifest.json', '*.png', 'site/**', '.github/workflows/deploy-site.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Gather app files
+        run: |
+          mkdir -p site/public
+          cp index.html sync.js sw.js manifest.json *.png site/public/
+      - name: Deploy
+        working-directory: site
+        run: |
+          npx --yes wrangler@4 deploy 2>&1 | tee deploy.log
+          grep -qi 'trackkick.ca' deploy.log || { echo "::error::Deploy did not reach trackkick.ca"; exit 1; }
+          echo "## TrackKick is live at https://trackkick.ca" >> "$GITHUB_STEP_SUMMARY"

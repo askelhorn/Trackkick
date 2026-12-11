@@ -1,0 +1,11 @@
+# The TrackKick app itself, served from trackkick.ca (files copied into ./public by the deploy workflow).
+name = "trackkick-site"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [
+  { pattern = "trackkick.ca", custom_domain = true },
+  { pattern = "www.trackkick.ca", custom_domain = true }
+]
+
+[assets]
+directory = "./public"

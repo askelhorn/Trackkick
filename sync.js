@@ -74,7 +74,7 @@
       if (ks.length) {
         render(); say('Added ' + ks.length + (ks.length === 1 ? ' day' : ' days') + ' of runs from Strava.');
         // Keep the usual week (Runs you already do) built from Strava. Days the runner set or changed themselves are left alone.
-        if (TK.fillHabits) TK.fillHabits(1);
+        if (TK.fillHabits) TK.fillHabits(1); if (TK.autoMax) TK.autoMax();
       }
       else if (loud) say('Up to date with Strava.');
     } catch (e) { if (loud) say('Strava could not be reached just now. Try again in a minute.'); }

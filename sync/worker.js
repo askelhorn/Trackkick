@@ -7,7 +7,9 @@ const KEEP = 120; // runs kept per athlete
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    const origin = new URL(env.APP_URL).origin;
+    // The app lives on APP_URL; the old GitHub Pages address still works while runners move over.
+    const ok = [new URL(env.APP_URL).origin, 'https://askelhorn.github.io'], ro = req.headers.get('Origin') || '';
+    const origin = ok.includes(ro) ? ro : ok[0];
     const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Allow-Methods': 'GET,POST', 'Vary': 'Origin' };
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
     try {
