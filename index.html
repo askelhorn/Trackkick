@@ -394,11 +394,18 @@ const needsOf=x=>{const t=wText(x),n=[];if(/wicket/i.test(t))n.push('wickets');i
 const eqOK=x=>needsOf(x).every(hasEq);
 const listFor=(gr,ty)=>{const code=GC[gr];for(const t of [ty,...(FALL[ty]||[])]){const l=W.filter(x=>x.ty===t&&x.g.split(' ').includes(code)&&eqOK(x));if(l.length)return l}return W.filter(x=>x.ty==='easy')};
 /* what a runner's own session already covers, so the plan doesn't repeat it */
+/* forgive quick typing: a word one slip away (a swapped, missing, extra or wrong letter) from a training word is read as that word, so "blcoks", "bclocks", "pylos" and "wickts" all count */
+const TW='block blocks wicket wickets hurdle hurdles plyo plyos sprint sprints starts drill drills strides tempo threshold fartlek interval intervals repeats flying flys pickups recovery easy long progression accel acceleration bounds hills'.split(' ');
+const near1=(a,b)=>{if(a===b)return true;const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;let i=0;while(i<la&&i<lb&&a[i]===b[i])i++;
+  if(la===lb)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+  return la>lb?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1)};
+const TWC=new Map();
+const fixW=t=>String(t||'').replace(/[A-Za-z]{4,}/g,w=>{const l=w.toLowerCase();if(TWC.has(l))return TWC.get(l)||w;const hit=TW.includes(l)?null:TW.find(k=>k.length>=4&&Math.abs(k.length-l.length)<=1&&l[0]===k[0]&&near1(l,k))||TW.find(k=>k.length>=5&&l.length>=5&&near1(l,k));TWC.set(l,hit||'');return hit||w});
 const FOCUS=[['lift','Gym',/gym|weights|lift|squat/i],['hill','Hills',/hill/i],['tempo','Tempo',/tempo|threshold/i],['starts','Starts and acceleration',/block|starts?\b|accel|drive phase|3[- ]?point|sled/i],
  ['speed','Top speed (flys)',/fly|flying|max ?v|top speed|wicket/i],['se','Speed endurance',/speed end|lactic|special end/i],['race','Race pace',/race[- ]?pace|goal pace|race model/i],
  ['int','Intervals',/interval|repeats|\b1k\b|1000s|fartlek/i],['long','Long run / endurance',/long run|long easy|endurance run|aerobic run/i]];
 const AVRX={starts:/start|accel|block|3-point|resisted|sled|bound/i,speed:/fly|flying|top speed|wicket/i};
-const focusOf=f=>{if(f.focus==='none')return [];if(f.focus)return [f.focus];const t=(f.title||'')+' '+(f.name||'');return FOCUS.filter(x=>x[2].test(t)).map(x=>x[0])};
+const focusOf=f=>{if(f.focus==='none')return [];if(f.focus)return [f.focus];const t=fixW((f.title||'')+' '+(f.name||''));return FOCUS.filter(x=>x[2].test(t)).map(x=>x[0])};
 let AVOID=null;
 let PREF=null;
 const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(PREF&&(ty==='speed'||ty==='race')){const k=l.filter(x=>PREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
@@ -552,7 +559,7 @@ function sess(type,ph,v,n){
   }
 }
 const RULES=[[/race|meet|champ/,'Race'],[/tempo|threshold/,'Tempo run'],[/fartlek/,'Fartlek'],[/hill/,'Hill repeats'],[/block|start|acceler|sprint|flying|speed/,'Sprint session'],[/\d+\s*[x×]|interval|repeat|rep/,'Interval session'],[/long/,'Long run'],[/gym|weight|lift|med ?ball|core|plyo|band|drill/,'Strength and drills'],[/recover|easy|jog|shakeout|fun|friends/,'Easy run'],[/xc|cross.?country|trail/,'Trail run']];
-function autoTitle(f){const t=String(f.name||'').toLowerCase();let base=(RULES.find(r=>r[0].test(t))||[])[1];
+function autoTitle(f){const t=fixW(f.name).toLowerCase();let base=(RULES.find(r=>r[0].test(t))||[])[1];
   if(!base)base=['','Recovery run','Easy run','Steady session','Hard session','Key workout'][effOf(f)]||'Run';
   if(/team|club|practice|lions|coach/.test(t)&&!/^Race/.test(base))base='Team '+base.charAt(0).toLowerCase()+base.slice(1);
   return base}
@@ -577,7 +584,7 @@ const spikeEff=(l,txt)=>{const pk=+l.pk||0;if(!(pk>60))return 0;const M=topHR(),
 /* turn an imported run into a workout card: title from the run names (warm-up and cool-down dropped), description from Strava */
 const WUCD=/^(wu|cd|warm[- ]?up|cool[- ]?down|morning run|afternoon run|evening run|lunch run|night run|boredom jog)$/i;
 function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
-  const txt=names.join(' ')+' '+(l.desc||'');
+  const txt=fixW(names.join(' ')+' '+(l.desc||''));
   /* effort: what the runner rated, then Strava's 1-10 effort, then heart-rate spikes, then the effort set for their usual run that day (or average heart rate if harder), then a guess from the words */
   const fx=day==null?[]:S.fixed.filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
   const se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||se||(fe?Math.max(fe,hrEff(l)):Math.max(hrEff(l),effGuess(txt))),k=kOf(e);
@@ -728,7 +735,7 @@ const NEED={blocks:{'100':3,'200':2,'400':1},wickets:{'100':2,'200':2,'400':1}};
 const EQRX={blocks:/\bbl?(?:ock|cok|okc|ok)s?\b/i,wickets:/\bwi(?:ck|kc|k)e?ts?\b|wicket/i},EQNM={blocks:'block starts',wickets:'wicket runs'};
 function suggest(ws){PREF=null;const out=[],pref=[],evs=[S.p.main,S.p.second].filter(Boolean),tk=keyOf(today);
   const items=[];for(let w=-2;w<=0;w++){const r=plan(addD(ws,7*w));r.days.forEach(d=>d.items.forEach(x=>{if(!x.missed&&x.k!=='rest')items.push((x.t||'')+' '+(x.d||''))}))}
-  for(const k in S.logs){const d=parseKey(k);if(d>=addD(ws,-14)&&d<addD(ws,7))items.push(String(S.logs[k].note||'')+' '+String(S.logs[k].desc||''))}
+  for(const k in S.logs){const d=parseKey(k);if(d>=addD(ws,-14)&&d<addD(ws,7))items.push(fixW(String(S.logs[k].note||'')+' '+String(S.logs[k].desc||'')))}
   const team=Array.isArray(S.p.teq)?S.p.teq:[],tday=S.fixed.length?FULL[[...S.fixed].sort((a,b)=>a.day-b.day)[0].day]:'';
   for(const q of ['blocks','wickets']){const need=Math.max(0,...evs.map(e=>NEED[q][e]||0));if(!need)continue;
     const got=items.filter(t=>EQRX[q].test(t)).length;if(got>=need)continue;
@@ -983,7 +990,7 @@ function parseSchedule(txt){const hits=[...String(txt).matchAll(DAYRX)];const ou
     const body=txt.slice(end,next);if(i+1<hits.length&&/^[\s\/,&+-]*(and)?[\s\/,&+-]*$/i.test(body))return;
     const name=body.replace(/^[\s:.\-–—)]+/,'').replace(/[\s,;.\-–—(]+$/,'').split(/\n/)[0].trim();group.forEach(d=>out.push({day:d,name}));group=[]});
   return out}
-function effGuess(name){const t=name.toLowerCase();if(/meet|race day|invitational|champs/.test(t))return 5;
+function effGuess(name){const t=fixW(name).toLowerCase();if(/meet|race day|invitational|champs/.test(t))return 5;
   const f=focusOf({name,title:''});if(f.some(x=>['se','race','int'].includes(x)))return 4;if(/hard|all out|max|\d+ ?x ?[3-9]00|lactic/.test(t))return 4;
   if(f.some(x=>['tempo','hill','starts','speed'].includes(x)))return 3;if(/easy|recovery|jog|long|shake|mobility|drills|light/.test(t)||f.includes('long'))return 2;return 3}
 $('pastefx').onclick=()=>{const b=$('pastebox');b.hidden=!b.hidden;$('pastefx').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)$('pastetxt').focus()};
