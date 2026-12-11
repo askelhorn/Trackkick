@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797006423">
+<meta name="tk-build" content="1797006791">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -135,8 +135,8 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 @media(max-width:560px){.top{padding-top:calc(env(safe-area-inset-top) + 58px)!important}}
 .modet{display:flex;border:1.5px solid #ffffff88;border-radius:10px;overflow:hidden}.modet button{min-height:34px;padding:0 10px;font-size:13px;border:0;border-radius:0}.modet button[aria-pressed=true]{background:#fff;color:var(--red)}
 body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!important}body.fit .top>.focus,body.fit .top>.trk,body.fit #phase{display:none!important}
-.fitcard{grid-area:r;align-self:center;display:flex;gap:14px;align-items:center;background:#0000002e;border:1px solid #ffffff40;border-radius:16px;padding:14px 16px;color:#fff}
-.fitcard p{margin:0 0 6px;display:flex;flex-direction:column}.fitcard p:last-child{margin:0}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
+.fitcard{grid-area:r;align-self:center;display:flex;flex-direction:column;gap:12px;align-items:stretch;background:#0000002e;border:1px solid #ffffff40;border-radius:16px;padding:14px 16px;color:#fff}
+.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
 .fitico{flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:24px}
 .fpb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr) 44px;gap:6px;margin:0 0 6px}.fpb button{padding:0}
 </style>
@@ -685,7 +685,9 @@ function plan(ws){
   const MAXH=LV==='new'?1.5:LV==='some'?2.5:3,used=new Set();
   const cnt=()=>days.filter(d=>d.items.some(x=>x.k!=='rest')).length;
   if(LV==='new'&&want.length>1)want.length=1;
-  if(S.p.lvl==='fit'&&S.p.easeTo&&keyOf(ws)<S.p.easeTo&&want.length){want.length=0;const e=parseKey(S.p.easeTo);notes.push('Easing you in: comfortable runs for now. Harder sessions start the week of '+e.getDate()+' '+e.toLocaleDateString(undefined,{month:'short'})+'.')}
+  const KEEPEZ=S.p.lvl==='fit'&&S.p.fitgo==='easy';
+  if(KEEPEZ){want.length=0;notes.push('Keeping it easy: easy runs only. Change this under Your running.')}
+  else if(S.p.lvl==='fit'&&S.p.easeTo&&keyOf(ws)<S.p.easeTo&&want.length){want.length=0;const e=parseKey(S.p.easeTo);notes.push('Easing you in: comfortable runs for now. Harder sessions start the week of '+e.getDate()+' '+e.toLocaleDateString(undefined,{month:'short'})+'.')}
   const capSk=[];
   const LKM=S.p.events.some(e=>DIST(e)>=800)&&+S.p.lrkm||0;
   if(LKM&&!COV.has('long')){const ld=[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1));
@@ -712,10 +714,13 @@ function plan(ws){
   if(longDay!==undefined)days[longDay].items.push(swd(qs(M,T.long,ph,WK+swN(longDay),'easy')));
   /* one medium day (tempo for sprinters to 800s, hills for 1500 up), kept clear of the hard days */
   const medTy=T.med&&COV.has(T.med)?(['tempo','hill'].find(t=>t!==T.med&&!COV.has(t)&&W.some(x=>x.ty===t&&x.g.split(' ').includes(GC[grp(M)])))||null):T.med;
-  if(mi<0&&medTy&&load()+.5<=MAXH&&cnt()<CAP){let best=-1,bs=-1;
-    for(let i=0;i<7;i++){if(!free(i)||left(i).h>36)continue;let gap=9;for(const e of ev){if(e.eff>=4)gap=Math.min(gap,Math.abs(e.pos-i))}if(gap<2)continue;if(gap>bs){bs=gap;best=i}}
+  if(mi<0&&medTy&&!KEEPEZ&&load()+.5<=MAXH&&cnt()<CAP){let best=-1,bs=-1;
+    for(let i=0;i<7;i++){if(!free(i)||left(i).h>36)continue;let gap=9;for(const e of ev){if(e.eff>=4)gap=Math.min(gap,Math.abs(e.pos-i))}if(gap<2)continue;
+      /* ties go to the day furthest from other runs (e.g. not next to the long run) */
+      let g2=9;for(let j=0;j<7;j++)if(j!==i&&days[j].items.some(x=>x.k!=='rest'&&x.k!=='lift'))g2=Math.min(g2,Math.abs(i-j),7-Math.abs(i-j));const sc=gap*10+g2;if(sc>bs){bs=sc;best=i}}
     if(best>=0){const m=swd(qs(M,medTy,ph,WK+swN(best),'med'));days[best].items.push(m);ev.push({pos:best,eff:3,rec:30,name:FULL[best]+"'s "+m.t.toLowerCase()})}}
-  if(!days.some(d=>d.items.some(x=>x.k==='rest'))){
+  /* at least one rest day (fewer running days than 7 already leaves rest days, placed below) */
+  if(CAP>=6&&!days.some(d=>d.items.some(x=>x.k==='rest'))){
     const top=ev.filter(e=>e.pos>=0&&e.pos<6&&e.eff>=4).sort((a,b)=>b.eff-a.eff||b.rec-a.rec);
     const r=(top.map(e=>e.pos+1).find(free))??[4,2,3,1].find(free);
     if(r!==undefined)days[r].items.push(sess('rest',ph,v));
@@ -724,8 +729,10 @@ function plan(ws){
   {const hardAt=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race'||(x.mine&&x.k==='med'));
    const fr=days.filter(d=>free(d.i)).sort((a,b)=>(hardAt(a.i-1)-hardAt(b.i-1))||a.i-b.i);
    let room=CAP-cnt();const ez=new Set();
-   for(const d of fr){if(room<=0)break;if(ez.has(d.i-1)&&fr.some(o=>!ez.has(o.i)&&o!==d&&!ez.has(o.i-1)&&!hardAt(o.i-1)))continue;ez.add(d.i);room--}
-   for(const d of fr){if(room<=0)break;if(!ez.has(d.i)){ez.add(d.i);room--}}
+   /* spread the running days out: each easy day goes on the open day furthest from other running days (the week wraps round), avoiding the day after a hard one */
+   const runAt=j=>ez.has(j)||days[j].items.some(x=>x.k!=='rest'&&x.k!=='lift');
+   const gapTo=i=>{let m=9;for(let j=0;j<7;j++)if(j!==i&&runAt(j))m=Math.min(m,Math.abs(i-j),7-Math.abs(i-j));return m};
+   while(room>0){const c=fr.filter(d=>!ez.has(d.i));if(!c.length)break;c.sort((a,b)=>gapTo(b.i)-gapTo(a.i)||(hardAt(a.i-1)-hardAt(b.i-1))||a.i-b.i);ez.add(c[0].i);room--}
    fr.forEach(d=>{if(!ez.has(d.i))d.items.push(sess('rest',ph,v))})}
     days.forEach(d=>{if(free(d.i)){const l=left(d.i),x=swd(qs(M,T.easy,ph,WK+d.i+swN(d.i),'easy'));d.items.push(x)}d.warn=warns[d.i];
     let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>0&&!warns[d.i])d.rec=d.items.some(x=>!x.mine&&(x.k==='hard'||x.k==='med'))?'About '+Math.round(l.h)+' h of recovery left from '+l.who.name+'. Warm up well and ease off if your legs feel flat.':'Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
@@ -810,8 +817,8 @@ function fitView(){const fit=S.p.lvl==='fit';document.querySelectorAll('[data-mo
   if(l){const d=parseKey(lk);rows.push(['Latest run',d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' · '+[l.km?(+l.km).toFixed(1).replace(/\.0$/,'')+' km':'',l.min?l.min+' min':''].filter(Boolean).join(' in ')])}
   if(b)rows.push(['Your best',fpbName(b.d)+' in '+b.t+(b.w==='now'?'':b.w==='recent'?' (1–3 years ago)':' (a while ago)')]);
   if(!rows.length)rows.push(['Ready when you are','Log a run, or add a best time in settings, to see it here.']);
-  $('fitcard').innerHTML='<span class="fitico" aria-hidden="true">🏃</span><div>'+rows.map(r=>'<p><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></p>').join('')+'</div>';
-  const fp=$('fitpbs');if(!fp.contains(document.activeElement))fp.innerHTML='<h4 style="margin:0 0 6px">Your best times</h4>'+fpbHTML(S.p.fpb||(S.p.fpb=[]))}
+  $('fitcard').innerHTML=rows.map(r=>'<div class="fcrow"><span class="fitico" aria-hidden="true">🏃</span><p><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></p></div>').join('');
+  const fp=$('fitpbs');if(!fp.contains(document.activeElement))fp.innerHTML='<h4 style="margin:0 0 6px">Your best times</h4>'+fpbHTML(S.p.fpb||(S.p.fpb=[]),S.p)}
 function render(){
   norm();if(!S.p.events.includes(ev))ev=S.p.main;
   const ws=addD(monday(today),off*7);
@@ -1087,8 +1094,8 @@ $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)retu
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
 $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render()});
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
-$('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e)){fitEase();changed=true;save();render()}});
-$('fitpbs').addEventListener('click',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
+$('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
+$('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
 ['meet','maxhr','age','main','second','lvl','exp','days','lrkm','lreff'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
@@ -1200,18 +1207,22 @@ const onbHint=()=>{const r=onbRec();return ONB.days&&ONB.days<r.n?r.why+' You pi
 const FPBD=[['1600','1 mile'],['5000','5K'],['10000','10K'],['21097','Half marathon'],['42195','Marathon'],['400','400m'],['800','800m'],['1500','1500m'],['3000','3000m']];
 const FPBW=[['now','This year'],['recent','1–3 years ago'],['old','Longer ago']];
 const fpbName=d=>(FPBD.find(x=>x[0]===String(d))||[0,d+'m'])[1];
-const fpbHTML=L=>`<p class="hint" style="margin:0 0 8px">Pick a distance and type your time, like 25:30. It's fine if it was a while ago: TrackKick starts you gently.</p>${(L||[]).map((x,i)=>`<div class="fpb"><select data-fpb="d" data-i="${i}" aria-label="Distance">${FPBD.map(([v,l])=>`<option value="${v}"${String(x.d)===v?' selected':''}>${l}</option>`).join('')}</select><input data-fpb="t" data-i="${i}" aria-label="Time" placeholder="Time, e.g. 25:30" inputmode="decimal" value="${esc(x.t||'')}"><select data-fpb="w" data-i="${i}" aria-label="When">${FPBW.map(([v,l])=>`<option value="${v}"${x.w===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="sv" data-fpbx="${i}" aria-label="Remove">×</button></div>`).join('')}<div class="nav" style="margin:6px 0 0"><button type="button" class="sv" data-fpbadd>+ Add a best time</button></div>`;
-const fpbEdit=(L,e)=>{const t=e.target,k=t.dataset&&t.dataset.fpb;if(k){const r=L[+t.dataset.i];if(r)r[k]=t.value.trim();return 'set'}
+const fpbHTML=(L,o)=>`<p class="hint" style="margin:0 0 8px">Pick a distance and type your time, like 25:30. It's fine if it was a while ago: TrackKick starts you gently.</p>${(L||[]).map((x,i)=>`<div class="fpb"><select data-fpb="d" data-i="${i}" aria-label="Distance">${FPBD.map(([v,l])=>`<option value="${v}"${String(x.d)===v?' selected':''}>${l}</option>`).join('')}</select><input data-fpb="t" data-i="${i}" aria-label="Time" placeholder="Time, e.g. 25:30" inputmode="decimal" value="${esc(x.t||'')}"><select data-fpb="w" data-i="${i}" aria-label="When">${FPBW.map(([v,l])=>`<option value="${v}"${x.w===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="sv" data-fpbx="${i}" aria-label="Remove">×</button></div>`).join('')}<div class="nav" style="margin:6px 0 0"><button type="button" class="sv" data-fpbadd>+ Add a best time</button></div>${(L||[]).some(x=>x.t)?`<h4 style="margin:14px 0 6px">How should your plan start?</h4><div class="lvlc">${FGO.map(([v,l,d])=>`<button type="button" data-fgo="${v}" aria-pressed="${fitGo(L,o)===v}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>`:''}`;
+const FGO=[['ease','Ease me back in','3 weeks of comfortable runs, then harder sessions start bit by bit.'],['easy','Keep it easy','Only easy runs and longer easy runs. No harder sessions.'],['ready','I\'m ready now','Harder sessions from this week.']];
+/* the runner's choice, or by default: ease in unless they have a best time from this year */
+const fitGo=(L,o)=>(o&&o.fitgo)||((L||[]).some(x=>x.t&&x.w==='now')?'ready':'ease');
+const fpbEdit=(L,e,o)=>{const t=e.target,k=t.dataset&&t.dataset.fpb;if(k){const r=L[+t.dataset.i];if(r)r[k]=t.value.trim();return 'redraw'}
+  const g=t.closest&&t.closest('[data-fgo]');if(g){o.fitgo=g.dataset.fgo;return 'redraw'}
   const x=t.closest&&t.closest('[data-fpbx]');if(x){L.splice(+x.dataset.fpbx,1);return 'redraw'}
   if(t.closest&&t.closest('[data-fpbadd]')){L.push({d:'5000',t:'',w:'old'});return 'redraw'}return ''};
 /* No best time from this year means coming back after a while: three weeks of comfortable running before any harder session. */
-function fitEase(){if(S.p.lvl!=='fit')return;const now=(S.p.fpb||[]).some(x=>x.t&&x.w==='now');if(now){if(S.p.easeTo&&S.p.easeTo>keyOf(today))delete S.p.easeTo}else if(!S.p.easeTo)S.p.easeTo=keyOf(addD(monday(today),21))}
+function fitEase(){if(S.p.lvl!=='fit')return;if(fitGo(S.p.fpb,S.p)!=='ease'){if(S.p.easeTo&&S.p.easeTo>keyOf(today))delete S.p.easeTo}else if(!S.p.easeTo)S.p.easeTo=keyOf(addD(monday(today),21))}
 const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data-v="${v}" aria-pressed="${String(ONB[k])===String(v)}">${l}</button>`,r=onbRec(),fit=ONB.lvl==='fit',
   lv=(v,l,d)=>`<button type="button" data-onb="lvl" data-v="${v}" aria-pressed="${ONB.lvl===v}"><b>${l}</b><span>${d}</span></button>`;
   return `<header><h2>Welcome to TrackKick</h2></header><article><p>A few quick questions so your plan fits you. You can change them later in settings.</p><div class="nav" style="margin:0 0 12px"><button type="button" class="pri" data-signin>Already use TrackKick? Sign in</button></div><div class="pastemv"><label for="mvin2">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin2" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
   <h4>First, how do you run? <span class="req">Pick one</span></h4><div class="lvlc">${lv('race','I race','Track meets, school or club team. Starts, sprints and race-pace sessions.')}${lv('fit','For fitness and fun','Easy runs, steady runs and simple intervals. No track or gear needed.')}</div>
   <div class="nav" style="margin:0 0 6px"><button type="button" class="sv" data-onbskip ${ONB.lvl?'':'disabled'}>Skip the rest for now</button></div><p class="hint" style="margin:0">${ONB.lvl?'Everything below is optional. Skip and you get a starter plan.':'Pick one to build your plan. Everything else is optional.'}</p>
-  ${fit?`<h4>Your best times (optional)</h4>${fpbHTML(ONB.fpb)}`:`<h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
+  ${fit?`<h4>Your best times (optional)</h4>${fpbHTML(ONB.fpb,ONB)}`:`<h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
   <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" inputmode="decimal" placeholder="e.g. 50.0" value="${esc(ONB.pb??S.p['pb'+ONB.main]??'')}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" inputmode="decimal" placeholder="e.g. 48.0" value="${esc(ONB.g??S.p['g'+ONB.main]??'')}"></div></div>
   <h4>What equipment do you have?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oeq="${k}" aria-pressed="${ONB.eq.includes(k)}">${esc(l)}</button>`).join('')}</div><p class="hint">Tap all that apply. Workouts that need something you don't have are left out.</p>`}
   ${fit?'':`<h4>What does your team have at practice?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oteq="${k}" aria-pressed="${ONB.teq.includes(k)}">${esc(l)}</button>`).join('')}</div>`}
@@ -1219,13 +1230,13 @@ const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data
   <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.lvl&&ONB.days?'':'disabled'}>Build my plan</button></div><p class="hint" style="margin:0">${ONB.lvl?'You can change any of this later in settings.':'Pick how you run at the top to build your plan.'}</p></article>`};
 const showOnb=()=>{const y=sheet.querySelector('.sh-in').scrollTop;$('shc').innerHTML=onbHTML();sheet.hidden=false;sheet.dataset.ob='1';document.body.style.overflow='hidden';sheet.querySelector('.sh-in').scrollTop=y};
 /* fitness runners have no meet unless they add one in settings */
-const onbLvl=()=>{S.p.lvl=ONB.lvl;if(ONB.lvl==='fit'){S.p.meet='';S.p.fpb=ONB.fpb.filter(x=>x.t);fitEase()}};
+const onbLvl=()=>{S.p.lvl=ONB.lvl;if(ONB.lvl==='fit'){S.p.meet='';S.p.fpb=ONB.fpb.filter(x=>x.t);if(ONB.fitgo)S.p.fitgo=ONB.fitgo;fitEase()}};
 const onbAuto=()=>{if(!ONB.touched&&ONB.exp)ONB.days=onbRec().n};
 sheet.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.obt;if(!k||!sheet.dataset.ob)return;ONB[k]=e.target.value.trim();onbAuto();const r=onbRec();
   $('ob-days').querySelectorAll('[data-v]').forEach(b=>{const n=+b.dataset.v;b.textContent=n+(n===r.n?' ★':'');b.setAttribute('aria-pressed',String(n===ONB.days))});$('ob-hint').textContent=onbHint();
   const go=sheet.querySelector('[data-onbgo]');if(go)go.disabled=!(ONB.lvl&&ONB.days)});
-sheet.addEventListener('change',e=>{if(sheet.dataset.ob)fpbEdit(ONB.fpb,e)});
-sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;if(fpbEdit(ONB.fpb,e)==='redraw'){showOnb();return}const q=e.target.closest('[data-oeq],[data-oteq]');if(q){const a=q.dataset.oeq?ONB.eq:ONB.teq,k=q.dataset.oeq||q.dataset.oteq,i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);q.setAttribute('aria-pressed',String(i<0));return}
+sheet.addEventListener('change',e=>{if(sheet.dataset.ob&&fpbEdit(ONB.fpb,e,ONB)==='redraw')showOnb()});
+sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;if(!e.target.closest('select,input')&&fpbEdit(ONB.fpb,e,ONB)==='redraw'){showOnb();return}const q=e.target.closest('[data-oeq],[data-oteq]');if(q){const a=q.dataset.oeq?ONB.eq:ONB.teq,k=q.dataset.oeq||q.dataset.oteq,i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);q.setAttribute('aria-pressed',String(i<0));return}
   const b=e.target.closest('[data-onb]');
   if(b){const k=b.dataset.onb,v=b.dataset.v;if(k==='main'&&v!==ONB.main){delete ONB.pb;delete ONB.g}ONB[k]=k==='days'?+v:v;if(k==='lvl'&&!S.p.exp)ONB.exp=v==='fit'?'new':'exp';if(k==='days')ONB.touched=true;onbAuto();showOnb();return}
   /* Skip: a starter plan from whatever was tapped so far (some experience, the recommended days) */
