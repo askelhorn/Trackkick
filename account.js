@@ -139,7 +139,7 @@
 #acct .sh-in{max-width:460px;width:100%;box-sizing:border-box}#acct h2{margin:0 0 8px}#acct .acs{display:flex;flex-direction:column;gap:10px}
 #acct .acor{text-align:center;color:var(--mute);margin:2px 0}#acct .acmsg{margin:0;min-height:1.2em;color:var(--gold)}#acct .acmsg:empty{display:none}
 #acct .stv{background:#fc4c02;border-color:#fc4c02;color:#fff}#acct .accode{font:700 28px 'Barlow Condensed',sans-serif;letter-spacing:.3em;text-align:center}
-.top{position:relative}.acbtn{position:absolute;z-index:5;top:max(10px,calc(env(safe-area-inset-top) + 6px));right:max(12px,env(safe-area-inset-right));min-height:36px;padding:0 12px;font-size:14px}`;
+.top{position:relative}.topbar .acbtn{position:static;min-height:36px;padding:0 12px;font-size:14px}.acbtn{position:absolute;z-index:5;top:max(10px,calc(env(safe-area-inset-top) + 6px));right:max(12px,env(safe-area-inset-right));min-height:36px;padding:0 12px;font-size:14px}`;
   document.head.appendChild(css);
   const box = document.createElement('div');
   box.id = 'acct'; box.hidden = true;
@@ -266,7 +266,7 @@ ${who === 'Strava' ? `<label for="acem">Add your email, to sign in on devices wi
   const hb = document.createElement('button');
   hb.type = 'button'; hb.className = 'sv acbtn'; hb.setAttribute('data-signin', '');
   // Top-right corner of the page.
-  const top = document.querySelector('header.top') || document.body; top.appendChild(hb);
+  const top = $('topbar') || document.querySelector('header.top') || document.body; top.appendChild(hb);
 
   function status() {
     const who = ls.get(KE), on = !!acct(), dirty = !!ls.get(KD);
