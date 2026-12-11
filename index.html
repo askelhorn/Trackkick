@@ -93,7 +93,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .evov{list-style:none;padding:0!important}.evov li{margin:0 0 8px}#gapsel{width:100%;margin:4px 0 6px}.skm{border:0;padding:0;margin:8px 0 0;display:grid;gap:6px}.skm legend{font-weight:600;margin-bottom:4px}.skm label{display:flex;gap:8px;align-items:center;min-height:36px}.sh-in .chips{margin:6px 0 4px}.sh-in .chips button{min-height:40px}button[disabled]{opacity:.45;cursor:default}.sh-in h4{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.sh-in p{margin:4px 0;line-height:1.5}.sh-in ul{margin:4px 0;padding-left:20px;line-height:1.5}
 .exl{padding-left:22px;margin:4px 0}.exl li{margin:8px 0}.exl b{display:block}.exl .rs{display:block;font-style:normal;font-size:14px;color:var(--ink);opacity:.85}.exl span{display:block;color:var(--mute);font-size:15px;line-height:1.45}
 .viz:empty{display:none}
-.it.lift{border-color:#9b8cff}.it.miss{opacity:.5}.it.miss h3{text-decoration:line-through}.mb{color:var(--mute)}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:var(--line)}.it.race{border-color:#ffd21f;box-shadow:-4px 0 12px -4px #ffd21fb3}
+.it.lift{border-color:#9b8cff}.it.miss{opacity:.5}.it.miss h3{text-decoration:line-through}.mb{color:var(--mute)}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:#5ec8b8;background:linear-gradient(90deg,rgba(94,200,184,.13),rgba(94,200,184,0) 70%);border-radius:0 10px 10px 0;padding-top:6px;padding-bottom:6px}.it.rest h3{color:#8fe3d6}.it.rest.sick{border-color:var(--line);background:none}.it.rest.sick h3{color:inherit}.it.race{border-color:#ffd21f;box-shadow:-4px 0 12px -4px #ffd21fb3}
 .it h3{font-size:22px}
 .tag{font:600 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
 .it p{margin:4px 0 0;color:var(--mute)}
@@ -411,6 +411,8 @@ let PREF=null;
 const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(PREF&&(ty==='speed'||ty==='race')){const k=l.filter(x=>PREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
 /* ---------- workout details (tap a day) ----------
    Each section has a .viz slot (data-viz="<type or exercise>") that stays hidden until pictures or videos are added. */
+/* rest days should feel like a reward, not a gap */
+const RESTMSG=['Recharge day. Your legs get faster while you rest.','Feet up. Today the training soaks in.','Enjoy it: rest is where the work turns into speed.','Day off, well earned.'];
 const WHY={speed:'Raises your top speed and acceleration. Quality over quantity: take full rest so every rep is fast.',
  se:'Teaches you to hold speed while tired. This is what decides the last 100m of a race.',
  race:'Locks in your goal pace so race day feels familiar. Hit the times, not faster.',
@@ -518,7 +520,7 @@ function detailHTML(d){
       const gp=S.p.gap||'';
       const gap=x.evs.length>1?sec('Between events',`<label for="gapsel">Time between your events</label><select id="gapsel" data-gap>${[['','Choose…'],...Object.keys(GAPS).map(k=>[k,GAPS[k][0]])].map(o=>`<option value="${o[0]}"${o[0]===gp?' selected':''}>${esc(o[1])}</option>`).join('')}</select>${gp&&GAPS[gp]?`<p>${esc(GAPS[gp][1])}</p>`:''}`):'';
       return `<article><h3>Meet day</h3><div class="viz" data-viz="meet-day"></div>${sec('Why',`<p>${esc(WHY.race_day)}</p>`)}${sec('Warm-up',ul(WARM.hard))}${sec(x.evs.length>1?'Your events':'Your event',`<ul class="evov">${ov}</ul>`)}${gap}${sec('Cool-down',ul(COOL.hard))}</article>`}
-    if(x.k==='rest')return `<article><h3>Rest</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
+    if(x.k==='rest')return `<article><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
     return `<article><h3>${esc(x.t)}${x.order?` <span class="tag">${esc(x.order)} your run</span>`:''}</h3><div class="viz" data-viz="${slug(x.base||x.t)}"></div>
       ${sec('Why',WHY[ty]?`<p>${esc(WHY[ty])}</p>`:'')}${sec('Warm-up',ul(WARM[lvl]))}${sec(x.lift?'Exercises':'Main set',main)}${sec('Cool-down',ul(COOL[lvl]))}${sec('Coaching tip',TIP[ty]?`<p>${esc(TIP[ty])}</p>`:'')}</article>`}).join('');
   return `<header><h2>${FULL[d.i]} <small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small></h2><button class="sh-x" data-close aria-label="Close">×</button></header>${parts}`;
@@ -553,7 +555,7 @@ function qs(E,ty,ph,n,lvl){const c={r:ph==='race',s:ph==='sharpen'},G0=parseT(S.
   return o}
 function sess(type,ph,v,n){
   switch(type){
-  case 'rest': return {k:'rest',t:'Rest',d:'Off, or a walk and some mobility'};
+  case 'rest': {const m=RESTMSG[Math.floor(Date.now()/864e5)%RESTMSG.length];return {k:'rest',t:'Rest day 😊',d:m+' A walk or some easy mobility is fine.'}}
   case 'shake': return {k:'easy',t:'Shakeout',d:'15 min easy, 3 strides, early night'};
   case 'race': {const evs=[S.p.main,S.p.second].filter(Boolean);return {k:'race',t:'Meet day',evs,d:(evs.length>1?'Racing '+evs.map(lblE).join(' and ')+'. ':'')+'Warm up 30–40 min before your first event. Tap for your race plan.',tg:evs.map(m=>[lblE(m)+' goal',parseT(S.p['g'+m])])}}
   }
@@ -580,14 +582,14 @@ const spikeEff=(l,txt)=>{const pk=+l.pk||0;if(!(pk>60))return 0;const M=topHR(),
   const p=pk/M,hot=lx.filter(v=>v>=.9*M).length,warm=lx.filter(v=>v>=.85*M).length;
   const e=p>=.95&&hot>=4?5:p>=.95||(p>=.9&&hot>=2)||warm>=4?4:p>=.85||warm>=2?3:p>=.75?2:1;
   /* one short spike in a run the words call easy (strides at the end) stays easy */
-  return hot<2&&effGuess(txt||'')<=2?Math.min(e,2):e};
+  return hot<2&&/\b(easy|jog|recovery|shake ?out|strides)\b/i.test(txt||'')?Math.min(e,2):e};
 /* turn an imported run into a workout card: title from the run names (warm-up and cool-down dropped), description from Strava */
 const WUCD=/^(wu|cd|warm[- ]?up|cool[- ]?down|morning run|afternoon run|evening run|lunch run|night run|boredom jog)$/i;
 function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
   const txt=fixW(names.join(' ')+' '+(l.desc||''));
-  /* effort: what the runner rated, then Strava's 1-10 effort, then heart-rate spikes, then the effort set for their usual run that day (or average heart rate if harder), then a guess from the words */
+  /* effort: what the runner rated, then Strava's 1-10 effort; otherwise the highest of: heart-rate spikes, the workout's words and rep volume, and the effort set for their usual run that day. Heart rate can stay low in short sprints, so it never pulls a workout down. */
   const fx=day==null?[]:S.fixed.filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
-  const se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||se||(fe?Math.max(fe,hrEff(l)):Math.max(hrEff(l),effGuess(txt))),k=kOf(e);
+  const se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||Math.max(se,effGuess(txt),fe,se?0:hrEff(l)),k=kOf(e);
   const t=main.length?main.join(' + '):autoTitle({name:txt});
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
   const pace=km>0&&mn>0&&mn/km<15?' ('+fmt(mn*60/km).replace(/\.\d$/,'')+' /km)':'';
@@ -781,7 +783,7 @@ function render(){
   const tk=keyOf(today);
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
-    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}"><h3>${esc(x.t)}${x.done?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}${x.sick?' sick':''}"><h3>${esc(x.t)}${x.done?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(hasRunLog(lg)&&!d.items.some(x=>x.done)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
@@ -990,9 +992,16 @@ function parseSchedule(txt){const hits=[...String(txt).matchAll(DAYRX)];const ou
     const body=txt.slice(end,next);if(i+1<hits.length&&/^[\s\/,&+-]*(and)?[\s\/,&+-]*$/i.test(body))return;
     const name=body.replace(/^[\s:.\-–—)]+/,'').replace(/[\s,;.\-–—(]+$/,'').split(/\n/)[0].trim();group.forEach(d=>out.push({day:d,name}));group=[]});
   return out}
+/* metres of reps written in a workout: 6x(4x100), 3(4x200), 2x4x500m, 10x400, 12(100 hard 100 easy) */
+function repVol(t){let s=String(t||'').toLowerCase().replace(/×/g,'x'),v=0;const ok=(n,d)=>n>0&&n<=60&&d>=10&&d<=3000;
+  s=s.replace(/(\d+)\s*x?\s*\(\s*(\d+)\s*x\s*(\d+)/g,(m,a,b,c)=>{if(ok(a*b,+c))v+=a*b*c;return ' '});
+  s=s.replace(/(\d+)\s*x\s*(\d+)\s*x\s*(\d+)/g,(m,a,b,c)=>{if(ok(a*b,+c))v+=a*b*c;return ' '});
+  s=s.replace(/(\d+)\s*\(\s*(\d+)\b/g,(m,a,b)=>{if(ok(+a,+b))v+=a*b;return ' '});
+  s.replace(/(\d+)\s*x\s*(\d+)\s*m?\b/g,(m,a,b)=>{if(ok(+a,+b))v+=a*b;return ''});return v}
 function effGuess(name){const t=fixW(name).toLowerCase();if(/meet|race day|invitational|champs/.test(t))return 5;
+  const v=repVol(t);if(v>=1500)return 4;
   const f=focusOf({name,title:''});if(f.some(x=>['se','race','int'].includes(x)))return 4;if(/hard|all out|max|\d+ ?x ?[3-9]00|lactic/.test(t))return 4;
-  if(f.some(x=>['tempo','hill','starts','speed'].includes(x)))return 3;if(/easy|recovery|jog|long|shake|mobility|drills|light/.test(t)||f.includes('long'))return 2;return 3}
+  if(f.some(x=>['tempo','hill','starts','speed'].includes(x)))return 3;if(v<600&&(/easy|recovery|jog|long|shake|mobility|drills|light/.test(t)||f.includes('long')))return 2;return 3}
 $('pastefx').onclick=()=>{const b=$('pastebox');b.hidden=!b.hidden;$('pastefx').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)$('pastetxt').focus()};
 $('pastego').onclick=()=>{const got=parseSchedule($('pastetxt').value).filter(r=>r.day>=0);
   if(!got.length){say('No days found. Start each line with a day, like "Mon: block starts". Or add runs by hand.');return}
@@ -1003,7 +1012,7 @@ $('pastego').onclick=()=>{const got=parseSchedule($('pastetxt').value).filter(r=
   say('Added '+runs.length+' run'+(runs.length===1?'':'s')+(runs.length?': '+[...runs].sort((a,b)=>a.day-b.day).map(r=>DAYS[r.day]).join(', '):'')+'. Check the effort for each one.')};
 /* the days a runner usually runs, from imported runs over the last 6 weeks: a weekday counts if it has a run in at least half the weeks (and at least 2) */
 /* the usual week from Strava: a weekday counts when it has a run in at least half the weeks. Names and notes are broad (what that day usually is), so they fit future weeks; on the day, the real Strava run replaces it. */
-const HFOC=[[/\bwi(?:ck|kc|k)e?ts?\b|wicket/,'wickets'],[/hurdle/,'hurdles'],[/\bbl?(?:ock|cok|okc|ok)s?\b/,'block starts'],[/drill|a-skip|b-skip|band/,'drills'],[/plyo|pylo|pogo|bound|box jump/,'plyos'],[/fly|flying/,'flys'],[/sprint|accel|\d+ ?m\b(?! ?(at|@) ?(800|1500|mile|2k))/,'sprints'],[/\d+ ?x ?\(?\d|repeat|interval|rep/,'reps'],[/tempo|threshold|progression/,'tempo'],[/fartlek|pickup/,'fartlek'],[/stride/,'strides'],[/hill/,'hills'],[/med ball|core|plank/,'core']];
+const HFOC=[[/\bwi(?:ck|kc|k)e?ts?\b|wicket/,'wickets'],[/hurdle/,'hurdles'],[/\bbl?(?:ock|cok|okc|ok)s?\b/,'block starts'],[/drill|a-skip|b-skip|band/,'drills'],[/plyo|pylo|pogo|bound|box jump/,'plyos'],[/fly|flying/,'flys'],[/sprint|accel/,'sprints'],[/\d+ ?x ?\(?\d|repeat|interval|rep/,'reps'],[/tempo|threshold|progression/,'tempo'],[/fartlek|pickup/,'fartlek'],[/stride/,'strides'],[/hill/,'hills'],[/med ball|core|plank/,'core']];
 function findHabits(){const tk=keyOf(today),from=keyOf(addD(today,-42)),wk=new Set(),by=[[],[],[],[],[],[],[]];
   for(const k of Object.keys(S.logs).sort()){const l=S.logs[k];if(k<from||k>=tk||!l.src||!hasRunLog(l))continue;const d=parseKey(k);wk.add(keyOf(monday(d)));by[(d.getDay()+6)%7].push({...doneItem(l),km:parseFloat(l.km)||0,mn:parseFloat(l.min)||0})}
   const n=wk.size;if(n<2)return [];const out=[];
@@ -1014,7 +1023,8 @@ function findHabits(){const tk=keyOf(today),from=keyOf(addD(today,-42)),wk=new S
     const foc=HFOC.map(([re,w])=>[w,txt.filter(t=>re.test(t)).length]).filter(([,c])=>c>=Math.max(1,xs.length/3)).sort((p,q)=>q[1]-p[1]).map(([w])=>w).slice(0,4);
     const real=xs.filter(x=>x.km>0&&x.mn>0&&x.mn/x.km<15),av=f=>real.length?real.reduce((a,x)=>a+f(x),0)/real.length:0;
     const km=av(x=>x.km),mn=av(x=>x.mn),long=km>=9||txt.filter(t=>/long run|\blr\b/.test(t)).length>=xs.length/2;
-    const sprinty=foc.some(w=>/sprints|block|drills|plyos|flys|wickets|hurdles/.test(w))&&!foc.slice(0,1).some(w=>/reps|tempo|fartlek/.test(w));
+    /* a sprint day when sprint words show up in at least half of that weekday's runs */
+    const sprinty=txt.filter(t=>/sprint|accel|block|drill|plyo|fly|wicket|hurdle/.test(t)).length>=xs.length/2&&!foc.slice(0,1).some(w=>/reps|tempo|fartlek/.test(w));
     let kind=long?'long run':sprinty?(eff>=4?'sprint session':'sprints and drills'):eff>=4?'hard session':eff===3?'steady session':'easy run';
     let title=(team?'Team ':'')+kind;title=title.charAt(0).toUpperCase()+title.slice(1);
     const bits=[];if(foc.length)bits.push('Often '+foc.join(', '));if(km>0)bits.push('about '+(km>=3?Math.round(km):km.toFixed(1))+' km'+(mn>0?' in '+Math.round(mn)+' min':''));
