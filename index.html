@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797008660">
+<meta name="tk-build" content="1797008863">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -814,7 +814,7 @@ let WTIPS=[];
 /* the Casual runner picture: white figure, running shoes, and the runner's own photo as the face if they added one */
 const FACE_OK=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 function runnerSVG(){const f=FACE_OK.test(S.p.face||'')?S.p.face:'';
-  const head=f?'<clipPath id="fhc"><circle cx="128" cy="29" r="19"/></clipPath><image href="'+f+'" x="109" y="10" width="38" height="38" preserveAspectRatio="xMidYMid slice" clip-path="url(#fhc)"/>':'<circle cx="128" cy="30" r="15" fill="#fff"/>';
+  const head=f?'<clipPath id="fhc"><circle cx="128" cy="25" r="24"/></clipPath><image href="'+f+'" x="104" y="1" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="url(#fhc)"/>':'<circle cx="128" cy="28" r="18" fill="#fff"/>';
   return '<svg class="fithero" viewBox="0 0 240 170" role="img" aria-label="Runner'+(f?' with your photo':'')+'"><defs><g id="tkshoe"><path d="M-8 -12 h11 l5 6 l11 3.5 q7 2 7 7 v1.5 h-34 z" fill="#ffd60a"/><path d="M-8 6 h34" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M2 -6 l4 4 M7 -6.5 l3 3.5" stroke="#b93a26" stroke-width="1.6" stroke-linecap="round"/></g></defs>'
    +'<ellipse cx="120" cy="156" rx="84" ry="8" fill="#00000030"/><g stroke="#ffffff55" stroke-width="6" stroke-linecap="round"><path d="M28 62h38"/><path d="M18 86h40"/><path d="M34 110h30"/></g>'
    +'<g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M118 48 L104 92"/><path d="M114 58 L138 74 L156 60"/><path d="M114 58 L92 66 L80 84"/><path d="M104 92 L132 108 L126 138"/><path d="M104 92 L86 118 L62 120"/></g>'
