@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797007125">
+<meta name="tk-build" content="1797007566">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -136,7 +136,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .modet{display:flex;border:1.5px solid #ffffff88;border-radius:10px;overflow:hidden}.modet button{min-height:34px;padding:0 10px;font-size:13px;border:0;border-radius:0}.modet button[aria-pressed=true]{background:#fff;color:var(--red)}
 body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!important}body.fit .top>.focus,body.fit .top>.trk,body.fit #phase{display:none!important}
 .fitcard{grid-area:r;align-self:center;display:flex;flex-direction:column;gap:12px;align-items:stretch;background:#0000002e;border:1px solid #ffffff40;border-radius:16px;padding:14px 16px;color:#fff}
-@media(min-width:801px){.fitcard{margin-top:34px}}.fithero{display:block;width:min(100%,300px);height:auto;margin:0 auto 4px}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
+@media(min-width:801px){.fitcard{margin-top:34px}}.fithero{cursor:pointer;display:block;width:min(100%,300px);height:auto;margin:0 auto 4px}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
 .fitico{flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:24px}
 .fpb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr) 44px;gap:6px;margin:0 0 6px}.fpb button{padding:0}
 </style>
@@ -810,6 +810,20 @@ const lvOf=x=>{if(x.k==='rest'||x.k==='lift'||x.k==='race'||x.sick)return 0;if(x
 const $=id=>document.getElementById(id);
 let WTIPS=[];
 /* fitness runners: a small card up top with their latest run and best time, and a best-times list in settings */
+/* the Casual runner picture: white figure, running shoes, and the runner's own photo as the face if they added one */
+const FACE_OK=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+function runnerSVG(){const f=FACE_OK.test(S.p.face||'')?S.p.face:'';
+  const head=f?'<clipPath id="fhc"><circle cx="128" cy="29" r="19"/></clipPath><image href="'+f+'" x="109" y="10" width="38" height="38" preserveAspectRatio="xMidYMid slice" clip-path="url(#fhc)"/><circle cx="128" cy="29" r="19" fill="none" stroke="#fff" stroke-width="3"/>':'<circle cx="128" cy="30" r="15" fill="#fff"/>';
+  return '<svg class="fithero" viewBox="0 0 240 170" role="img" aria-label="Runner'+(f?' with your photo':'')+'"><defs><g id="tkshoe"><path d="M-8 -12 h11 l5 6 l11 3.5 q7 2 7 7 v1.5 h-34 z" fill="#ffd60a"/><path d="M-8 6 h34" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M2 -6 l4 4 M7 -6.5 l3 3.5" stroke="#b93a26" stroke-width="1.6" stroke-linecap="round"/></g></defs>'
+   +'<ellipse cx="120" cy="156" rx="84" ry="8" fill="#00000030"/><g stroke="#ffffff55" stroke-width="6" stroke-linecap="round"><path d="M28 62h38"/><path d="M18 86h40"/><path d="M34 110h30"/></g>'
+   +'<g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M118 48 L104 92"/><path d="M114 58 L138 74 L156 60"/><path d="M114 58 L92 66 L80 84"/><path d="M104 92 L132 108 L126 138"/><path d="M104 92 L86 118 L62 120"/></g>'
+   +'<use href="#tkshoe" transform="translate(126 141)"/><use href="#tkshoe" transform="translate(60 119) rotate(115)"/>'+head+'</svg>'}
+/* profile photo: cropped to a square, shrunk to 160 px and saved with the plan (so it follows the account to other devices) */
+function setFace(file){if(!file||!/^image\//.test(file.type))return;const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const n=160,c=document.createElement('canvas');c.width=c.height=n;const z=Math.min(im.naturalWidth,im.naturalHeight);
+    c.getContext('2d').drawImage(im,(im.naturalWidth-z)/2,(im.naturalHeight-z)/2,z,z,0,0,n,n);URL.revokeObjectURL(url);
+    S.p.face=c.toDataURL('image/jpeg',.82);changed=true;save();render();say('Your photo is on your runner.')};
+  im.onerror=()=>{URL.revokeObjectURL(url);say("That picture couldn't be opened. Try a JPG or PNG.")};im.src=url}
 function fitView(){const fit=S.p.lvl==='fit';document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='fit')===fit)));document.body.classList.toggle('fit',fit);$('evh').textContent=fit?'Your running':'Your events and times';if(!fit)return;
   const lk=Object.keys(S.logs||{}).filter(k=>k<=keyOf(today)&&hasRunLog(S.logs[k])&&(S.logs[k].km||S.logs[k].min)).sort().pop(),l=lk&&S.logs[lk];
   const b=(S.p.fpb||[]).filter(x=>x.t).sort((a,c)=>(a.w==='now'?0:1)-(c.w==='now'?0:1))[0];
@@ -817,8 +831,8 @@ function fitView(){const fit=S.p.lvl==='fit';document.querySelectorAll('[data-mo
   if(l){const d=parseKey(lk);rows.push(['Latest run',d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' · '+[l.km?(+l.km).toFixed(1).replace(/\.0$/,'')+' km':'',l.min?l.min+' min':''].filter(Boolean).join(' in ')])}
   if(b)rows.push(['Your best',fpbName(b.d)+' in '+b.t+(b.w==='now'?'':b.w==='recent'?' (1–3 years ago)':' (a while ago)')]);
   if(!rows.length)rows.push(['Ready when you are','Log a run, or add a best time in settings, to see it here.']);
-  $('fitcard').innerHTML='<svg class="fithero" viewBox="0 0 240 170" role="img" aria-label="Runner"><ellipse cx="120" cy="156" rx="84" ry="8" fill="#00000030"/><g stroke="#ffffff55" stroke-width="6" stroke-linecap="round"><path d="M28 62h38"/><path d="M18 86h40"/><path d="M34 110h30"/></g><g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M118 48 L104 92"/><path d="M114 58 L138 74 L156 60"/><path d="M114 58 L92 66 L80 84"/><path d="M104 92 L132 108 L126 140"/><path d="M104 92 L86 118 L60 120"/></g><circle cx="128" cy="30" r="15" fill="#fff"/><path d="M120 140 h18" stroke="#ffd60a" stroke-width="9" stroke-linecap="round"/><path d="M56 120 l-6 -8" stroke="#ffd60a" stroke-width="9" stroke-linecap="round"/></svg>'+rows.map(r=>'<div class="fcrow"><span class="fitico" aria-hidden="true">🏃</span><p><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></p></div>').join('');
-  const fp=$('fitpbs');if(!fp.contains(document.activeElement))fp.innerHTML='<h4 style="margin:0 0 6px">Your best times</h4>'+fpbHTML(S.p.fpb||(S.p.fpb=[]),S.p)}
+  $('fitcard').innerHTML=runnerSVG()+rows.map(r=>'<div class="fcrow"><span class="fitico" aria-hidden="true">🏃</span><p><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></p></div>').join('');
+  const fp=$('fitpbs');if(!fp.contains(document.activeElement))fp.innerHTML='<h4 style="margin:0 0 6px">Your runner</h4><div class="nav" style="margin:0 0 14px"><button type="button" class="sv" data-face>'+(S.p.face?'Change photo':'Add your photo')+'</button>'+(S.p.face?'<button type="button" class="sv" data-faceoff>Remove photo</button>':'')+'</div><h4 style="margin:0 0 6px">Your best times</h4>'+fpbHTML(S.p.fpb||(S.p.fpb=[]),S.p)}
 function render(){
   norm();if(!S.p.events.includes(ev))ev=S.p.main;
   const ws=addD(monday(today),off*7);
@@ -1093,6 +1107,10 @@ $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)retu
   if(a.includes(c)){if(a.length===1)return;S.p.events=a.filter(x=>x!==c)}else S.p.events=Object.keys(EVS).filter(x=>a.includes(x)||x===c);
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
 $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render()});
+{const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.id='facein';document.body.appendChild(fi);
+  fi.addEventListener('change',()=>{setFace(fi.files&&fi.files[0]);fi.value=''});
+  document.addEventListener('click',e=>{if(e.target.closest('[data-face],#fitcard .fithero')){fi.click();return}
+    if(e.target.closest('[data-faceoff]')){delete S.p.face;changed=true;save();render();say('Photo removed.')}})}
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
