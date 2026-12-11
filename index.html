@@ -724,7 +724,8 @@ function plan(ws){
 
 /* how often each event should touch blocks and wickets: sessions per 3 weeks */
 const NEED={blocks:{'100':3,'200':2,'400':1},wickets:{'100':2,'200':2,'400':1}};
-const EQRX={blocks:/block/i,wickets:/wicket/i},EQNM={blocks:'block starts',wickets:'wicket runs'};
+/* forgiving of quick typing: blcok, blok, wikcet */
+const EQRX={blocks:/\bbl?(?:ock|cok|okc|ok)s?\b/i,wickets:/\bwi(?:ck|kc|k)e?ts?\b|wicket/i},EQNM={blocks:'block starts',wickets:'wicket runs'};
 function suggest(ws){PREF=null;const out=[],pref=[],evs=[S.p.main,S.p.second].filter(Boolean),tk=keyOf(today);
   const items=[];for(let w=-2;w<=0;w++){const r=plan(addD(ws,7*w));r.days.forEach(d=>d.items.forEach(x=>{if(!x.missed&&x.k!=='rest')items.push((x.t||'')+' '+(x.d||''))}))}
   for(const k in S.logs){const d=parseKey(k);if(d>=addD(ws,-14)&&d<addD(ws,7))items.push(String(S.logs[k].note||'')+' '+String(S.logs[k].desc||''))}
@@ -995,7 +996,7 @@ $('pastego').onclick=()=>{const got=parseSchedule($('pastetxt').value).filter(r=
   say('Added '+runs.length+' run'+(runs.length===1?'':'s')+(runs.length?': '+[...runs].sort((a,b)=>a.day-b.day).map(r=>DAYS[r.day]).join(', '):'')+'. Check the effort for each one.')};
 /* the days a runner usually runs, from imported runs over the last 6 weeks: a weekday counts if it has a run in at least half the weeks (and at least 2) */
 /* the usual week from Strava: a weekday counts when it has a run in at least half the weeks. Names and notes are broad (what that day usually is), so they fit future weeks; on the day, the real Strava run replaces it. */
-const HFOC=[[/wicket/,'wickets'],[/hurdle/,'hurdles'],[/block/,'block starts'],[/drill|a-skip|b-skip|band/,'drills'],[/plyo|pylo|pogo|bound|box jump/,'plyos'],[/fly|flying/,'flys'],[/sprint|accel|\d+ ?m\b(?! ?(at|@) ?(800|1500|mile|2k))/,'sprints'],[/\d+ ?x ?\(?\d|repeat|interval|rep/,'reps'],[/tempo|threshold|progression/,'tempo'],[/fartlek|pickup/,'fartlek'],[/stride/,'strides'],[/hill/,'hills'],[/med ball|core|plank/,'core']];
+const HFOC=[[/\bwi(?:ck|kc|k)e?ts?\b|wicket/,'wickets'],[/hurdle/,'hurdles'],[/\bbl?(?:ock|cok|okc|ok)s?\b/,'block starts'],[/drill|a-skip|b-skip|band/,'drills'],[/plyo|pylo|pogo|bound|box jump/,'plyos'],[/fly|flying/,'flys'],[/sprint|accel|\d+ ?m\b(?! ?(at|@) ?(800|1500|mile|2k))/,'sprints'],[/\d+ ?x ?\(?\d|repeat|interval|rep/,'reps'],[/tempo|threshold|progression/,'tempo'],[/fartlek|pickup/,'fartlek'],[/stride/,'strides'],[/hill/,'hills'],[/med ball|core|plank/,'core']];
 function findHabits(){const tk=keyOf(today),from=keyOf(addD(today,-42)),wk=new Set(),by=[[],[],[],[],[],[],[]];
   for(const k of Object.keys(S.logs).sort()){const l=S.logs[k];if(k<from||k>=tk||!l.src||!hasRunLog(l))continue;const d=parseKey(k);wk.add(keyOf(monday(d)));by[(d.getDay()+6)%7].push({...doneItem(l),km:parseFloat(l.km)||0,mn:parseFloat(l.min)||0})}
   const n=wk.size;if(n<2)return [];const out=[];
