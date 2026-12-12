@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797110464">
+<meta name="tk-build" content="1797119373">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -138,7 +138,12 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!important}body.fit .top>.focus,body.fit .top>.trk,body.fit #phase{display:none!important}
 .fitcard{grid-area:r;align-self:center;display:flex;flex-direction:column;gap:12px;align-items:stretch;background:#0000002e;border:1px solid #ffffff40;border-radius:16px;padding:14px 16px;color:#fff}
 @media(min-width:801px){.fitcard{margin-top:34px}}.fhwrap{position:relative}.crop{position:fixed;inset:0;z-index:70;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px}.crop-in{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;align-items:center;max-width:320px;width:100%}.crop-in h3{margin:0;font-size:18px}
-.crop-v{position:relative;width:260px;height:260px;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;background:#222}.crop-v img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}.crop-m{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #000000a0;pointer-events:none}.crop-z{display:flex;gap:10px;align-items:center;width:100%;font-size:14px}.crop-z input{flex:1;accent-color:var(--red);min-height:0;padding:0;border:0}.facebtn{position:absolute;top:6px;left:0;min-height:32px;padding:0 10px;font-size:13px;border-radius:999px;background:#00000040;border:1.5px solid #ffffffaa;color:#fff}.fithero{cursor:pointer;display:block;width:min(100%,250px);height:auto;margin:0 auto 4px}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
+.crop-v{position:relative;width:260px;height:260px;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;background:#222}.crop-v img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}.crop-m{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #000000a0;pointer-events:none}.crop-z{display:flex;gap:10px;align-items:center;width:100%;font-size:14px}.crop-z input{flex:1;accent-color:var(--red);min-height:0;padding:0;border:0}.facebtn{position:absolute;top:6px;left:0;min-height:32px;padding:0 10px;font-size:13px;border-radius:999px;background:#00000040;border:1.5px solid #ffffffaa;color:#fff}.fithero{cursor:pointer;display:block;width:min(100%,250px);height:auto;margin:0 auto 4px}
+.minirun{position:absolute;top:4px;right:4px;width:clamp(58px,16%,92px);aspect-ratio:1;padding:4px;border-radius:50%;background:#0003;border:1.5px solid #fff6;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer}
+.minirun svg{width:100%;height:auto;display:block}
+.bigrun{display:none;position:absolute;inset:0;align-items:center;justify-content:center}.bigrun .fithero{width:auto;height:100%;max-width:100%}
+body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .minirun{border-radius:14px;aspect-ratio:1.6;width:clamp(70px,20%,110px)}
+@media(min-width:801px){body.runbig .top{grid-template-columns:minmax(0,.8fr) minmax(0,1.45fr)}body.runbig .top>.focus{zoom:.85}}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
 .fitico{flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:24px}
 .fpb{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;gap:6px;margin:0 0 10px}.fpb .tmp{grid-column:1/-1;order:5}.fpb button{padding:0}
 </style>
@@ -159,7 +164,7 @@ body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!i
   <div class="trk">
     <div class="segrow"><div class="seg" id="seg" role="group" aria-label="Race shown on track">
     </div><button id="indoor" class="inb">Indoor</button></div>
-    <div class="fig" id="fig"><svg id="trk" role="img" aria-label="Running track with goal split times"></svg></div>
+    <div class="fig" id="fig"><svg id="trk" role="img" aria-label="Running track with goal split times"></svg><div class="bigrun" id="bigrun"></div><button type="button" class="minirun" id="minirun" aria-label="Show your runner"></button></div>
   </div>
   <div class="fitcard fitonly" id="fitcard"></div>
   <div class="topbar" id="topbar"><div class="modet" role="group" aria-label="Plan type"><button type="button" data-mode="race">Race</button><button type="button" data-mode="fit">Casual</button></div></div>
@@ -914,7 +919,14 @@ function cropFace(im,url){const V=260,w=im.naturalWidth,h=im.naturalHeight,base=
       c.getContext('2d').drawImage(im,(dw/2-V/2-ox)/k,(dh/2-V/2-oy)/k,V/k,V/k,0,0,n,n);close();
       S.p.face=c.toDataURL('image/jpeg',.82);changed=true;save();render();say('Your picture is on your runner.')}});
   draw()}
-function fitView(){const fit=S.p.lvl==='fit';document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='fit')===fit)));document.body.classList.toggle('fit',fit);$('evh').textContent=fit?'Your running':'Your events and times';if(!fit)return;
+/* Race mode: a small runner sits in the corner of the track picture. Tap him and he takes over the big space (like Casual), the track
+   shrinks into that corner, and the race info on the left gets smaller. Tap the little track to swap back. */
+let RUNBIG=false;
+const trackMini='<svg viewBox="0 0 120 70" aria-hidden="true"><rect x="6" y="6" width="108" height="58" rx="29" fill="var(--inf)" stroke="var(--tk)" stroke-width="9"/><rect x="6" y="6" width="108" height="58" rx="29" fill="none" stroke="#fff8" stroke-width="1"/></svg>';
+function raceRun(){const on=RUNBIG&&S.p.lvl!=='fit';document.body.classList.toggle('runbig',on);
+  const mr=$('minirun');mr.innerHTML=on?trackMini:runnerSVG().replace('class="fithero"','class="minisvg"');mr.setAttribute('aria-label',on?'Show the track':'Show your runner');
+  $('bigrun').innerHTML=on?runnerSVG()+'<button type="button" class="facebtn" data-face>📷 '+(S.p.face?'Change picture':'Add picture')+'</button>':''}
+function fitView(){const fit=S.p.lvl==='fit';document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='fit')===fit)));document.body.classList.toggle('fit',fit);$('evh').textContent=fit?'Your running':'Your events and times';raceRun();if(!fit)return;
   const lk=Object.keys(S.logs||{}).filter(k=>k<=keyOf(today)&&hasRunLog(S.logs[k])&&(S.logs[k].km||S.logs[k].min)).sort().pop(),l=lk&&S.logs[lk];
   const b=(S.p.fpb||[]).filter(x=>x.t).sort((a,c)=>(a.w==='now'?0:1)-(c.w==='now'?0:1))[0];
   const rows=[];
@@ -1211,7 +1223,7 @@ function timeCheck(e,v,what){const t=parseT(v),b=TOK[e];if(!b||!String(v||'').tr
 $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render();const m=k.match(/^(pb|g)(.+)$/);if(m)timeCheck(m[2],S.p[k],m[1]==='pb'?'best time':'goal')});
 {const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.id='facein';document.body.appendChild(fi);
   fi.addEventListener('change',()=>{setFace(fi.files&&fi.files[0]);fi.value=''});
-  document.addEventListener('click',e=>{if(e.target.closest('[data-face],#fitcard .fithero')){fi.click();return}
+  document.addEventListener('click',e=>{if(e.target.closest('#minirun')){RUNBIG=!RUNBIG;raceRun();if(!RUNBIG)draw();return}if(e.target.closest('[data-face],#fitcard .fithero,#bigrun .fithero')){fi.click();return}
     if(e.target.closest('[data-faceoff]')){delete S.p.face;changed=true;save();render();say('Photo removed.')}})}
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
