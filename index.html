@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797011193">
+<meta name="tk-build" content="1797039803">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -202,7 +202,7 @@ body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!i
         <details class="eqdd"><summary><span>Your equipment</span><b id="eqsum"></b></summary><div class="eqlist" id="eqchips" data-which="eq"></div></details>
         <details class="eqdd raceonly"><summary><span>Team equipment</span><b id="teqsum"></b></summary><div class="eqlist" id="teqchips" data-which="teq"></div></details>
         <p class="hint" id="dayrec" style="grid-column:1/-1;margin:0"></p>
-        <div style="grid-column:1/-1"><label for="age">Age (optional: under 12s get short, playful runs and no gym)</label><input id="age" inputmode="numeric"></div>
+        <div style="grid-column:1/-1"><label for="age">Age (optional: shapes the plan for kids, teens and runners over 40)</label><input id="age" inputmode="numeric"></div>
       </div>
       <p class="note">Type times like 56.2 or 2:14.8. Heart rate is optional; with it, TrackKick checks your easy runs really were easy. <span class="save" id="save">Saved on this phone.</span></p>
       <div class="pastemv" id="mvset"><label for="mvin">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
@@ -259,7 +259,8 @@ const EFF=['1 Very easy','2 Easy','3 Medium','4 Hard','5 Very hard'];const FULL=
 const SPL={'100':[[.55,'50m']],'200':[[.53,'100m']],'400':[[.2218,'100m'],[.4782,'200m'],[.7309,'300m']],'800':[[.2423,'200m'],[.4885,'400m'],[.7423,'600m']]};
 /* runners who run for fitness and fun get their own plan whatever their distance; grp0 is the event's own group */
 /* age matters most: under 12 get short, playful runs and no gym; 12-14 get bodyweight-only strength and a shorter long run */
-const AGEB=()=>{const a=parseFloat(S.p.age);return a>=4&&a<12?'kid':a>=12&&a<15?'teen':''};
+/* and at the other end: 40-59 still train hard but with more recovery and fewer reps; 60+ get one harder session a week and gentle, bodyweight strength */
+const AGEB=()=>{const a=parseFloat(S.p.age);return a>=4&&a<12?'kid':a>=12&&a<15?'teen':a>=60&&a<110?'senior':a>=40&&a<60?'mast':''};
 const grp=e=>AGEB()==='kid'?'kid':S.p.lvl==='fit'?'fit':grp0(e);
 const grp0=e=>['100','200'].includes(e)?'sprint':e==='400'?'400':e==='800'?'800':(e==='1500'||e==='mile')?'mid':'dist';
 /* Workout library. Each workout is tagged with:
@@ -432,8 +433,11 @@ w('K','easy','Bike, swim or play','20–30 min of any active play: bike, swim, s
 w('Y','lift','Bodyweight strength','Squats 3 × 10 · Lunges 2 × 8 each · Push-ups (knees are fine) 3 × 8 · Glute bridges 3 × 12 · Plank 3 × 20–30 s');
 w('Y','lift','Jumps and balance','Skips for height 3 × 20m · Two-foot hops 3 × 10 · Single-leg balance 3 × 30 s each · Side plank 2 × 20 s · Bird dogs 2 × 10');
 w('Y','long','Longer easy run','30–40 min easy (about 5–6 km)');
+w('O','lift','Strength and balance','Sit-to-stand from a chair 3 × 10 · Step-ups 2 × 8 each · Wall or counter push-ups 3 × 10 · Single-leg balance 3 × 30 s each (hold on if needed) · Calf raises 3 × 15');
+w('O','lift','Easy strength','Squats to a chair 3 × 10 · Glute bridges 3 × 12 · Calf raises 3 × 15 · Push-ups (on your knees or a wall is fine) 3 × 10 · Plank 3 × 20–30 s');
+w('O','lift','Balance and mobility','Single-leg balance 3 × 30 s each · Lunges 2 × 8 each · Side plank 2 × 20 s · Hip and calf stretches 5 min');
 w('Y','long','Easy fartlek','30 min easy with 6 × 30 s a bit quicker, still relaxed');
-const GC={sprint:'S','400':'Q','800':'E',mid:'M',dist:'L',fit:'C',kid:'K',teen:'Y'};
+const GC={sprint:'S','400':'Q','800':'E',mid:'M',dist:'L',fit:'C',kid:'K',teen:'Y',senior:'O'};
 /* Weekly template per runner type: hard sessions by phase, a medium day, what easy days are, and the longer day. */
 const TPL={
  sprint:{build:['speed','se'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',long:null,lift:{build:3,sharpen:2,race:1}},
@@ -702,10 +706,13 @@ function plan(ws){
   const want=want0.map(([E,ty])=>[E,adj(E,ty)]);
   if(COV.has('starts')&&want0.some(w=>w[1]==='speed'))covNote.add(covBy.starts);
   if(covNote.size)notes.push('Planned around what '+[...covNote].join(' and ')+' already covers.');
-  const AB=AGEB(),LV=S.p.exp||'exp',CAP=Math.min(AB==='kid'?4:7,Math.max(2,+S.p.days||7));
-  const MAXH=AB==='kid'?1.5:LV==='new'?1.5:LV==='some'?2.5:3,used=new Set();
+  const AB=AGEB(),LV=S.p.exp||'exp',CAP=Math.min(AB==='kid'?4:AB==='senior'?5:AB==='mast'?6:7,Math.max(2,+S.p.days||7));
+  const MAXH=Math.min(AB==='kid'||AB==='senior'?1.5:AB==='mast'?2:3,LV==='new'?1.5:LV==='some'?2.5:3),used=new Set();
+  const AGX=AB==='senior'?24:AB==='mast'?12:0;
   const cnt=()=>days.filter(d=>d.items.some(x=>x.k!=='rest')).length;
-  if((LV==='new'||AB==='kid')&&want.length>1)want.length=1;
+  if((LV==='new'||AB==='kid'||AB==='senior')&&want.length>1)want.length=1;
+  if(AB==='mast')notes.push('Over 40: fewer reps, more rest between them and an extra easy day after hard sessions. Same training, less wear.');
+  if(AB==='senior')notes.push('Over 60: one harder session a week, gentler reps and strength work that helps balance and bones.');
   if(AB==='kid')notes.push('Short, playful sessions for a young runner. No gym before 12: running, jumping and games build strength.');
   const KEEPEZ=S.p.lvl==='fit'&&S.p.fitgo==='easy';
   if(KEEPEZ){want.length=0;notes.push('Keeping it easy: easy runs only. Change this under Your running.')}
@@ -727,7 +734,7 @@ function plan(ws){
       const sc=gap-left(i).h/24;if(sc>bs){bs=sc;best=i}}
     if(best<0){notes.push('Skipped '+sx.t.toLowerCase()+' to keep hard days manageable.');return}
     const sw=swN(best);const sy=sw?qs(E,ty,ph,vv+sw,'hard'):sx;sy.sw=1;used.add(sy.t);
-    days[best].items.push(sy);const nm=FULL[best]+"'s "+sy.t.toLowerCase();const se=sy.sharp?3:4,sr=sy.sharp?24:48;ev.push({pos:best,eff:se,rec:sr,name:nm});
+    days[best].items.push(sy);const nm=FULL[best]+"'s "+sy.t.toLowerCase();if(AGX)sy.pz=(sy.pz?sy.pz+' ':'')+(AB==='senior'?'Do about half to two-thirds of the reps, at a strong but comfortable effort, with extra rest.':'Do about three-quarters of the reps and take an extra minute of rest between them.');const se=sy.sharp?3:4,sr=(sy.sharp?24:48)+AGX;ev.push({pos:best,eff:se,rec:sr,name:nm});
     /* the plan repeats weekly, so also count this session in last and next week (keeps Sunday and Monday from both being hard) */
     ev.push({pos:best-7,eff:se,rec:sr,name:'last '+nm,ghost:1},{pos:best+7,eff:se,rec:sr,name:nm,ghost:1});
   });
@@ -766,7 +773,7 @@ function plan(ws){
       if(isHard(d.i+1)||(d.i===6&&isHard(0)))return -1;return d.items.some(x=>x.k==='med')?2:isHard(d.i-1)?1.5:1};
     const cands=days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i),picks=[];
     for(const gap of [2,1])for(const c of cands){if(picks.length>=nL)break;if(picks.includes(c.d)||picks.some(p=>Math.abs(p.i-c.d.i)<gap))continue;picks.push(c.d)}
-    picks.forEach((d,k)=>{const x=pickW(AB==='teen'?'teen':grp(M),'lift',WK+k*2+((S.swaps&&S.swaps[d.key+'L'])||0)),fresh=/power|olympic|plyo/i.test(x.t);
+    picks.forEach((d,k)=>{const ln=WK+k*2+((S.swaps&&S.swaps[d.key+'L'])||0),gl=AB==='mast'?listFor(grp(M),'lift').filter(y=>!/clean|snatch|depth jump|box jump|bounds|max strength|heavy|power/i.test(y.t+' '+y.d)):[],x=gl.length?gl[ln%gl.length]:pickW(AB==='teen'?'teen':AB==='senior'?'senior':grp(M),'lift',ln),fresh=/power|olympic|plyo/i.test(x.t);
       const run=d.items.some(y=>y.k!=='lift'&&y.k!=='rest'),team=d.items.some(y=>y.mine);const order=!run?'':fresh&&!team?'before':'after';
       const it={k:'lift',lift:1,lk:d.key+'L',t:'Gym: '+x.t,base:x.t,d:x.d,order,
         pz:(order==='before'?'Do this before your run, while your legs are fresh. Keep the run after it easy.':order==='after'?(team?'Lift after your session, so practice isn\'t on tired legs.':'Run first, then lift. The run stays relaxed and the lifts can be heavier.'):'')+(ph==='race'?' Meet week: 2 sets of each, light, nothing to failure.':ph==='sharpen'?' Sharpening: drop a set from each and move the weight fast.':'')};
@@ -1288,7 +1295,7 @@ const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data
   <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" inputmode="decimal" placeholder="e.g. 50.0" value="${esc(ONB.pb??S.p['pb'+ONB.main]??'')}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" inputmode="decimal" placeholder="e.g. 48.0" value="${esc(ONB.g??S.p['g'+ONB.main]??'')}"></div></div>
   <h4>What equipment do you have?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oeq="${k}" aria-pressed="${ONB.eq.includes(k)}">${esc(l)}</button>`).join('')}</div><p class="hint">Tap all that apply. Workouts that need something you don't have are left out.</p>`}
   ${fit?'':`<h4>What does your team have at practice?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oteq="${k}" aria-pressed="${ONB.teq.includes(k)}">${esc(l)}</button>`).join('')}</div>`}
-  <h4>Age (optional)</h4><div class="grid2"><div><label for="ob-age">Runner's age</label><input id="ob-age" data-obt="age" inputmode="numeric" placeholder="e.g. 15" value="${esc(ONB.age??S.p.age??'')}"></div></div><p class="hint">Under 12s get short, playful runs and no gym. 12 to 14 get bodyweight strength only.</p>
+  <h4>Age (optional)</h4><div class="grid2"><div><label for="ob-age">Runner's age</label><input id="ob-age" data-obt="age" inputmode="numeric" placeholder="e.g. 15" value="${esc(ONB.age??S.p.age??'')}"></div></div><p class="hint">Under 12s get short, playful runs and no gym. 12 to 14 get bodyweight strength only. Over 40s get more recovery and fewer reps.</p>
   <h4>How many days a week do you want to run?</h4><div class="chips" id="ob-days">${[2,3,4,5,6,7].map(n=>ch('days',n,n+(n===r.n?' ★':''))).join('')}</div><p class="hint" id="ob-hint">${esc(onbHint())}</p>
   <div class="nav"><button type="button" class="pri" data-onbgo ${ONB.lvl&&ONB.days?'':'disabled'}>Build my plan</button></div><p class="hint" style="margin:0">${ONB.lvl?'You can change any of this later in settings.':'Pick how you run at the top to build your plan.'}</p></article>`};
 const showOnb=()=>{const y=sheet.querySelector('.sh-in').scrollTop;$('shc').innerHTML=onbHTML();sheet.hidden=false;sheet.dataset.ob='1';document.body.style.overflow='hidden';sheet.querySelector('.sh-in').scrollTop=y};
