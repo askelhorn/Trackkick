@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797041356">
+<meta name="tk-build" content="1797041665">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,7 +115,8 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .fx button{padding:0}.fx .dy{grid-area:1/1}.fx .ti{grid-area:1/2/2/4}.fx .rm{grid-area:1/4;border:0}.fx .dt{grid-area:2/1/3/5}.fx .k{grid-area:3/1/4/3}.fx .rc{grid-area:3/3/4/5}.fx .fo{grid-area:4/1/5/5}
 .hrw{font-size:14px;color:var(--red2);margin-top:6px}
 .banner{background:color-mix(in srgb,var(--gold) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);border-radius:12px;padding:12px 14px;margin:0 0 14px}
-.banner[hidden]{display:none}.banner.bad{background:#5a1712;border-color:#e5484d;color:#ffd7d5;position:fixed;top:12px;left:12px;right:12px;max-width:520px;margin:0 auto;z-index:60;box-shadow:0 6px 24px #0008}.banner span{color:var(--mute)}
+.banner[hidden]{display:none}/* notices float over the page at the top, so nothing below jumps when they come and go */
+#banner{position:fixed;top:12px;left:12px;right:12px;max-width:520px;margin:0 auto;z-index:60;box-shadow:0 6px 24px #0008;background:color-mix(in srgb,var(--gold) 22%,#141210)}.banner.bad{background:#5a1712;border-color:#e5484d;color:#ffd7d5}.banner span{color:var(--mute)}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 .save{font-size:14px;color:var(--mute)}
 .pri{background:var(--red);color:#fff;border-color:var(--red)}
@@ -220,7 +221,18 @@ const LS='trackweek.v1';
 const pad=n=>String(n).padStart(2,'0');
 const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const parseT=s=>{s=String(s||'').trim();if(!s)return NaN;const p=s.split(':');return p.length>1?(+p[0])*60+(+p[1]):+s};
+const parseT=s=>{s=String(s||'').trim();if(!s)return NaN;const p=s.split(':');return p.length>2?(+p[0])*3600+(+p[1])*60+(+p[2]):p.length>1?(+p[0])*60+(+p[1]):+s};
+/* time boxes fill themselves in: type only digits and the : and . go in the right places (like a stopwatch, digits fill from the right).
+   Sprints use hundredths (11.05), 800m to the mile tenths (2:14.8), 3000m and up whole seconds (17:30); 'h' allows hours (1:45:30). */
+const tmSpec=e=>['60','100','200','400'].includes(e)?'2':['800','1500','mile'].includes(e)?'1':'0';
+const tmEg=e=>({'60':'7.40','100':'11.50','200':'24.00','400':'55.00','800':'2:10.0','1500':'4:30.0',mile:'4:50.0','3000':'9:45','5000':'17:30'})[e]||'';
+function tmFmt(v,sp){const dec=sp==='h'?0:+sp||0,hrs=sp==='h';let dg=String(v||'').replace(/\D/g,'').replace(/^0+/,'');if(!dg)return '';dg=dg.slice(-(dec+(hrs?6:4))).replace(/^0+(?=\d)/,'');
+  let f='';if(dec){dg=dg.padStart(dec+1,'0');f='.'+dg.slice(-dec);dg=dg.slice(0,-dec)}
+  const sec=dg.slice(-2),rest=dg.slice(0,-2);if(!rest)return (+sec)+f;
+  const mm=rest.slice(-2),hh=rest.slice(0,-2);return hrs&&hh?(+hh)+':'+mm.padStart(2,'0')+':'+sec+f:(+rest)+':'+sec+f}
+function tmVal(v,sp){const t=parseT(v);if(!isFinite(t)||t<=0)return String(v||'');const dec=sp==='h'?0:+sp||0,k=Math.pow(10,dec),u=Math.round(t*k),fr=u%k,si=(u-fr)/k,m=Math.floor(si/60),sc=si%60;
+  return tmFmt((m?(m>=60&&sp==='h'?Math.floor(m/60)+String(m%60).padStart(2,'0'):String(m))+String(sc).padStart(2,'0'):String(sc))+(dec?String(fr).padStart(dec,'0'):''),sp)}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.tm==null)return;const v=tmFmt(t.value,t.dataset.tm);if(v!==t.value){t.value=v;try{t.setSelectionRange(v.length,v.length)}catch(x){}}},true);
 const fmt=t=>{if(!isFinite(t))return '–';if(t<60)return t.toFixed(1);const m=Math.floor(t/60);let s=(t-m*60).toFixed(1);if(s.length<4)s='0'+s;return m+':'+s};
 const today=new Date();today.setHours(0,0,0,0);
 const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x};
@@ -972,7 +984,7 @@ function render(){
   $('seg').innerHTML=S.p.events.map(e=>`<button data-ev="${e}" aria-pressed="${e===ev}">${lblE(e)}</button>`).join('');
   $('chips').innerHTML=Object.keys(EVS).map(e=>`<button data-chip="${e}" aria-pressed="${S.p.events.includes(e)}">${lblE(e)}</button>`).join('');
   const fe=document.activeElement&&document.activeElement.id;
-  $('evrows').innerHTML=S.p.events.map(e=>`<div><label for="pb${e}">${lblE(e)} best</label><input id="pb${e}" data-p="pb${e}" inputmode="decimal" placeholder="Not raced yet" value="${esc(S.p['pb'+e]||'')}"></div><div><label for="g${e}">${lblE(e)} goal</label><input id="g${e}" data-p="g${e}" inputmode="decimal" placeholder="e.g. ${e==='60'?'7.4':e==='100'?'11.5':e==='200'?'24.0':e==='400'?'55.0':e==='800'?'2:10':e==='5000'?'17:30':'4:30'}" value="${esc(S.p['g'+e]||'')}"></div>`).join('');
+  $('evrows').innerHTML=S.p.events.map(e=>`<div><label for="pb${e}">${lblE(e)} best</label><input id="pb${e}" data-p="pb${e}" data-tm="${tmSpec(e)}" inputmode="numeric" placeholder="Not raced yet" value="${esc(tmVal(S.p['pb'+e],tmSpec(e)))}"></div><div><label for="g${e}">${lblE(e)} goal</label><input id="g${e}" data-p="g${e}" data-tm="${tmSpec(e)}" inputmode="numeric" placeholder="e.g. ${tmEg(e)}" value="${esc(tmVal(S.p['g'+e],tmSpec(e)))}"></div>`).join('');
   if(fe&&$(fe)&&fe.match(/^(pb|g)\w+$/))$(fe).focus();
   $('main').innerHTML=S.p.events.map(e=>`<option value="${e}"${e===S.p.main?' selected':''}>${lblE(e)}</option>`).join('');
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
@@ -1304,7 +1316,7 @@ const onbHint=()=>{const r=onbRec();return ONB.days&&ONB.days<r.n?r.why+' You pi
 const FPBD=[['1600','1 mile'],['5000','5K'],['10000','10K'],['21097','Half marathon'],['42195','Marathon'],['400','400m'],['800','800m'],['1500','1500m'],['3000','3000m']];
 const FPBW=[['now','This year'],['recent','1–3 years ago'],['old','Longer ago']];
 const fpbName=d=>(FPBD.find(x=>x[0]===String(d))||[0,d+'m'])[1];
-const fpbHTML=(L,o)=>`<p class="hint" style="margin:0 0 8px">Pick a distance and type your time, like 25:30. It's fine if it was a while ago: TrackKick starts you gently.</p>${(L||[]).map((x,i)=>`<div class="fpb"><select data-fpb="d" data-i="${i}" aria-label="Distance">${FPBD.map(([v,l])=>`<option value="${v}"${String(x.d)===v?' selected':''}>${l}</option>`).join('')}</select><input data-fpb="t" data-i="${i}" aria-label="Time" placeholder="Time, e.g. 25:30" inputmode="decimal" value="${esc(x.t||'')}"><select data-fpb="w" data-i="${i}" aria-label="When">${FPBW.map(([v,l])=>`<option value="${v}"${x.w===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="sv" data-fpbx="${i}" aria-label="Remove">×</button></div>`).join('')}<div class="nav" style="margin:6px 0 0"><button type="button" class="sv" data-fpbadd>+ Add a best time</button></div>${(L||[]).some(x=>x.t)?`<h4 style="margin:14px 0 6px">How should your plan start?</h4><div class="lvlc">${FGO.map(([v,l,d])=>`<button type="button" data-fgo="${v}" aria-pressed="${fitGo(L,o)===v}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>`:''}`;
+const fpbHTML=(L,o)=>`<p class="hint" style="margin:0 0 8px">Pick a distance and type your time as digits, like 2530 for 25:30. It's fine if it was a while ago: TrackKick starts you gently.</p>${(L||[]).map((x,i)=>`<div class="fpb"><select data-fpb="d" data-i="${i}" aria-label="Distance">${FPBD.map(([v,l])=>`<option value="${v}"${String(x.d)===v?' selected':''}>${l}</option>`).join('')}</select><input data-fpb="t" data-i="${i}" data-tm="h" aria-label="Time" placeholder="Time, e.g. 25:30" inputmode="numeric" value="${esc(tmVal(x.t,'h'))}"><select data-fpb="w" data-i="${i}" aria-label="When">${FPBW.map(([v,l])=>`<option value="${v}"${x.w===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="sv" data-fpbx="${i}" aria-label="Remove">×</button></div>`).join('')}<div class="nav" style="margin:6px 0 0"><button type="button" class="sv" data-fpbadd>+ Add a best time</button></div>${(L||[]).some(x=>x.t)?`<h4 style="margin:14px 0 6px">How should your plan start?</h4><div class="lvlc">${FGO.map(([v,l,d])=>`<button type="button" data-fgo="${v}" aria-pressed="${fitGo(L,o)===v}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>`:''}`;
 const FGO=[['ease','Ease me back in','3 weeks of comfortable runs, then harder sessions start bit by bit.'],['easy','Keep it easy','Only easy runs and longer easy runs. No harder sessions.'],['ready','I\'m ready now','Harder sessions from this week.']];
 /* the runner's choice, or by default: ease in unless they have a best time from this year */
 const fitGo=(L,o)=>(o&&o.fitgo)||((L||[]).some(x=>x.t&&x.w==='now')?'ready':'ease');
@@ -1320,7 +1332,7 @@ const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data
   <h4>First, how do you run? <span class="req">Pick one</span></h4><div class="lvlc">${lv('race','I race','Track meets, school or club team. Starts, sprints and race-pace sessions.')}${lv('fit','For fitness and fun','Easy runs, steady runs and simple intervals. No track or gear needed.')}</div>
   <div class="nav" style="margin:0 0 6px"><button type="button" class="sv" data-onbskip ${ONB.lvl?'':'disabled'}>Skip the rest for now</button></div><p class="hint" style="margin:0">${ONB.lvl?'Everything below is optional. Skip and you get a starter plan.':'Pick one to build your plan. Everything else is optional.'}</p>
   ${fit?`<h4>Your best times (optional)</h4>${fpbHTML(ONB.fpb,ONB)}`:`<h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
-  <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" inputmode="decimal" placeholder="e.g. 50.0" value="${esc(ONB.pb??S.p['pb'+ONB.main]??'')}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" inputmode="decimal" placeholder="e.g. 48.0" value="${esc(ONB.g??S.p['g'+ONB.main]??'')}"></div></div>
+  <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" data-tm="${tmSpec(ONB.main)}" inputmode="numeric" placeholder="e.g. ${tmEg(ONB.main)}" value="${esc(tmVal(ONB.pb??S.p['pb'+ONB.main]??'',tmSpec(ONB.main)))}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" data-tm="${tmSpec(ONB.main)}" inputmode="numeric" placeholder="e.g. ${tmEg(ONB.main)}" value="${esc(tmVal(ONB.g??S.p['g'+ONB.main]??'',tmSpec(ONB.main)))}"></div></div>
   <h4>What equipment do you have?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oeq="${k}" aria-pressed="${ONB.eq.includes(k)}">${esc(l)}</button>`).join('')}</div><p class="hint">Tap all that apply. Workouts that need something you don't have are left out.</p>`}
   ${fit?'':`<h4>What does your team have at practice?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oteq="${k}" aria-pressed="${ONB.teq.includes(k)}">${esc(l)}</button>`).join('')}</div>`}
   <h4>Age (optional)</h4><div class="grid2"><div><label for="ob-age">Runner's age</label><input id="ob-age" data-obt="age" inputmode="numeric" placeholder="e.g. 15" value="${esc(ONB.age??S.p.age??'')}"></div></div><p class="hint">Under 12s get short, playful runs and no gym. 12 to 14 get bodyweight strength only. Over 40s get more recovery and fewer reps.</p>
