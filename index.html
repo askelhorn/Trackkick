@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797040237">
+<meta name="tk-build" content="1797040595">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -440,6 +440,7 @@ w('Y','long','Easy fartlek','30 min easy with 6 × 30 s a bit quicker, still rel
 const GC={sprint:'S','400':'Q','800':'E',mid:'M',dist:'L',fit:'C',kid:'K',teen:'Y',senior:'O'};
 /* Weekly template per runner type: hard sessions by phase, a medium day, what easy days are, and the longer day. */
 const TPL={
+ s100:{build:['speed','speed'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',long:null,lift:{build:3,sharpen:2,race:1}},
  sprint:{build:['speed','se'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',long:null,lift:{build:3,sharpen:2,race:1}},
  '400':{build:['se','speed'],sharpen:['se','race'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:2,sharpen:2,race:1}},
  '800':{build:['race','int'],sharpen:['race','se'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:1}},
@@ -688,9 +689,10 @@ function plan(ws){
   const left=i=>{let m=0,who=null;for(const e of ev){if(e.pos<i&&e.eff>=3){const r=e.rec-(i-e.pos)*24;if(r>m){m=r;who=e}}}return {h:m,who}};
   const load=()=>ev.filter(e=>e.pos>=0&&e.pos<7).reduce((a,e)=>a+(e.eff>=4?1:e.eff===3?.5:0),0);
   const warns={},notes=[];
-  days.forEach(d=>{if(d.items.some(x=>x.mine&&!x.done&&(x.k==='hard'||x.k==='race'))){const l=left(d.i);if(l.h>0)warns[d.i]='You may still be recovering from '+l.who.name+' (about '+Math.round(l.h)+' h left). Go a bit easier if you can.'}});
+  days.forEach(d=>{if(d.items.some(x=>x.mine&&!x.done&&(x.k==='hard'||x.k==='race'))){const l=left(d.i);if(l.h>=12)warns[d.i]='You may still be recovering from '+l.who.name+' (about '+Math.round(l.h)+' h left). Go a bit easier if you can.'}});
   const M=S.p.main,S2=S.p.second;
-  const T=TPL[grp(M)],swN=i=>(S.swaps&&S.swaps[days[i].key])||0,swd=x=>(x.sw=1,x);
+  /* 100m runners: more pure speed than 200m runners, who need more speed endurance */
+  const T=grp(M)==='sprint'&&M==='100'?TPL.s100:TPL[grp(M)],swN=i=>(S.swaps&&S.swaps[days[i].key])||0,swd=x=>(x.sw=1,x);
   /* today and later: ↻ on a usual run cycles through other workouts of a similar effort, then back to the usual run */
   days.forEach(d=>{const j=d.items.findIndex(x=>x.fx);if(j<0||DONE[d.i])return;const n=swN(d.i);if(!n)return;const u=d.items[j],e=u.eff,code=GC[grp(M)];
     const raw=e>=4?[...T.build||[],...T.sharpen||[],'race','se','int','speed']:e===3?[T.med,'tempo','hill','speed']:[T.easy,'long',T.med];
@@ -702,7 +704,7 @@ function plan(ws){
   AVOID=[...COV].filter(c=>AVRX[c]).length?new RegExp([...COV].filter(c=>AVRX[c]).map(c=>AVRX[c].source).join('|'),'i'):null;
   const covNote=new Set();
   const adj=(E,ty)=>{if(!COV.has(ty))return ty;const gr=grp(E),code=GC[gr];const alt=(FALL[ty]||[]).find(t=>!COV.has(t)&&W.some(x=>x.ty===t&&x.g.split(' ').includes(code)));if(alt){covNote.add(covBy[ty]);return alt}return ty};
-  const want0=mi>=0?(mi>=3?[[M,T.race[0]]]:[]):[[M,T[ph][0]],S2?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
+  const want0=mi>=0?(mi>=3?[[M,T.race[0]]]:[]):[[M,T[ph][0]],S2&&!(grp0(M)==='sprint'&&DIST(S2)>400)?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
   const want=want0.map(([E,ty])=>[E,adj(E,ty)]);
   if(COV.has('starts')&&want0.some(w=>w[1]==='speed'))covNote.add(covBy.starts);
   if(covNote.size)notes.push('Planned around what '+[...covNote].join(' and ')+' already covers.');
@@ -764,15 +766,18 @@ function plan(ws){
    while(room>0){const c=fr.filter(d=>!ez.has(d.i));if(!c.length)break;c.sort((a,b)=>gapTo(b.i)-gapTo(a.i)||(hardAt(a.i-1)-hardAt(b.i-1))||a.i-b.i);ez.add(c[0].i);room--}
    fr.forEach(d=>{if(!ez.has(d.i))d.items.push(sess('rest',ph,v))})}
     days.forEach(d=>{if(free(d.i)){const l=left(d.i),x=swd(qs(M,T.easy,ph,WK+d.i+swN(d.i),'easy'));d.items.push(x)}d.warn=warns[d.i];
-    let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>0&&!warns[d.i])d.rec=d.items.some(x=>!x.mine&&(x.k==='hard'||x.k==='med'))?'About '+Math.round(l.h)+' h of recovery left from '+l.who.name+'. Warm up well and ease off if your legs feel flat.':'Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
+    let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>=12&&!warns[d.i])d.rec=d.items.some(x=>!x.mine&&(x.k==='hard'||x.k==='med'))?'About '+Math.round(l.h)+' h of recovery left from '+l.who.name+'. Warm up well and ease off if your legs feel flat.':'Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
   /* weight room: never on hard days or the day before one, never in the last 2 days before a meet.
      Power lifts (needs fresh legs) go before the easy run; strength and stability go after it. */
-  const nL=AB==='kid'?0:Math.max(0,Math.min((T.lift||{})[ph]||0,LV==='new'||AB==='teen'?1:LV==='some'?2:9)-(COV.has('lift')?1:0));
+  /* sprinters are power athletes: one more gym day than others at each level, and on short running weeks a gym session can go on a rest day */
+  const SPG=grp(M)==='sprint';
+  const nL=AB==='kid'?0:Math.max(0,Math.min((T.lift||{})[ph]||0,(LV==='new'||AB==='teen'||AB==='senior'?1:LV==='some'?2:9)+(SPG&&AB!=='senior'?1:0))-(COV.has('lift')?1:0));
   if(nL){const isHard=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race');
-    const rank=d=>{if(DONE[d.i]||isHard(d.i)||d.items.some(x=>x.k==='rest'||(x.ty==='long'&&LKM)))return -1;if(mi>=0&&d.i>=mi-2)return -1;
+    const rank=d=>{if(DONE[d.i]||isHard(d.i)||d.items.some(x=>x.ty==='long'&&LKM)||d.items.some(x=>x.sick))return -1;if(d.items.some(x=>x.k==='rest'))return SPG&&!(mi>=0&&d.i>=mi-2)&&!isHard(d.i+1)&&!(d.i===6&&isHard(0))?.5:-1;if(mi>=0&&d.i>=mi-2)return -1;
       if(isHard(d.i+1)||(d.i===6&&isHard(0)))return -1;return d.items.some(x=>x.k==='med')?2:isHard(d.i-1)?1.5:1};
     const cands=days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i),picks=[];
-    for(const gap of [2,1])for(const c of cands){if(picks.length>=nL)break;if(picks.includes(c.d)||picks.some(p=>Math.abs(p.i-c.d.i)<gap))continue;picks.push(c.d)}
+    /* running days first, spaced out; a rest day only when that still leaves a day between gym sessions */
+    for(const [gap,rd] of [[2,0],[2,1],[1,0]])for(const c of cands){if(picks.length>=nL)break;if((c.r===.5)!==!!rd||picks.includes(c.d)||(picks.some(p=>p.i===c.d.i-1)&&picks.some(p=>p.i===c.d.i+1))||picks.some(p=>Math.abs(p.i-c.d.i)<gap))continue;picks.push(c.d)}
     picks.forEach((d,k)=>{const ln=WK+k*2+((S.swaps&&S.swaps[d.key+'L'])||0),gl=AB==='mast'?listFor(grp(M),'lift').filter(y=>!/clean|snatch|depth jump|box jump|bounds|max strength|heavy|power/i.test(y.t+' '+y.d)):[],x=gl.length?gl[ln%gl.length]:pickW(AB==='teen'?'teen':AB==='senior'?'senior':grp(M),'lift',ln),fresh=/power|olympic|plyo/i.test(x.t);
       const run=d.items.some(y=>y.k!=='lift'&&y.k!=='rest'),team=d.items.some(y=>y.mine);const order=!run?'':fresh&&!team?'before':'after';
       const it={k:'lift',lift:1,lk:d.key+'L',t:'Gym: '+x.t,base:x.t,d:x.d,order,
@@ -1320,9 +1325,9 @@ sheet.addEventListener('click',e=>{if(!sheet.dataset.ob)return;if(!e.target.clos
   const b=e.target.closest('[data-onb]');
   if(b){const k=b.dataset.onb,v=b.dataset.v;if(k==='main'&&v!==ONB.main){delete ONB.pb;delete ONB.g}ONB[k]=k==='days'?+v:v;if(k==='lvl'&&!S.p.exp)ONB.exp=v==='fit'?'new':'exp';if(k==='days')ONB.touched=true;onbAuto();showOnb();return}
   /* Skip: a starter plan from whatever was tapped so far (some experience, the recommended days) */
-  if(e.target.closest('[data-onbskip]')){if(!ONB.lvl)return;onbLvl();S.p.exp=ONB.exp||'some';if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
+  if(e.target.closest('[data-onbskip]')){if(!ONB.lvl)return;onbLvl();S.p.exp=ONB.exp||'some';if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main||(grp0(ONB.main)==='sprint'&&S.p.second&&DIST(S.p.second)>400))S.p.second=''}
     S.p.days=ONB.days||recDays(S.p.exp,S.p.main,S.p['pb'+S.p.main],S.p['g'+S.p.main]).n;S.p.eq=[...ONB.eq];S.p.teq=[...ONB.teq];S.p.onb=1;delete sheet.dataset.ob;norm();ev=S.p.main;changed=true;save();closeDetail();render();say('Here\'s a starter plan. Set your events, times and running days below whenever you like.');return}
-  if(e.target.closest('[data-onbgo]')){if(!ONB.lvl)return;onbLvl();S.p.exp=ONB.exp;S.p.days=ONB.days;if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main)S.p.second=''}
+  if(e.target.closest('[data-onbgo]')){if(!ONB.lvl)return;onbLvl();S.p.exp=ONB.exp;S.p.days=ONB.days;if(ONB.main){S.p.main=ONB.main;if(!S.p.events.includes(ONB.main))S.p.events.push(ONB.main);if(S.p.second===ONB.main||(grp0(ONB.main)==='sprint'&&S.p.second&&DIST(S.p.second)>400))S.p.second=''}
     if(ONB.pb!==undefined)S.p['pb'+ONB.main]=ONB.pb;if(ONB.g!==undefined)S.p['g'+ONB.main]=ONB.g;
     S.p.eq=[...ONB.eq];S.p.teq=[...ONB.teq];S.p.onb=1;delete sheet.dataset.ob;norm();ev=S.p.main;changed=true;save();closeDetail();render();say('Your plan is set for '+S.p.days+' running days a week.')}},true);
 $('sickb').onclick=()=>{const f=$('sickf');
