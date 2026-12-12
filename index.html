@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797039803">
+<meta name="tk-build" content="1797040237">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -831,7 +831,17 @@ function suggest(ws){PREF=null;const out=[],pref=[],evs=[S.p.main,S.p.second].fi
     const why=got?'Only '+got+' session'+(got===1?'':'s')+' with '+nm+' in 3 weeks':'No '+nm+' in 3 weeks';
     if(hasEq(q)&&(!Array.isArray(S.p.eq)||S.p.eq.includes(q))){pref.push(EQRX[q].source);out.push({q,t:why+'. '+lblE(ev)+' runners should do about '+need+'.'})}
     else if(team.includes(q))out.push({q,t:why+'. Your team has '+(q==='blocks'?'blocks':'wickets')+': ask to add '+(q==='blocks'?'6–8 block starts':'4–6 wicket runs')+(tday?' at '+tday+"'s practice":' at practice')+'.'});}
+  /* blocks and wickets come first. Only when neither needs a reminder, one grouped reminder for the other sprint basics (the biggest gap only). Blocks count as acceleration, wickets as top speed, and plyos and gym count together as power. */
+  if(!out.length&&S.p.lvl!=='fit'&&!AGEB()){const sp=evs.filter(e=>SPN.speed[e]);
+    if(sp.length){let best=null;for(const g of Object.keys(SPN)){const need=Math.max(...sp.map(e=>SPN[g][e]||0));if(!need)continue;const got=items.filter(t=>SPRX[g].test(t)).length;
+      if(got<need&&(!best||need-got>best.gap))best={g,gap:need-got,got,need,ev:sp.find(e=>(SPN[g][e]||0)===need)}}
+      if(best)out.push({q:best.g,x:1,t:(best.got?'Only '+best.got+' session'+(best.got===1?'':'s')+' with ':'No ')+SPNM[best.g]+' in 3 weeks. '+lblE(best.ev)+' runners should do about '+best.need+'. '+SPTIP[best.g]})}}
   PREF=pref.length?new RegExp(pref.join('|'),'i'):null;return out}
+/* the other sprint basics, grouped loosely, sessions per 3 weeks */
+const SPN={speed:{'100':2,'200':2,'400':1},se:{'100':1,'200':2,'400':3},power:{'100':2,'200':2,'400':2}};
+const SPRX={speed:/fly|flying|top speed|max ?v|wicket|\bbl?(?:ock|cok|okc|ok)s?\b|accel|starts?\b/i,se:/speed end|lactic|special end|effort [45]\/5|\b(?:150|200|250|300|350)s?\b/i,power:/gym|lift|squat|weights|plyo|bound|hops?\b|jumps?\b|clean|deadlift/i};
+const SPNM={speed:'speed work (starts, flys or wickets)',se:'speed endurance (150s to 300s)',power:'power work (plyos or gym)'};
+const SPTIP={speed:'Short, fast and fully rested.',se:'It holds your form when you get tired late in the race.',power:'Plyos and strength go together, so either counts.'};
 /* ---------- render ---------- */
 /* five difficulty colours, matching the 1-5 effort scale */
 const lvOf=x=>{if(x.k==='rest'||x.k==='lift'||x.k==='race'||x.sick)return 0;if(x.mine)return x.eff||{easy:2,med:3,hard:4}[x.k]||0;
@@ -889,7 +899,7 @@ function render(){
   const sug=suggest(ws);
   const {days,ph,wo,mi,notes,hc}=plan(ws);PREF=null;
   {const txt=days.flatMap(d=>d.items.filter(x=>!x.missed).map(x=>(x.t||'')+' '+(x.d||''))).join(' ');
-   const lines=sug.map(g=>g.t+(PREF===null&&hasEq(g.q)&&!/team has/.test(g.t)?(EQRX[g.q].test(txt)?' This week has a session with them.':' Add '+(g.q==='blocks'?'6 block starts':'4 wicket runs')+' to the start of a speed day.'):''));
+   const lines=sug.map(g=>g.t+(g.x?'':PREF===null&&hasEq(g.q)&&!/team has/.test(g.t)?(EQRX[g.q].test(txt)?' This week has a session with them.':' Add '+(g.q==='blocks'?'6 block starts':'4 wicket runs')+' to the start of a speed day.'):''));
    WTIPS=lines}
   if(S.p.lvl==='fit')WTIPS=[];fitView();
   DAYMAP={};days.forEach(d=>DAYMAP[d.key]=d);
