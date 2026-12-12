@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797041108">
+<meta name="tk-build" content="1797041356">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,7 +52,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .cues{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
 .cues li{display:block}.cues .cue{width:100%;text-align:left;color:inherit;font:inherit;border:0;min-height:44px;display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:baseline;background:#00000026;border-radius:10px;padding:8px 12px}
 .laps{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:6px}
-.laps h3{grid-column:1/-1;font-size:20px;margin:4px 0 0}
+.laps h3{grid-column:1/-1;font-size:20px;margin:4px 0 0}.laps .lapd{grid-column:1/-1}.laps .lapd summary{cursor:pointer;font:700 20px 'Barlow Condensed',sans-serif;list-style:none}.laps .lapd summary::-webkit-details-marker{display:none}.laps .lapd summary::after{content:' ▾';opacity:.8}.laps .lapd[open] summary::after{content:' ▴'}.laps .lapg{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:6px;margin-top:8px;background:none;padding:0;border-radius:0;animation:none}
 .laps div{background:#00000026;border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums}
 .laps small{display:block;font-size:13px;opacity:.85}.laps b{font:700 20px "Barlow Condensed",sans-serif;white-space:nowrap}.laps i{display:block;font-style:normal;font-size:13px;opacity:.85;white-space:nowrap}
 .swap .laps div{animation:rise .45s both .2s}
@@ -168,9 +168,10 @@ body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!i
   <section class="band wrap">
     <div class="moved" id="moved" hidden><p style="margin:0"><b>TrackKick has a new home: trackkick.ca.</b> To take your plan, runs and Strava connection with you:</p><ol style="margin:0;padding-left:20px"><li>Tap <b>Get my move code</b>, then <b>Copy code</b> (or write it down).</li><li>Tap <b>Open trackkick.ca</b> (or type trackkick.ca in Safari or Chrome) and add it to your home screen.</li><li>Open the new TrackKick app, paste or type the code into the box at the top and tap <b>Bring it over</b>.</li></ol><div class="mvrow"><button type="button" class="pri" id="movego">Get my move code</button><a class="btnl" href="https://trackkick.ca/" target="_blank" rel="noopener">Open trackkick.ca</a></div><p id="movest" class="hint" style="margin:0" hidden></p><p id="movecode" class="mvcode" hidden></p><button type="button" id="movecopy" hidden>Copy code</button></div>
     <div class="wkh"><h2 id="wk">This week</h2><div class="nav" style="margin:0"><label class="sv btnl" for="imp" title="Garmin CSV, GPX or TCX files">Import runs</label><input type="file" id="imp" accept=".csv,.gpx,.tcx" multiple hidden><button id="strava" class="sv">Pull from Strava</button></div></div>
-    <div class="keyrow"><p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p><button id="sickb" class="linkb sickl" type="button" aria-expanded="false">I'm sick</button></div>
+    <div class="keyrow"><p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p></div>
     <p class="banner" id="banner" role="status" hidden></p>
     <details class="wkc" id="wkc" hidden><summary id="wkcs"></summary><div id="wkcb"></div></details>
+    <div class="sickrow"><button id="sickb" class="linkb sickl" type="button" aria-expanded="false">I'm sick</button></div>
     <div id="sickf" class="lg" hidden><p style="margin:0"><b>Sorry you're sick.</b> What should your plan do until you're better?</p><div class="nav" style="margin:0"><button type="button" class="pri" data-sk="1">Easier workouts</button><button type="button" data-sk="2">Move workouts until I'm better</button></div><p class="hint" style="margin:0">Tap "I'm better" when you're over it.</p></div>
     <ul class="week" id="week"></ul>
     <p class="note">Hard sessions wait until your recovery time is up. Starter numbers are an example: change them below.</p>
@@ -240,7 +241,7 @@ function norm(){const p=S.p;
   if(!p.events.includes(p.main))p.main=p.events[0];
   if(p.second&&(!p.events.includes(p.second)||p.second===p.main))p.second='';}
 norm();
-let lastEv=null,selSeg=null;
+let lastEv=null,selSeg=null,lapOpen=false;
 const PLANS={'60':[[0,20,'Drive out low'],[20,40,'Rise and accelerate'],[40,60,'Top speed, run through the line',1]],
  '100':[[0,30,'Drive out low'],[30,60,'Rise and accelerate'],[60,100,'Hold form, run through the line',1]],
  '200':[[0,50,'Attack the bend'],[50,100,'Build speed off the curve'],[100,150,'Float, stay relaxed'],[150,200,'Drive the arms to the line',1]],
@@ -931,8 +932,10 @@ function render(){
    $('cues').innerHTML=planOf(e).map((c,n,a)=>{const on=selSeg===null?(n===a.length-1&&c[3]):selSeg===n;return `<li><button class="cue${on?' kick':''}" data-seg="${n}" aria-pressed="${selSeg===n}"><small>${c[0]}–${c[1]}m</small><b>${esc(c[2])}</b><em>${isFinite(g)?esc('at '+c[1]+'m '+fmt(g*splitAt(e,c[1]))):''}</em>${selSeg===n&&TIPS[e]&&TIPS[e][n]?`<span class="tip">${esc(TIPS[e][n])}</span>`:''}</button></li>`}).join('');
    {const LP=S.p.indoor?200:400;let html='';
     if(D>400&&isFinite(g)){const pts=[];let m=D%LP||LP;while(m<=D+.1){pts.push(m);m+=LP}
-      let prev=0;html='<h3>Lap by lap'+(S.p.indoor?' (200m indoor laps)':'')+'</h3>'+pts.map((m,n)=>{const t=g*splitAt(e,Math.min(m,D)),lt=t-prev;prev=t;
-        return `<div><small>${m>=D-.1?'Finish':'At '+Math.round(m)+'m'}</small><b>${esc(fmt(t))}</b><i>${n===0&&m!==LP?'':'lap '+esc(fmt(lt))}</i></div>`}).join('')}
+      let prev=0;const cells=pts.map((m,n)=>{const t=g*splitAt(e,Math.min(m,D)),lt=t-prev;prev=t;
+        return `<div><small>${m>=D-.1?'Finish':'At '+Math.round(m)+'m'}</small><b>${esc(fmt(t))}</b><i>${n===0&&m!==LP?'':'lap '+esc(fmt(lt))}</i></div>`}).join('');
+      /* long races (more than 4 laps) fold the splits away until tapped */
+      html=pts.length>4?`<details class="lapd"${lapOpen?' open':''}><summary>Lap by lap: ${pts.length} laps${S.p.indoor?' (200m indoor)':''}</summary><div class="lapg">${cells}</div></details>`:'<h3>Lap by lap'+(S.p.indoor?' (200m indoor laps)':'')+'</h3>'+cells}
     $('laps').innerHTML=html;$('laps').hidden=!html}
    if(lastEv!==e){const fb=$('focusbox');fb.classList.remove('swap');void fb.offsetWidth;fb.classList.add('swap');lastEv=e}}
   const tk=keyOf(today);
@@ -1031,6 +1034,7 @@ function draw(){
   <text x="${cx}" y="${cy-2}" text-anchor="middle" style="font:700 ${Math.min(56,H*.22)}px 'Barlow Condensed',sans-serif;fill:#fff">${esc(fmt(g))}</text>
   <text x="${cx}" y="${cy+Math.min(56,H*.22)*.55}" text-anchor="middle" style="font:500 ${fs}px Barlow,sans-serif;fill:#ffffffd0">${lblE(ev)} goal${D>=LAP*2&&W>=520?', '+(+(D/LAP).toFixed(2))+' laps':''}${ind?(W<520?' · indoor':' · indoor 200m track'):''}</text>`;
 }
+$('laps').addEventListener('toggle',e=>{if(e.target.classList.contains('lapd'))lapOpen=e.target.open},true);
 const ro=new ResizeObserver(draw);ro.observe($('fig'));
 
 /* ---------- saving ---------- */
