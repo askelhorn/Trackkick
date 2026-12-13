@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797127062">
+<meta name="tk-build" content="1797127083">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -189,13 +189,6 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
 
   <section class="band cols">
     <div>
-      <h2>Runs you already do</h2>
-      <p class="hint">Team practice, races, fun runs. Rate each 1–5 and add your watch's recovery hours if you have them. TrackKick plans around them.</p>
-      <div id="fixed"></div>
-      <div class="nav" style="margin:0"><button id="addfx">+ Add a run by hand</button><button id="pastefx" aria-expanded="false">Paste a schedule</button><button id="habitfx" hidden>Fill from my Strava runs</button></div>
-      <div id="pastebox" class="lg" hidden style="margin-top:10px"><label for="pastetxt">Paste your coach's schedule or group-chat message</label><textarea id="pastetxt" rows="5" placeholder="Mon: block starts and flys&#10;Tue: tempo 8 x 200&#10;Thu: 3 x 300 hard&#10;Sat: 10k long run"></textarea><p class="hint" style="margin:0">TrackKick finds the days and the type of workout. Days you paste replace what's there; other days stay. Check the effort after.</p><div class="nav" style="margin:0"><button class="pri" id="pastego" type="button">Fill in my runs</button></div></div>
-    </div>
-    <div>
       <h2 id="evh">Your events and times</h2>
       <p class="hint raceonly">Tap the events you run. Leave a best time blank if you haven't raced it yet.</p>
       <div class="fitonly" id="fitpbs"></div>
@@ -212,6 +205,13 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
       <div class="pastemv" id="mvset"><label for="mvin">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
       <div class="nav"><button id="bk">Download backup</button><label class="btnl" for="rs" style="border-color:var(--line)">Restore backup</label><input type="file" id="rs" accept=".json" hidden></div>
       <p class="pbs">Run data from Strava: <b>Powered by Strava</b>. TrackKick is not made or backed by Strava. <a href="privacy" style="color:inherit">Privacy</a></p>
+    </div>
+    <div>
+      <h2>Runs you already do</h2>
+      <p class="hint">Team practice, races, fun runs. Rate each 1–5 and add your watch's recovery hours if you have them. TrackKick plans around them.</p>
+      <div id="fixed"></div>
+      <div class="nav" style="margin:0"><button id="addfx">+ Add a run by hand</button><button id="pastefx" aria-expanded="false">Paste a schedule</button><button id="habitfx" hidden>Fill from my Strava runs</button></div>
+      <div id="pastebox" class="lg" hidden style="margin-top:10px"><label for="pastetxt">Paste your coach's schedule or group-chat message</label><textarea id="pastetxt" rows="5" placeholder="Mon: block starts and flys&#10;Tue: tempo 8 x 200&#10;Thu: 3 x 300 hard&#10;Sat: 10k long run"></textarea><p class="hint" style="margin:0">TrackKick finds the days and the type of workout. Days you paste replace what's there; other days stay. Check the effort after.</p><div class="nav" style="margin:0"><button class="pri" id="pastego" type="button">Fill in my runs</button></div></div>
     </div>
   </section>
   <section class="setsec" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="seth">
