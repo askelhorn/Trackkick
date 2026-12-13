@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797126911">
+<meta name="tk-build" content="1797127062">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -206,7 +206,7 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
         <div class="raceonly"><label for="meet">Next meet</label><input id="meet" type="date"></div>
         <div class="raceonly"><label for="second">Second event</label><select id="second"></select></div>
         <div><label for="lvl">Running for</label><select id="lvl"><option value="race">Racing</option><option value="fit">Fitness and fun</option></select></div>
-        <div id="lrw" class="raceonly" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select><label for="lreff" style="margin-top:8px">How hard the long run feels for you</label><select id="lreff"><option value="2">Easy: a hard workout the next day is fine</option><option value="3">Moderate: keep the next day lighter</option><option value="4">Hard: treat it like a hard day</option></select></div>
+        <div id="lrw" class="raceonly" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select></div>
       </div>
       <p class="note">Type times like 56.2 or 2:14.8. Heart rate is optional; with it, TrackKick checks your easy runs really were easy. <span class="save" id="save">Saved on this phone.</span></p>
       <div class="pastemv" id="mvset"><label for="mvin">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
@@ -790,7 +790,7 @@ function plan(ws,skip){
   const LKM=AB==='kid'?0:Math.min(AB==='teen'?8:99,S.p.events.some(e=>DIST(e)>=800)&&+S.p.lrkm||0);
   if(LKM&&!COV.has('long')){const ld=[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1));
     if(ld!==undefined){const km=ph==='race'?Math.round(LKM/2):LKM;days[ld].items.push({k:'easy',ty:'long',t:dist(km)+' long run',d:(ph==='race'?'Meet week, so half the usual distance. ':'')+km+' km at an easy, chatty pace for endurance. Finish with 4 relaxed strides.',pz:easyPace()});
-      const le=+S.p.lreff||2,lr={2:0,3:24,4:40}[le]||0;if(le>=3)ev.push({pos:ld,eff:le,rec:lr,name:FULL[ld]+"'s long run"},{pos:ld-7,eff:le,rec:lr,name:"last week's long run",ghost:1},{pos:ld+7,eff:le,rec:lr,name:"next week's long run",ghost:1})}}
+      /* how hard it was comes from the effort the runner logs on the run itself */}}
   want.forEach(([E,ty],qn)=>{
     let vv=WK+qn*3,sx=qs(E,ty,ph,vv,'hard');for(let k=0;k<6&&used.has(sx.t);k++){vv++;sx=qs(E,ty,ph,vv,'hard')}
     if(load()>=MAXH){notes.push('Skipped '+sx.t.toLowerCase()+' to keep hard days manageable.');return}
@@ -1157,7 +1157,7 @@ function render(){
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
   ['meet','maxhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});$('maxhrl').textContent=S.p.maxAuto?'Max HR (from your Strava runs, change it if you know yours)':'Max HR (optional)';
   $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('sickb').classList.toggle('pri',!!S.sickNow);
-  $('wu').value=WU();$('du').value=DU();setPlace();$('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';$('lreff').value=S.p.lreff||'2';$('lreff').disabled=!S.p.lrkm;
+  $('wu').value=WU();$('du').value=DU();setPlace();$('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';
   {const mine=Array.isArray(S.p.eq)?S.p.eq:EQ.map(x=>x[0]),team=Array.isArray(S.p.teq)?S.p.teq:[];
    const box=(a)=>EQ.map(([k,l])=>`<label><input type="checkbox" data-eq="${k}"${a.includes(k)?' checked':''}> ${esc(l)}</label>`).join('');
    const sum=a=>a.length?a.length===EQ.length?'All':a.length+' selected':'None';
@@ -1372,7 +1372,7 @@ $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)retur
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
-['meet','maxhr','age','main','second','lvl','exp','days','lrkm','lreff','wu','du','setpos'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+['meet','maxhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
