@@ -1364,8 +1364,7 @@ function render(){
    const lg=wkKeys.map(k=>S.logs[k]).filter(l=>l&&hasRunLog(l)),km=lg.reduce((a,l)=>a+(parseFloat(l.km)||0),0);
    const T=[[runD,runD===1?'running day':'running days'],[hard,hard===1?'hard day':'hard days'],[gym,gym===1?'gym day':'gym days'],[rest,rest===1?'rest day':'rest days'],km>0?[dist(km),'logged so far ('+lg.length+(lg.length===1?' run)':' runs)')]:[lg.length,lg.length===1?'run logged':'runs logged']];
    if(S.p.lvl!=='fit'&&S.p.meet&&S.p.meet>=tk){const n=Math.round((parseKey(S.p.meet)-parseKey(tk))/864e5);T.push([n===0?'Today':n,n===0?'next meet':n===1?'day to your next meet':'days to your next meet'])}
-   const td=days.find(d=>d.key===tk),tx=td&&(td.items.find(x=>x.k!=='rest'&&!x.mob)||td.items[0]);
-   $('glance').innerHTML=`<h3>${days[0].key<=tk&&tk<=days[6].key?'This week':'That week'} at a glance</h3><div class="glg">${T.map(t=>`<div><b>${esc(String(t[0]))}</b><span>${esc(t[1])}</span></div>`).join('')}</div>${tx?`<p class="gltd">Today: <b>${esc(tx.t||'')}</b></p>`:''}`}
+   $('glance').innerHTML=`<h3>${days[0].key<=tk&&tk<=days[6].key?'This week':'That week'} at a glance</h3><div class="glg">${T.map(t=>`<div><b>${esc(String(t[0]))}</b><span>${esc(t[1])}</span></div>`).join('')}</div>`}
   const place={};days.forEach(d=>d.items.forEach(x=>{if(!x.mine&&x.k==='hard')place[x.t]=d.i}));
   const msg=[];
   if(changed&&lastPlace&&lastOff===off){for(const t in place)if(lastPlace[t]!==undefined&&lastPlace[t]!==place[t])msg.push(t+' moved to '+FULL[place[t]]+'.');for(const t in place)if(lastPlace[t]===undefined)msg.push(t+' added on '+FULL[place[t]]+'.');for(const t in lastPlace)if(place[t]===undefined)msg.push(t+' taken out to keep the week manageable.')}
