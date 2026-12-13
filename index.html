@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797041665">
+<meta name="tk-build" content="1797120463">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,7 +80,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .eqlist{display:grid;gap:2px;padding:2px 10px 8px}.eqlist label{display:flex;gap:8px;align-items:center;min-height:38px;font-weight:500;font-size:14px;line-height:1.25}.eqlist input{flex:none}.eqlist label{white-space:normal;overflow:visible;text-overflow:clip;margin:0;min-height:34px;padding:0}.eqlist input{width:20px;height:20px;accent-color:var(--red)}
 #pastetxt{width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .sugg{margin:0 0 12px;padding:10px 12px;border-left:4px solid #5bc0de;background:#5bc0de14;border-radius:8px;font-size:15px;line-height:1.45}
-.moved{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border:1px solid #5ec8b8;border-radius:12px;background:rgba(94,200,184,.1)}[hidden]{display:none!important}.mvrow{display:flex;gap:8px;flex-wrap:wrap;width:100%}.mvrow>*{flex:1 1 130px;white-space:nowrap;text-align:center;box-sizing:border-box;margin:0}.moved{box-sizing:border-box;max-width:100%;overflow:hidden}.mvrow a{text-decoration:none;color:inherit}.mvcode{user-select:all;-webkit-user-select:all;margin:0;font:700 34px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.18em;color:#8fe3d6}.pastemv{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.pastemv input{flex:1;min-width:0}.keyrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:0 0 10px}.keyrow .lvkey{margin:0}.linkb{background:none;border:0;padding:4px 0;color:var(--mute);text-decoration:underline;font-size:13px;min-height:0;cursor:pointer}.sickl{color:var(--red2);font-size:15px;font-weight:600}.wkc{margin:0 0 12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:color-mix(in srgb,var(--gold) 10%,var(--bg));border-radius:12px;padding:10px 14px}.wkc summary{cursor:pointer;font-weight:600;list-style:none}.wkc summary::-webkit-details-marker{display:none}.wkc summary::after{content:' ▾';color:var(--mute)}.wkc[open] summary::after{content:' ▴'}.wkc #wkcb p{margin:8px 0 0;line-height:1.45}.wkc .tip{border-left:3px solid #5bc0de;padding-left:8px}#banner{transition:opacity .6s}#banner.fade{opacity:0}#strava:not(.on){background:#fc4c02;border-color:#fc4c02;color:#fff;font-weight:700}#strava.on{border-color:var(--line);color:var(--mute)}.svl{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:#fc4c02}.pbs{font-size:12px;color:var(--mute);margin:8px 0 0}.pbs b{color:#fc4c02}.sickrow{display:flex;justify-content:flex-start;margin:0 0 10px}.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.moved{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border:1px solid #5ec8b8;border-radius:12px;background:rgba(94,200,184,.1)}[hidden]{display:none!important}.mvrow{display:flex;gap:8px;flex-wrap:wrap;width:100%}.mvrow>*{flex:1 1 130px;white-space:nowrap;text-align:center;box-sizing:border-box;margin:0}.moved{box-sizing:border-box;max-width:100%;overflow:hidden}.mvrow a{text-decoration:none;color:inherit}.mvcode{user-select:all;-webkit-user-select:all;margin:0;font:700 34px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.18em;color:#8fe3d6}.pastemv{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.pastemv input{flex:1;min-width:0}.keyrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:0 0 10px}.keyrow .lvkey{margin:0}.linkb{background:none;border:0;padding:4px 0;color:var(--mute);text-decoration:underline;font-size:13px;min-height:0;cursor:pointer}.sickl{color:var(--red2);font-size:15px;font-weight:600}.wkc{margin:0 0 12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:color-mix(in srgb,var(--gold) 10%,var(--bg));border-radius:12px;padding:10px 14px}.wkc summary{cursor:pointer;font-weight:600;list-style:none}.wkc summary::-webkit-details-marker{display:none}.wkc summary::after{content:' ▾';color:var(--mute)}.wkc[open] summary::after{content:' ▴'}.wkc #wkcb p{margin:8px 0 0;line-height:1.45}.wkc .tip{border-left:3px solid #5bc0de;padding-left:8px}#banner{transition:opacity .6s}#banner.fade{opacity:0}#strava:not(.on){background:#fc4c02;border-color:#fc4c02;color:#fff;font-weight:700}#strava.on{border-color:var(--line);color:var(--mute)}.svl{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:#fc4c02}.pbs{font-size:12px;color:var(--mute);margin:8px 0 0}.pbs b{color:#fc4c02}.sickrow{display:flex;justify-content:flex-start;gap:4px 18px;flex-wrap:wrap;margin:0 0 10px}.injf{display:flex;flex-direction:column;gap:10px}.injf p{margin:0}.injfig{display:flex;justify-content:center;background:#1d6b5f;border-radius:14px;padding:6px}.injfig svg{width:min(100%,300px);height:auto;touch-action:manipulation}.injfig [data-part]{cursor:pointer}.injfig .hl{opacity:0;transition:opacity .15s}.injfig [data-part].on .hl{opacity:1}.injparts{display:flex;flex-wrap:wrap;gap:6px}.injparts button,.injscale button{min-height:36px;padding:4px 10px;border-radius:999px;font-size:14px}.injparts button[aria-pressed=true]{background:var(--red2);border-color:var(--red2);color:#fff}.injscale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.injscale button{padding:0;border-radius:8px;font-weight:700;color:#111;border:2px solid transparent;background:hsl(calc(130 - var(--v)*13),70%,55%)}.injscale button[aria-pressed=true]{border-color:#fff;outline:2px solid var(--red2);transform:scale(1.08)}.plnd{margin-top:8px;opacity:.6}.plnd>small{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px}.plnd .it h3{font-size:16px}.plnd .it p{font-size:13px;margin:2px 0 0}.injflags{display:flex;flex-direction:column;gap:6px;font-size:14px}.injflags label{display:flex;gap:8px;align-items:center}.injflags input{width:20px;height:20px;flex:none}.injbad{border:1px solid #e5484d;background:#e5484d22;color:#ffb3b5;border-radius:10px;padding:8px 10px;font-weight:600}.lvkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font-size:13px;color:var(--mute)}.lvkey span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .lvkey .l1{--c:#5bc0de}.lvkey .l2{--c:#5fbf86}.lvkey .l3{--c:#f5c53b}.lvkey .l4{--c:#f2662e}.lvkey .l5{--c:#e5392f}.it.med{border-color:#f5a33b}.opn{cursor:pointer;border-radius:10px}.opn:hover .more,.opn:focus-visible .more{color:var(--ink)}.opn:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
 .more{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--mute)}
 #sheet{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}#sheet[hidden]{display:none}
@@ -115,7 +115,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .fx button{padding:0}.fx .dy{grid-area:1/1}.fx .ti{grid-area:1/2/2/4}.fx .rm{grid-area:1/4;border:0}.fx .dt{grid-area:2/1/3/5}.fx .k{grid-area:3/1/4/3}.fx .rc{grid-area:3/3/4/5}.fx .fo{grid-area:4/1/5/5}
 .hrw{font-size:14px;color:var(--red2);margin-top:6px}
 .banner{background:color-mix(in srgb,var(--gold) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);border-radius:12px;padding:12px 14px;margin:0 0 14px}
-.banner[hidden]{display:none}/* notices float over the page at the top, so nothing below jumps when they come and go */
+.banner[hidden]{display:none}.tmp{display:flex;align-items:center;gap:3px}.tmp select{flex:1 1 0;min-width:0;padding-left:6px;padding-right:2px}.tmp i{font-style:normal;font-weight:700;opacity:.7}/* notices float over the page at the top, so nothing below jumps when they come and go */
 #banner{position:fixed;top:12px;left:12px;right:12px;max-width:520px;margin:0 auto;z-index:60;box-shadow:0 6px 24px #0008;background:color-mix(in srgb,var(--gold) 22%,#141210)}.banner.bad{background:#5a1712;border-color:#e5484d;color:#ffd7d5}.banner span{color:var(--mute)}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 .save{font-size:14px;color:var(--mute)}
@@ -137,10 +137,15 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .modet{display:flex;border:1.5px solid #ffffff88;border-radius:10px;overflow:hidden}.modet button{min-height:34px;padding:0 10px;font-size:13px;border:0;border-radius:0}.modet button[aria-pressed=true]{background:#fff;color:var(--red)}
 body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!important}body.fit .top>.focus,body.fit .top>.trk,body.fit #phase{display:none!important}
 .fitcard{grid-area:r;align-self:center;display:flex;flex-direction:column;gap:12px;align-items:stretch;background:#0000002e;border:1px solid #ffffff40;border-radius:16px;padding:14px 16px;color:#fff}
-@media(min-width:801px){.fitcard{margin-top:34px}}.fhwrap{position:relative}.crop{position:fixed;inset:0;z-index:70;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px}.crop-in{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;align-items:center;max-width:320px;width:100%}.crop-in h3{margin:0;font-size:18px}
-.crop-v{position:relative;width:260px;height:260px;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;background:#222}.crop-v img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}.crop-m{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #000000a0;pointer-events:none}.crop-z{display:flex;gap:10px;align-items:center;width:100%;font-size:14px}.crop-z input{flex:1;accent-color:var(--red);min-height:0;padding:0;border:0}.facebtn{position:absolute;top:6px;left:0;min-height:32px;padding:0 10px;font-size:13px;border-radius:999px;background:#00000040;border:1.5px solid #ffffffaa;color:#fff}.fithero{cursor:pointer;display:block;width:min(100%,250px);height:auto;margin:0 auto 4px}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
+@media(min-width:801px){.fitcard{margin-top:34px}body.fit .top{grid-template-columns:minmax(0,1fr);grid-template-areas:'l' 'r'}body.fit .top>.fitcard{justify-self:center;width:min(100%,640px);margin-top:4px}}.fhwrap{position:relative}.crop{position:fixed;inset:0;z-index:70;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px}.crop-in{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;align-items:center;max-width:320px;width:100%}.crop-in h3{margin:0;font-size:18px}
+.crop-v{position:relative;width:260px;height:260px;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;background:#222}.crop-v img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}.crop-m{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #000000a0;pointer-events:none}.crop-z{display:flex;gap:10px;align-items:center;width:100%;font-size:14px}.crop-z input{flex:1;accent-color:var(--red);min-height:0;padding:0;border:0}.facebtn{position:absolute;top:6px;left:0;min-height:32px;padding:0 10px;font-size:13px;border-radius:999px;background:#00000040;border:1.5px solid #ffffffaa;color:#fff}.fithero{cursor:pointer;display:block;width:min(100%,250px);height:auto;margin:0 auto 4px}
+.minirun{position:absolute;top:4px;right:4px;width:clamp(58px,16%,92px);aspect-ratio:1;padding:4px;border-radius:50%;background:#0003;border:1.5px solid #fff6;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer}
+.minirun svg{width:100%;height:auto;display:block}
+.bigrun{display:none;position:absolute;inset:0;align-items:center;justify-content:center}.bigrun .fithero{width:auto;height:100%;max-width:100%}
+body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .minirun{border-radius:14px;aspect-ratio:1.6;width:clamp(70px,20%,110px)}
+@media(min-width:801px){body.runbig .top{grid-template-columns:minmax(0,.8fr) minmax(0,1.45fr)}body.runbig .top>.focus{zoom:.85}}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
 .fitico{flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:24px}
-.fpb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr) 44px;gap:6px;margin:0 0 6px}.fpb button{padding:0}
+.fpb{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;gap:6px;margin:0 0 10px}.fpb .tmp{grid-column:1/-1;order:5}.fpb button{padding:0}
 </style>
 </head>
 <body>
@@ -159,7 +164,7 @@ body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!i
   <div class="trk">
     <div class="segrow"><div class="seg" id="seg" role="group" aria-label="Race shown on track">
     </div><button id="indoor" class="inb">Indoor</button></div>
-    <div class="fig" id="fig"><svg id="trk" role="img" aria-label="Running track with goal split times"></svg></div>
+    <div class="fig" id="fig"><svg id="trk" role="img" aria-label="Running track with goal split times"></svg><div class="bigrun" id="bigrun"></div><button type="button" class="minirun" id="minirun" aria-label="Show your runner"></button></div>
   </div>
   <div class="fitcard fitonly" id="fitcard"></div>
   <div class="topbar" id="topbar"><div class="modet" role="group" aria-label="Plan type"><button type="button" data-mode="race">Race</button><button type="button" data-mode="fit">Casual</button></div></div>
@@ -172,7 +177,8 @@ body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!i
     <div class="keyrow"><p class="lvkey" aria-label="Difficulty colours"><span class="l1">Very easy</span><span class="l2">Easy</span><span class="l3">Medium</span><span class="l4">Hard</span><span class="l5">Very hard</span></p></div>
     <p class="banner" id="banner" role="status" hidden></p>
     <details class="wkc" id="wkc" hidden><summary id="wkcs"></summary><div id="wkcb"></div></details>
-    <div class="sickrow"><button id="sickb" class="linkb sickl" type="button" aria-expanded="false">I'm sick</button></div>
+    <div class="sickrow"><button id="sickb" class="linkb sickl" type="button" aria-expanded="false">I'm sick</button><button id="injb" class="linkb sickl" type="button" aria-expanded="false">Injured?</button></div>
+    <div id="injf" class="lg injf" hidden></div>
     <div id="sickf" class="lg" hidden><p style="margin:0"><b>Sorry you're sick.</b> What should your plan do until you're better?</p><div class="nav" style="margin:0"><button type="button" class="pri" data-sk="1">Easier workouts</button><button type="button" data-sk="2">Move workouts until I'm better</button></div><p class="hint" style="margin:0">Tap "I'm better" when you're over it.</p></div>
     <ul class="week" id="week"></ul>
     <p class="note">Hard sessions wait until your recovery time is up. Starter numbers are an example: change them below.</p>
@@ -232,7 +238,18 @@ function tmFmt(v,sp){const dec=sp==='h'?0:+sp||0,hrs=sp==='h';let dg=String(v||'
   const mm=rest.slice(-2),hh=rest.slice(0,-2);return hrs&&hh?(+hh)+':'+mm.padStart(2,'0')+':'+sec+f:(+rest)+':'+sec+f}
 function tmVal(v,sp){const t=parseT(v);if(!isFinite(t)||t<=0)return String(v||'');const dec=sp==='h'?0:+sp||0,k=Math.pow(10,dec),u=Math.round(t*k),fr=u%k,si=(u-fr)/k,m=Math.floor(si/60),sc=si%60;
   return tmFmt((m?(m>=60&&sp==='h'?Math.floor(m/60)+String(m%60).padStart(2,'0'):String(m))+String(sc).padStart(2,'0'):String(sc))+(dec?String(fr).padStart(dec,'0'):''),sp)}
-document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.tm==null)return;const v=tmFmt(t.value,t.dataset.tm);if(v!==t.value){t.value=v;try{t.setSelectionRange(v.length,v.length)}catch(x){}}},true);
+/* time pickers: like other running apps, pick minutes, seconds and hundredths from lists (phones show their wheel pickers), so nothing can be typed wrong.
+   A hidden box behind them holds the time as text (e.g. 2:14.8) and gets the same events a typed box would. */
+function tmPick(attrs,v,sp,id,ev){const dec=sp==='h'?0:+sp||0,hrs=sp==='h',t=parseT(v),has=isFinite(t)&&t>0;
+  const k=Math.pow(10,dec),u=has?Math.round(t*k):0,f=u%k,si=(u-f)/k,h=Math.floor(si/3600),m=hrs?Math.floor(si/60)%60:Math.floor(si/60),sc=si%60;
+  const showM=hrs||!['60','100'].includes(ev),mMax=hrs?59:dec===2?3:dec===1?20:59;
+  const sel=(part,lab,max,val,pad,pre)=>{let o=`<option value="">${lab}</option>`;for(let n=0;n<=max;n++)o+=`<option value="${n}"${has&&n===val?' selected':''}>${pre||''}${pad?String(n).padStart(pad,'0'):n}</option>`;return `<select data-tmp="${part}" aria-label="${lab}"${id?` id="${id}_${part}"`:''}>${o}</select>`};
+  return `<span class="tmp">${hrs?sel('h','hr',9,h)+'<i>:</i>':''}${showM?sel('m','min',mMax,m,hrs?2:0)+'<i>:</i>':''}${sel('s','sec',59,sc,showM?2:0)}${dec?'<i>.</i>'+sel('f',dec===2?'.00':'.0',k-1,f,dec,''):''}<input type="hidden" ${attrs} data-tpk="${sp}" value="${esc(has?String(v):'')}"></span>`}
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('select[data-tmp]'))return;const w=t.closest('.tmp'),hid=w.querySelector('input[data-tpk]'),sp=hid.dataset.tpk,dec=sp==='h'?0:+sp||0;
+  const g=p=>{const x=w.querySelector(`[data-tmp="${p}"]`);return x&&x.value!==''?+x.value:null},h=g('h'),m=g('m'),sc=g('s'),f=g('f');
+  let out='';if([h,m,sc,f].some(x=>x!==null)){const S2=String(sc||0),fs=dec?'.'+String(f||0).padStart(dec,'0'):'';
+    out=h?h+':'+String(m||0).padStart(2,'0')+':'+S2.padStart(2,'0')+fs:m?m+':'+S2.padStart(2,'0')+fs:S2+fs}
+  hid.value=out;hid.dispatchEvent(new Event('input',{bubbles:true}));hid.dispatchEvent(new Event('change',{bubbles:true}))});
 const fmt=t=>{if(!isFinite(t))return '–';if(t<60)return t.toFixed(1);const m=Math.floor(t/60);let s=(t-m*60).toFixed(1);if(s.length<4)s='0'+s;return m+':'+s};
 const today=new Date();today.setHours(0,0,0,0);
 const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x};
@@ -603,6 +620,7 @@ function detailHTML(d){
       const gp=S.p.gap||'';
       const gap=x.evs.length>1?sec('Between events',`<label for="gapsel">Time between your events</label><select id="gapsel" data-gap>${[['','Choose…'],...Object.keys(GAPS).map(k=>[k,GAPS[k][0]])].map(o=>`<option value="${o[0]}"${o[0]===gp?' selected':''}>${esc(o[1])}</option>`).join('')}</select>${gp&&GAPS[gp]?`<p>${esc(GAPS[gp][1])}</p>`:''}`):'';
       return `<article><h3>Meet day</h3><div class="viz" data-viz="meet-day"></div>${sec('Why',`<p>${esc(WHY.race_day)}</p>`)}${sec('Warm-up',ul(WARM.hard))}${sec(x.evs.length>1?'Your events':'Your event',`<ul class="evov">${ov}</ul>`)}${gap}${sec('Cool-down',ul(COOL.hard))}</article>`}
+    if(x.inj)return `<article><h3>${esc(x.t)}${x.mob?' <span class="tag">injury</span>':''}</h3><p>${esc(x.d)}</p>${x.list?(x.mob?`<ol class="exl">${x.list.map(e=>`<li><b>${esc(e)}</b></li>`).join('')}</ol>`:ul(x.list)):''}${x.pz?`<p class="pz">${esc(x.pz)}</p>`:''}</article>`;
     if(x.k==='rest')return `<article><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
     return `<article><h3>${esc(x.t)}${x.order?` <span class="tag">${esc(x.order)} your run</span>`:''}</h3><div class="viz" data-viz="${slug(x.base||x.t)}"></div>
       ${sec('Why',(FIT&&WHYF[ty]||WHY[ty])?`<p>${esc(FIT&&WHYF[ty]||WHY[ty])}</p>`:'')}${sec('Warm-up',ul(FIT&&WARMF[lvl]||WARM[lvl]))}${sec(x.lift?'Exercises':'Main set',main)}${sec('Cool-down',ul(COOL[lvl]))}${sec('Coaching tip',(FIT&&TIPF[ty]||TIP[ty])?`<p>${esc(FIT&&TIPF[ty]||TIP[ty])}</p>`:'')}</article>`}).join('');
@@ -672,14 +690,17 @@ function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.tr
   const txt=fixW(names.join(' ')+' '+(l.desc||''));
   /* effort: what the runner rated, then Strava's 1-10 effort; otherwise the highest of: heart-rate spikes, the workout's words and rep volume, and the effort set for their usual run that day. Heart rate can stay low in short sprints, so it never pulls a workout down. */
   const fx=day==null?[]:S.fixed.filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
-  const se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||Math.max(se,effGuess(txt),fe,se?0:hrEff(l)),k=kOf(e);
-  const t=main.length?main.join(' + '):txt.trim()?autoTitle({name:txt}):(+l.km>0||+l.min>0?'Your run':'Your workout');
+  /* with heart rate, a plain run name ("Saturday run") says nothing about effort, so only real workout words count; heart rate in zone 2 or lower is easy */
+  /* laps much quicker than the run's average pace (found on import) are signs of intervals, even when heart rate stays in zone 2 */
+  const nRep=String(l.times||'').split(/[ ,]+/).filter(x=>isFinite(parseT(x))).length;
+  const hasHR=parseFloat(l.hr)>40||+l.pk>60,se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||Math.max(se,effGuess(txt,hasHR),fe,se?0:hrEff(l),hasHR?2:0,nRep>=3?3:0),k=kOf(e);
+  const t=main.length?main.join(' + '):txt.trim()?autoTitle({name:txt,eff:e}):(+l.km>0||+l.min>0?'Your run':'Your workout');
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
   const pace=km>0&&mn>0&&mn/km<15?' ('+fmt(mn*60/km).replace(/\.\d$/,'')+' /km)':'';
   const st=[(km>0?km+' km':'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
   return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),d:String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt,sv:l.src==='Strava'&&l.sid?String(l.sid).split(',')[0]:''}}
 const recDone=(l,e)=>{const r=parseFloat(l.rec);return isFinite(r)?r:+l.erec>0?+l.erec:REC[e]};
-function plan(ws){
+function plan(ws,skip){
   const days=DAYS.map((n,i)=>{const d=addD(ws,i);return {i,n,d,key:keyOf(d),items:[]}});
   const ev=[];/* {pos,eff,rec,name} */
   for(const f of S.fixed){const e=effOf(f),r=recOf(f);
@@ -687,10 +708,10 @@ function plan(ws){
     const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1,fx:f,sw:dd.key>=keyOf(today)?1:0})}
   /* a run that is done (typed in, or imported from Strava or a watch file) becomes that day's workout instead of the suggestion, and the rest of the week plans around it */
   const DONE={};
-  days.forEach(d=>{const l=S.logs[d.key];if(!l||!hasRunLog(l))return;const x=doneItem(l,d.i);DONE[d.i]=x;d.items=[x];
+  days.forEach(d=>{const l=S.logs[d.key];if(!l||!hasRunLog(l)||d.key===skip)return;const x=doneItem(l,d.i);DONE[d.i]=x;d.items=[x];
     for(let j=ev.length-1;j>=0;j--)if(ev[j].pos===d.i)ev.splice(j,1);
     ev.push({pos:d.i,eff:x.eff,rec:recDone(l,x.eff),show:1,name:FULL[d.i]+"'s "+x.t.toLowerCase().replace(/^your /,''),log:1})});
-  for(const k in S.logs){const l=S.logs[k];const pos=Math.round((parseKey(k)-ws)/864e5);if(pos<-6||pos>6)continue;if(DONE[pos])continue;
+  for(const k in S.logs){const l=S.logs[k];if(k===skip)continue;const pos=Math.round((parseKey(k)-ws)/864e5);if(pos<-6||pos>6)continue;if(DONE[pos])continue;
     const e=Math.max(+l.feel||0,hrEff(l)),r=parseFloat(l.rec);if(!e&&!isFinite(r))continue;
     ev.push({pos,eff:e||3,rec:isFinite(r)?r:REC[e||3],show:1,name:FULL[(pos%7+7)%7]+"'s session",log:1})}
   const meet=S.p.meet?parseKey(S.p.meet):null;
@@ -787,7 +808,8 @@ function plan(ws){
   const SPG=grp(M)==='sprint';
   const nL=AB==='kid'?0:Math.max(0,Math.min((T.lift||{})[ph]||0,(LV==='new'||AB==='teen'||AB==='senior'?1:LV==='some'?2:9)+(SPG&&AB!=='senior'?1:0))-(COV.has('lift')?1:0));
   if(nL){const isHard=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race');
-    const rank=d=>{if(DONE[d.i]||isHard(d.i)||d.items.some(x=>x.ty==='long'&&LKM)||d.items.some(x=>x.sick))return -1;if(d.items.some(x=>x.k==='rest'))return SPG&&!(mi>=0&&d.i>=mi-2)&&!isHard(d.i+1)&&!(d.i===6&&isHard(0))?.5:-1;if(mi>=0&&d.i>=mi-2)return -1;
+    /* gym goes on running days only (never a rest day). A logged easy run keeps its gym session, so logging a run doesn't push the gym to another day. */
+    const rank=d=>{if((DONE[d.i]&&DONE[d.i].eff>=4)||isHard(d.i)||d.items.some(x=>x.ty==='long'&&LKM)||d.items.some(x=>x.sick))return -1;if(!d.items.some(x=>x.k!=='rest'&&x.k!=='lift'))return -1;if(mi>=0&&d.i>=mi-2)return -1;
       if(isHard(d.i+1)||(d.i===6&&isHard(0)))return -1;return d.items.some(x=>x.k==='med')?2:isHard(d.i-1)?1.5:1};
     const cands=days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i),picks=[];
     /* running days first, spaced out; a rest day only when that still leaves a day between gym sessions */
@@ -831,6 +853,13 @@ function plan(ws){
     for(const x of d.items.filter(y=>!y.mine&&(y.k==='hard'||y.k==='med')))moveOut(x,d,0)});
   /* after moves, no gym the day before a hard session */
   days.forEach(d=>{const n=days[d.i+1];if(n&&n.items.some(y=>!y.missed&&(y.k==='hard'||y.k==='race')))d.items=d.items.filter(y=>y.k!=='lift')});
+  /* no long run the day after a run that was already long (60+ min or 10+ km, or as long as the usual long run): it becomes a short easy run */
+  const longish=l=>!!l&&hasRunLog(l)&&(parseFloat(l.min)>=60||parseFloat(l.km)>=10||(LKM>0&&parseFloat(l.km)>=LKM*.85));
+  days.forEach(d=>{const y=S.logs[keyOf(addD(d.d,-1))];if(!longish(y)||d.key<keyOf(today))return;
+    const j=d.items.findIndex(x=>!x.mine&&!x.done&&(x.ty==='long'||/long/i.test(x.t||'')));if(j<0)return;
+    d.items[j]={k:'easy',ty:'light',t:'Short easy run',d:'20–30 min, very relaxed. Yesterday was already a long run, so keep today short.',pz:easyPace()};
+    notes.push(FULL[d.i]+"'s long run is a short easy run, because "+(d.i?FULL[d.i-1]:'yesterday')+"'s run was already long.")});
+  injPlan(days,ph,notes,WK);
   const hc=Math.round(load()*2)/2;
   {const r=recDays(LV,M,S.p['pb'+M],S.p['g'+M]);if(S.p.days&&CAP<r.n)notes.push('Your goal needs about '+r.n+' running days; you have '+CAP+'.')}
   return {days,ph,wo,mi,notes,hc};
@@ -861,6 +890,85 @@ const SPN={speed:{'60':2,'100':2,'200':2,'400':1},se:{'60':1,'100':1,'200':2,'40
 const SPRX={speed:/fly|flying|top speed|max ?v|wicket|\bbl?(?:ock|cok|okc|ok)s?\b|accel|starts?\b/i,se:/speed end|lactic|special end|effort [45]\/5|\b(?:150|200|250|300|350)s?\b/i,power:/gym|lift|squat|weights|plyo|bound|hops?\b|jumps?\b|clean|deadlift/i};
 const SPNM={speed:'speed work (starts, flys or wickets)',se:'speed endurance (150s to 300s)',power:'power work (plyos or gym)'};
 const SPTIP={speed:'Short, fast and fully rested.',se:'It holds your form when you get tired late in the race.',power:'Plyos and strength go together, so either counts.'};
+/* ---------- injuries: where it hurts and how much (1-10). The plan backs off more the higher the number. ---------- */
+const INJP={head:'Head',neck:'Neck',shoulder:'Shoulder',arm:'Arm, elbow or wrist',back:'Back',hip:'Hip or glute',thigh:'Thigh or hamstring',knee:'Knee',shin:'Shin or calf',foot:'Ankle or foot'};
+const INJL=['','Barely notice it','A little sore','Sore, but runs feel normal','Hurts while running','Changes how you run','Hurts walking or on stairs','Hurts even at rest','Hard to walk or use','Can\'t put weight on it or use it','Emergency: it may be broken, you can\'t walk, or it\'s numb or badly swollen'];
+/* stretches: [minor (1-5), gentle for bad pain (6-9)]. Never stretch into pain. */
+const INJS={head:[['Rest your eyes: 10 min away from screens','Slow neck turns, 5 each way','Short easy walk if you feel fine'],['Rest in a quiet, dim room','No stretching until the headache is gone']],
+ neck:[['Chin tucks: 10 slow reps','Side neck stretch: 30 s each side','Shoulder rolls: 10 back, 10 forward'],['Chin tucks: 5 very slow reps','Shoulder rolls: 10 back, small and slow']],
+ shoulder:[['Doorway chest stretch: 30 s, 2 times','Cross-body shoulder stretch: 30 s each side','Arm circles: 10 small, 10 big each way'],['Pendulum swings: lean on a table and let the arm hang and swing, 30 s','Shoulder blade squeezes: 10 slow reps']],
+ arm:[['Wrist flexor stretch: arm out, palm up, pull fingers back, 30 s','Overhead triceps stretch: 30 s each arm','Wall biceps stretch: 30 s each arm'],['Slow elbow bends: 10 reps','Wrist circles: 10 each way']],
+ back:[['Cat-cow: 10 slow reps','Child\'s pose: 30 s, 2 times','Knee to chest, lying on your back: 30 s each leg'],['Lying on your back, knees bent: slow pelvic tilts, 10 reps','Short, easy walks of 5-10 min if walking is OK']],
+ hip:[['Kneeling hip flexor stretch: 30 s each side','Figure-4 glute stretch lying down: 30 s each side','Butterfly stretch: 30 s'],['Lying knee rocks, knees bent, side to side: 10 slow reps','Glute squeezes: hold 5 s, 10 reps']],
+ thigh:[['Standing quad stretch: 30 s each leg','Lying hamstring stretch with a towel: 30 s each leg','Gentle foam roll of the thigh: 1 min (not on a fresh pull)'],['Heel slides lying down: 10 slow reps','Thigh squeezes: tighten, hold 5 s, 10 reps']],
+ knee:[['Standing quad stretch: 30 s each leg','Lying hamstring stretch with a towel: 30 s each leg','Wall calf stretch: 30 s each leg'],['Heel slides lying down: 10 slow reps','Straight-leg quad squeeze: hold 5 s, 10 reps']],
+ shin:[['Wall calf stretch, knee straight: 30 s each leg','Wall calf stretch, knee bent: 30 s each leg','Ankle circles: 10 each way'],['Ankle pumps lying down: 20 reps','Trace the alphabet with your toes, once']],
+ foot:[['Wall calf stretch: 30 s each leg','Roll your arch on a ball: 1 min each foot','Towel scrunches with your toes: 20 reps'],['Ankle pumps lying down: 20 reps','Trace the alphabet with your toes, once']]};
+const INJN={head:'head',neck:'neck',shoulder:'shoulder',arm:'arm',back:'back',hip:'hip',thigh:'thigh',knee:'knee',shin:'shin or calf',foot:'ankle or foot'},injName=p=>INJN[p]||'';
+/* how much the injury limits running: arms and shoulders limit it less; head pain from 4 up could be a concussion, so no training */
+const injRun=(p,L)=>p==='head'?(L>=4?8:L):p==='shoulder'||p==='arm'?Math.max(0,L-3):p==='neck'?Math.max(0,L-2):L;
+function injStretch(p,L){if(L>=10)return null;const g=L>=6?1:0;
+  return {k:'easy',ty:'light',inj:1,mob:1,t:p==='head'?'Easy care for your head':(g?'Gentle moves':'Stretches')+' for your '+injName(p),d:(g?'Very gentle, pain-free movement to keep it from stiffening. ':'')+'Once or twice a day. Ease into each one and never stretch into pain.',list:INJS[p][g],
+    pz:g?'If any of these hurt, stop and leave them until a physio or doctor shows you what to do.':'Mild stretch only. If pain goes up, stop.'}}
+function injPlan(days,ph,notes,WK){const IJ=S.inj,EZ=S.injEase,tk=keyOf(today);
+  if(EZ&&EZ.to>=tk)days.forEach(d=>{if(d.key<tk||d.key>EZ.to||(IJ&&d.key>=IJ.from))return;let n=0;
+    d.items=d.items.map(x=>{if(x.mine||x.done||!(x.k==='hard'||x.k==='med'))return x;n++;const e=qs(S.p.main,TPL[grp(S.p.main)].easy,ph,WK+d.i,'easy');e.t='Easing back after injury: '+e.t.toLowerCase();return e});
+    if(n)notes.push(FULL[d.i]+' is an easy day while you come back from your injury.')});
+  if(!IJ||!IJ.from||!INJP[IJ.part])return;const P=IJ.part,L=Math.min(10,Math.max(1,+IJ.lvl||1)),R=injRun(P,L),nm=injName(P),up=P==='shoulder'||P==='arm'||P==='neck'||P==='head';
+  if(!days.some(d=>d.key>=IJ.from&&d.key>=tk))return;
+  const cross=d=>({k:'easy',ty:'light',inj:1,t:'Pain-free cross-training',d:'20–30 min on a bike, in the pool or on an elliptical, easy effort. Only if it doesn\'t hurt your '+nm+' at all. If it does, rest instead.',list:['Bike: easy spinning, low resistance','Pool: easy swimming or water running','Walk: only if walking doesn\'t hurt'],pz:'Pain should stay at '+Math.min(L,2)+'/10 or lower while you do it.'});
+  const rest=()=>({k:'rest',t:'Injury rest',d:L>=10?'Don\'t train. Get your '+nm+' checked by a doctor first.':'Rest so your '+nm+' can heal. Gentle walking only if it doesn\'t hurt.',sick:1,inj:1});
+  days.forEach(d=>{if(d.key<IJ.from||d.key<tk)return;const keep=d.items.filter(x=>x.done);
+    if(R>=7||L>=10){d.items=[...keep,...(keep.length?[]:[rest()])];d.rec=null}
+    else{d.items=d.items.filter(x=>x.done||!(x.k==='lift'&&(L>=3||!up&&L>=2))).map(x=>{if(x.done)return x;
+      if(x.k==='race'){if(R>=4)x.pz=R>=5?'Only race if a doctor or physio says it\'s OK.':'Only race if it doesn\'t hurt in your warm-up.';return x}
+      if(x.k==='lift'){x.pz=(x.pz?x.pz+' ':'')+'Skip any exercise that hurts your '+nm+'.';return x}
+      if(x.k==='rest')return x;
+      if(x.mine){if(R>=5)x.pz='Your '+nm+' hurts ('+L+'/10): sit this one out, or only do what doesn\'t hurt.';else if(R>=3&&(x.k==='hard'||x.k==='med'))x.pz='Your '+nm+' hurts: do the warm-up and the easy parts only.';else if(R>=1)x.pz=(x.pz?x.pz+' ':'')+'Stop if your '+nm+' gets worse.';return x}
+      if(R>=5)return cross(d);
+      if(R>=3&&(x.k==='hard'||x.k==='med')){const e=qs(S.p.main,TPL[grp(S.p.main)].easy,ph,WK+d.i,'easy');e.t='Easy while injured: '+e.t.toLowerCase();e.pz=R>=4?'Keep it to 20–30 min. Walk if it starts to hurt.':'Easy and relaxed. Stop if the pain goes up.';return e}
+      if(R>=4&&x.k==='easy'){x.pz='Keep it to 20–30 min, flat and soft ground. Walk if it starts to hurt.';return x}
+      if(R===2&&(x.k==='hard'||x.k==='med')){x.pz=(x.pz?x.pz+' ':'')+'Sore '+nm+': do about two-thirds of the reps and stop if it gets worse.';return x}
+      if(R>=1&&(x.k==='hard'||x.k==='med'))x.pz=(x.pz?x.pz+' ':'')+'Sore '+nm+': warm up well and stop if it gets worse.';return x});
+      if(R>=6&&d.i%2===1&&!d.items.some(x=>x.done||x.mine||x.k==='race'))d.items=[rest()]}
+    const st=injStretch(P,L);if(st&&!d.items.some(x=>x.mob))d.items.push(st)});
+  const lb=INJP[P]+' '+L+'/10';if(Array.isArray(IJ.flags)&&IJ.flags.length&&L<8&&!(P==='head'&&L>=4))notes.push('You ticked a warning sign for your '+nm+', so get it checked by a doctor or physio in the next few days, sooner if it gets worse.');
+  notes.push(L>=10?lb+': get medical help now, at urgent care or the emergency room. No training until a doctor clears you.'
+   :P==='head'&&L>=4?lb+': head pain after a knock can be a concussion. See a doctor before you train again.'
+   :R>=9?lb+': rest. See a doctor or physio within a day or two, sooner if it gets worse.'
+   :R>=7?lb+': rest this week. Book a physio or doctor in the next few days.'
+   :R>=5?lb+': running is swapped for pain-free cross-training'+(R>=6?' and extra rest days':'')+'. If it isn\'t better in a week, see a physio or doctor.'
+   :R>=3?lb+': hard sessions are easy runs until it settles. Do your stretches every day.'
+   :up&&L>=3?lb+': running stays on, but gym is off until it settles.'
+   :lb+': training stays on with fewer reps'+(R>=2?'':' if needed')+'. Stop any session if the pain goes up or changes how you run.')}
+/* the injury picker figure: the same runner, every body part can be tapped */
+function injSVG(sel){const g=(p,vis,hit)=>`<g data-part="${p}" class="${p===sel?'on':''}"><title>${INJP[p]}</title>${vis}${hit}</g>`;
+  const hl=(d,w)=>`<path class="hl" d="${d}" fill="none" stroke="#ff4d4f" stroke-width="${w||15}" stroke-linecap="round" stroke-linejoin="round"/>`,hit=(d,w)=>`<path d="${d}" fill="none" stroke="transparent" stroke-width="${w||26}" stroke-linecap="round" pointer-events="stroke"/>`;
+  const hc=(x,y,r)=>`<circle class="hl" cx="${x}" cy="${y}" r="${r}" fill="#ff4d4f"/>`,cc=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="transparent" pointer-events="all"/>`;
+  return '<svg viewBox="34 -10 162 172" role="img" aria-label="Tap where it hurts"><defs><g id="tkshoe2"><path d="M-8 -12 h11 l5 6 l11 3.5 q7 2 7 7 v1.5 h-34 z" fill="#ffd60a"/><path d="M-8 6 h34" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g></defs>'
+   +'<g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M118 48 L104 92"/><path d="M114 58 L138 74 L156 60"/><path d="M114 58 L92 66 L80 84"/><path d="M104 92 L132 108 L126 138"/><path d="M104 92 L86 118 L62 120"/></g>'
+   +'<use href="#tkshoe2" transform="translate(126 141)"/><use href="#tkshoe2" transform="translate(60 119) rotate(115)"/><circle cx="128" cy="24" r="22" fill="#fff"/>'
+   +g('head',hc(128,24,22),cc(128,24,24))
+   +g('arm',hl('M122 63 L138 74 L156 60 M106 61 L92 66 L80 84'),hit('M122 63 L138 74 L156 60 M106 61 L92 66 L80 84'))
+   +g('back',hl('M116 56 L106 86'),hit('M116 56 L106 86',24))
+   +g('thigh',hl('M110 95 L125 104 M100 97 L90 112'),hit('M110 95 L125 104 M100 97 L90 112'))
+   +g('shin',hl('M131 115 L127 132 M79 119 L66 120'),hit('M131 115 L127 132 M79 119 L66 120'))
+   +g('neck',hl('M122 45 L118 51',11),hit('M122 45 L118 51',16))
+   +g('shoulder',hc(114,58,9),cc(114,58,10))
+   +g('hip',hc(104,92,10),cc(104,92,11))
+   +g('knee',hc(132,108,9)+hc(86,118,9),cc(132,108,10)+cc(86,118,10))
+   +g('foot',hc(135,137,12)+hc(56,124,12),cc(137,140,11)+cc(55,126,11))+'</svg>'}
+const INJF=[['swell','Swollen or bruised'],['weight','Can\'t put full weight on it or use it normally'],['numb','Numb or tingling'],['pop','Heard a pop, or it started with a fall or knock'],['week','Pain for more than a week'],['night','Wakes you up at night']];
+const injFlagMsg='One or more of these signs means it should be checked. See a doctor or physio in the next few days, sooner if it gets worse.';
+let INJD=null;
+function injForm(){const f=$('injf'),D=INJD,IJ=S.inj;
+  f.innerHTML=`<p><b>Where does it hurt?</b> Tap the runner, or pick below.</p><div class="injfig">${injSVG(D.part)}</div>
+   <div class="injparts">${Object.keys(INJP).map(p=>`<button type="button" data-ip="${p}" aria-pressed="${p===D.part}">${esc(INJP[p])}</button>`).join('')}</div>
+   <p><b>How bad is it?</b> 1 is minor, 10 is an emergency.</p><div class="injscale">${[1,2,3,4,5,6,7,8,9,10].map(v=>`<button type="button" data-il="${v}" style="--v:${v}" aria-pressed="${v===D.lvl}" aria-label="${v}: ${esc(INJL[v])}">${v}</button>`).join('')}</div>
+   <p><b>Any of these?</b> Tick all that apply.</p><div class="injflags">${INJF.map(([k,l])=>`<label><input type="checkbox" data-if="${k}"${D.flags.includes(k)?' checked':''}> ${esc(l)}</label>`).join('')}</div>
+   <p class="hint" id="injdesc">${D.lvl?'<b>'+D.lvl+'/10:</b> '+esc(INJL[D.lvl]):'Pick a number.'}</p>
+   ${D.lvl>=10||(D.part==='head'&&D.lvl>=4)?`<p class="injbad">${D.lvl>=10?'This could be serious. Get medical help now: urgent care or the emergency room. Call 911 if you can\'t move or someone is badly hurt.':'Head pain after a knock can be a concussion. See a doctor before you train again.'}</p>`:D.lvl>=8?'<p class="injbad">See a doctor or physio within a day or two, sooner if it gets worse.</p>':D.flags.length?'<p class="injbad">'+injFlagMsg+'</p>':''}
+   <div class="nav" style="margin:0"><button type="button" class="pri" id="injsave"${D.part&&D.lvl?'':' disabled'}>${IJ?'Update':'Change my plan'}</button>${IJ?'<button type="button" id="injok">It\'s better</button>':''}<button type="button" id="injx">Cancel</button></div>`}
 /* ---------- render ---------- */
 /* five difficulty colours, matching the 1-5 effort scale */
 const lvOf=x=>{if(x.k==='rest'||x.k==='lift'||x.k==='race'||x.sick)return 0;if(x.mine)return x.eff||{easy:2,med:3,hard:4}[x.k]||0;
@@ -903,7 +1011,14 @@ function cropFace(im,url){const V=260,w=im.naturalWidth,h=im.naturalHeight,base=
       c.getContext('2d').drawImage(im,(dw/2-V/2-ox)/k,(dh/2-V/2-oy)/k,V/k,V/k,0,0,n,n);close();
       S.p.face=c.toDataURL('image/jpeg',.82);changed=true;save();render();say('Your picture is on your runner.')}});
   draw()}
-function fitView(){const fit=S.p.lvl==='fit';document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='fit')===fit)));document.body.classList.toggle('fit',fit);$('evh').textContent=fit?'Your running':'Your events and times';if(!fit)return;
+/* Race mode: a small runner sits in the corner of the track picture. Tap him and he takes over the big space (like Casual), the track
+   shrinks into that corner, and the race info on the left gets smaller. Tap the little track to swap back. */
+let RUNBIG=false;
+const trackMini='<svg viewBox="0 0 120 70" aria-hidden="true"><rect x="6" y="6" width="108" height="58" rx="29" fill="var(--inf)" stroke="var(--tk)" stroke-width="9"/><rect x="6" y="6" width="108" height="58" rx="29" fill="none" stroke="#fff8" stroke-width="1"/></svg>';
+function raceRun(){const on=RUNBIG&&S.p.lvl!=='fit';document.body.classList.toggle('runbig',on);
+  const mr=$('minirun');mr.innerHTML=on?trackMini:runnerSVG().replace('class="fithero"','class="minisvg"');mr.setAttribute('aria-label',on?'Show the track':'Show your runner');
+  $('bigrun').innerHTML=on?runnerSVG()+'<button type="button" class="facebtn" data-face>📷 '+(S.p.face?'Change picture':'Add picture')+'</button>':''}
+function fitView(){const fit=S.p.lvl==='fit';document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='fit')===fit)));document.body.classList.toggle('fit',fit);$('evh').textContent=fit?'Your running':'Your events and times';raceRun();if(!fit)return;
   const lk=Object.keys(S.logs||{}).filter(k=>k<=keyOf(today)&&hasRunLog(S.logs[k])&&(S.logs[k].km||S.logs[k].min)).sort().pop(),l=lk&&S.logs[lk];
   const b=(S.p.fpb||[]).filter(x=>x.t).sort((a,c)=>(a.w==='now'?0:1)-(c.w==='now'?0:1))[0];
   const rows=[];
@@ -951,8 +1066,11 @@ function render(){
     $('laps').innerHTML=html;$('laps').hidden=!html}
    if(lastEv!==e){const fb=$('focusbox');fb.classList.remove('swap');void fb.offsetWidth;fb.classList.add('swap');lastEv=e}}
   const tk=keyOf(today);
+  /* a day with a run done still shows what was planned for it, faded underneath */
+  days.forEach(d=>{if(!d.items.some(x=>x.done))return;const pd=plan(ws,d.key).days[d.i];d.planned=pd?pd.items.filter(x=>!x.mine&&!x.done&&x.k!=='rest'):[]});
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
+    const pl=(d.planned||[]).length?`<div class="plnd"><small>Planned for this day</small>${d.planned.map(x=>`<div class="it ${x.k} pl"><h3>${esc(x.t)}<span class="tag">planned</span></h3>${x.d&&!x.lift?`<p>${esc(x.d)}</p>`:''}</div>`).join('')}</div>`:'';
     const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}${x.sick?' sick':''}"><h3>${esc(x.t)}${x.done?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}${/^\d+$/.test(x.sv||'')?`<a class="svl" href="https://www.strava.com/activities/${x.sv}" target="_blank" rel="noopener">View on Strava</a>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
@@ -967,7 +1085,7 @@ function render(){
       <div><label for="gm-${d.key}">Time in minutes</label><input id="gm-${d.key}" name="min" inputmode="numeric" placeholder="e.g. 45" value="${esc(gl?.min||'')}"></div>
       <div style="grid-column:1/-1"><label for="gn-${d.key}">Note</label><input id="gn-${d.key}" name="note" placeholder="e.g. squats felt heavy" value="${esc(gl?.note||'')}"></div></div>
       <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${gl?'<button type="button" data-gdel="'+d.key+'">Remove gym log</button>':''}</div></form>`:'';
-    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}${gdone}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${!(S.sick||{})[d.key]&&!d.items.some(x=>x.done)&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
+    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}${pl}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}${gdone}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${!(S.sick||{})[d.key]&&!d.items.some(x=>x.done)&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
     <form class="lg" data-f="${d.key}" ${open?'':'hidden'}><div><label for="t-${d.key}">Rep times (comma between)</label><input id="t-${d.key}" name="times" placeholder="32.4, 32.9, 33.1" value="${esc(lg?.times||'')}"></div>
     <div class="grid2"><div><label for="f-${d.key}">How hard it was (1 to 5)</label><select id="f-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(lg?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
     <div><label for="r-${d.key}">Watch recovery time (hours)</label><input id="r-${d.key}" name="rec" inputmode="numeric" placeholder="e.g. 90" value="${esc(lg?.rec||'')}"></div>
@@ -984,12 +1102,12 @@ function render(){
   $('seg').innerHTML=S.p.events.map(e=>`<button data-ev="${e}" aria-pressed="${e===ev}">${lblE(e)}</button>`).join('');
   $('chips').innerHTML=Object.keys(EVS).map(e=>`<button data-chip="${e}" aria-pressed="${S.p.events.includes(e)}">${lblE(e)}</button>`).join('');
   const fe=document.activeElement&&document.activeElement.id;
-  $('evrows').innerHTML=S.p.events.map(e=>`<div><label for="pb${e}">${lblE(e)} best</label><input id="pb${e}" data-p="pb${e}" data-tm="${tmSpec(e)}" inputmode="numeric" placeholder="Not raced yet" value="${esc(tmVal(S.p['pb'+e],tmSpec(e)))}"></div><div><label for="g${e}">${lblE(e)} goal</label><input id="g${e}" data-p="g${e}" data-tm="${tmSpec(e)}" inputmode="numeric" placeholder="e.g. ${tmEg(e)}" value="${esc(tmVal(S.p['g'+e],tmSpec(e)))}"></div>`).join('');
-  if(fe&&$(fe)&&fe.match(/^(pb|g)\w+$/))$(fe).focus();
+  $('evrows').innerHTML=S.p.events.map(e=>`<div><label for="pb${e}_s">${lblE(e)} best</label>${tmPick(`data-p="pb${e}"`,S.p['pb'+e],tmSpec(e),'pb'+e,e)}</div><div><label for="g${e}_s">${lblE(e)} goal</label>${tmPick(`data-p="g${e}"`,S.p['g'+e],tmSpec(e),'g'+e,e)}</div>`).join('');
+  if(fe&&$(fe)&&fe.match(/^(pb|g)\w+_[hmsf]$/))$(fe).focus();
   $('main').innerHTML=S.p.events.map(e=>`<option value="${e}"${e===S.p.main?' selected':''}>${lblE(e)}</option>`).join('');
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
   ['meet','maxhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});$('maxhrl').textContent=S.p.maxAuto?'Max HR (from your Strava runs, change it if you know yours)':'Max HR (optional)';
-  $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('sickb').classList.toggle('pri',!!S.sickNow);
+  $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('injb').textContent=S.inj&&INJP[S.inj.part]?'Injured: '+injName(S.inj.part)+' '+S.inj.lvl+'/10':'Injured?';$('injb').classList.toggle('pri',!!S.inj);$('sickb').classList.toggle('pri',!!S.sickNow);
   $('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';$('lreff').value=S.p.lreff||'2';$('lreff').disabled=!S.p.lrkm;
   {const mine=Array.isArray(S.p.eq)?S.p.eq:EQ.map(x=>x[0]),team=Array.isArray(S.p.teq)?S.p.teq:[];
    const box=(a)=>EQ.map(([k,l])=>`<label><input type="checkbox" data-eq="${k}"${a.includes(k)?' checked':''}> ${esc(l)}</label>`).join('');
@@ -1058,7 +1176,7 @@ function save(what){
   clearTimeout(tmr);tmr=setTimeout(async()=>{
     try{
       if(what&&what.log!==undefined){const l=S.logs[what.log];if(l)await col.doc('log-'+what.log).set({kind:'log',date:what.log,...l});else await col.doc('log-'+what.log).delete()}
-      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{},miss:S.miss||{},sick:S.sick||{},sickNow:S.sickNow||null});
+      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{},miss:S.miss||{},sick:S.sick||{},sickNow:S.sickNow||null,inj:S.inj||null,injEase:S.injEase||null});
       $('save').textContent='Saved to your Claude account.';
     }catch(e){$('save').textContent='Saved in this browser only (account save failed).'}
   },what&&what.log!==undefined?0:600);
@@ -1073,7 +1191,7 @@ function save(what){
     col=c;
     let got=false;const logs={};let st=null;
     for(const s of snap.docs){const x=s.data();if(!x)continue;if(x.kind==='settings'){st=x;got=true}else if(x.kind==='log'&&x.date){const {kind,date,...rest}=x;logs[date]=rest;got=true}}
-    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps};if(st.miss)S.miss={...st.miss};if(st.sick)S.sick={...st.sick};if('sickNow' in st)S.sickNow=st.sickNow||undefined}S.logs={...S.logs,...logs};render()}
+    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps};if(st.miss)S.miss={...st.miss};if(st.sick)S.sick={...st.sick};if('sickNow' in st)S.sickNow=st.sickNow||undefined;if('inj' in st)S.inj=st.inj||undefined;if('injEase' in st)S.injEase=st.injEase||undefined}S.logs={...S.logs,...logs};render()}
     $('save').textContent='Saved to your Claude account.';
   }catch(e){}
 })();
@@ -1200,7 +1318,7 @@ function timeCheck(e,v,what){const t=parseT(v),b=TOK[e];if(!b||!String(v||'').tr
 $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render();const m=k.match(/^(pb|g)(.+)$/);if(m)timeCheck(m[2],S.p[k],m[1]==='pb'?'best time':'goal')});
 {const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.id='facein';document.body.appendChild(fi);
   fi.addEventListener('change',()=>{setFace(fi.files&&fi.files[0]);fi.value=''});
-  document.addEventListener('click',e=>{if(e.target.closest('[data-face],#fitcard .fithero')){fi.click();return}
+  document.addEventListener('click',e=>{if(e.target.closest('#minirun')){RUNBIG=!RUNBIG;raceRun();if(!RUNBIG)draw();return}if(e.target.closest('[data-face],#fitcard .fithero,#bigrun .fithero')){fi.click();return}
     if(e.target.closest('[data-faceoff]')){delete S.p.face;changed=true;save();render();say('Photo removed.')}})}
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
@@ -1220,10 +1338,10 @@ function repVol(t){let s=String(t||'').toLowerCase().replace(/×/g,'x'),v=0;cons
   s=s.replace(/(\d+)\s*x\s*(\d+)\s*x\s*(\d+)/g,(m,a,b,c)=>{if(ok(a*b,+c))v+=a*b*c;return ' '});
   s=s.replace(/(\d+)\s*\(\s*(\d+)\b/g,(m,a,b)=>{if(ok(+a,+b))v+=a*b;return ' '});
   s.replace(/(\d+)\s*x\s*(\d+)\s*m?\b/g,(m,a,b)=>{if(ok(+a,+b))v+=a*b;return ''});return v}
-function effGuess(name){const t=fixW(name).toLowerCase();if(/meet|race day|invitational|champs/.test(t))return 5;
+function effGuess(name,strict){const t=fixW(name).toLowerCase();if(/meet|race day|invitational|champs/.test(t))return 5;
   const v=repVol(t);if(v>=1500)return 4;
   const f=focusOf({name,title:''});if(f.some(x=>['se','race','int'].includes(x)))return 4;if(/hard|all out|max|\d+ ?x ?[3-9]00|lactic/.test(t))return 4;
-  if(f.some(x=>['tempo','hill','starts','speed'].includes(x)))return 3;if(v<600&&(/easy|recovery|jog|long|shake|mobility|drills|light/.test(t)||f.includes('long')))return 2;return 3}
+  if(f.some(x=>['tempo','hill','starts','speed'].includes(x)))return 3;if(v<600&&(/easy|recovery|jog|long|shake|mobility|drills|light/.test(t)||f.includes('long')))return 2;return strict?0:3}
 $('pastefx').onclick=()=>{const b=$('pastebox');b.hidden=!b.hidden;$('pastefx').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)$('pastetxt').focus()};
 $('pastego').onclick=()=>{const got=parseSchedule($('pastetxt').value).filter(r=>r.day>=0);
   if(!got.length){say('No days found. Start each line with a day, like "Mon: block starts". Or add runs by hand.');return}
@@ -1316,7 +1434,7 @@ const onbHint=()=>{const r=onbRec();return ONB.days&&ONB.days<r.n?r.why+' You pi
 const FPBD=[['1600','1 mile'],['5000','5K'],['10000','10K'],['21097','Half marathon'],['42195','Marathon'],['400','400m'],['800','800m'],['1500','1500m'],['3000','3000m']];
 const FPBW=[['now','This year'],['recent','1–3 years ago'],['old','Longer ago']];
 const fpbName=d=>(FPBD.find(x=>x[0]===String(d))||[0,d+'m'])[1];
-const fpbHTML=(L,o)=>`<p class="hint" style="margin:0 0 8px">Pick a distance and type your time as digits, like 2530 for 25:30. It's fine if it was a while ago: TrackKick starts you gently.</p>${(L||[]).map((x,i)=>`<div class="fpb"><select data-fpb="d" data-i="${i}" aria-label="Distance">${FPBD.map(([v,l])=>`<option value="${v}"${String(x.d)===v?' selected':''}>${l}</option>`).join('')}</select><input data-fpb="t" data-i="${i}" data-tm="h" aria-label="Time" placeholder="Time, e.g. 25:30" inputmode="numeric" value="${esc(tmVal(x.t,'h'))}"><select data-fpb="w" data-i="${i}" aria-label="When">${FPBW.map(([v,l])=>`<option value="${v}"${x.w===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="sv" data-fpbx="${i}" aria-label="Remove">×</button></div>`).join('')}<div class="nav" style="margin:6px 0 0"><button type="button" class="sv" data-fpbadd>+ Add a best time</button></div>${(L||[]).some(x=>x.t)?`<h4 style="margin:14px 0 6px">How should your plan start?</h4><div class="lvlc">${FGO.map(([v,l,d])=>`<button type="button" data-fgo="${v}" aria-pressed="${fitGo(L,o)===v}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>`:''}`;
+const fpbHTML=(L,o)=>`<p class="hint" style="margin:0 0 8px">Pick a distance, then your time (hours, minutes, seconds). It's fine if it was a while ago: TrackKick starts you gently.</p>${(L||[]).map((x,i)=>`<div class="fpb"><select data-fpb="d" data-i="${i}" aria-label="Distance">${FPBD.map(([v,l])=>`<option value="${v}"${String(x.d)===v?' selected':''}>${l}</option>`).join('')}</select>${tmPick(`data-fpb="t" data-i="${i}"`,x.t,'h','','')}<select data-fpb="w" data-i="${i}" aria-label="When">${FPBW.map(([v,l])=>`<option value="${v}"${x.w===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="sv" data-fpbx="${i}" aria-label="Remove">×</button></div>`).join('')}<div class="nav" style="margin:6px 0 0"><button type="button" class="sv" data-fpbadd>+ Add a best time</button></div>${(L||[]).some(x=>x.t)?`<h4 style="margin:14px 0 6px">How should your plan start?</h4><div class="lvlc">${FGO.map(([v,l,d])=>`<button type="button" data-fgo="${v}" aria-pressed="${fitGo(L,o)===v}"><b>${l}</b><span>${d}</span></button>`).join('')}</div>`:''}`;
 const FGO=[['ease','Ease me back in','3 weeks of comfortable runs, then harder sessions start bit by bit.'],['easy','Keep it easy','Only easy runs and longer easy runs. No harder sessions.'],['ready','I\'m ready now','Harder sessions from this week.']];
 /* the runner's choice, or by default: ease in unless they have a best time from this year */
 const fitGo=(L,o)=>(o&&o.fitgo)||((L||[]).some(x=>x.t&&x.w==='now')?'ready':'ease');
@@ -1332,7 +1450,7 @@ const onbHTML=()=>{const ch=(k,v,l)=>`<button type="button" data-onb="${k}" data
   <h4>First, how do you run? <span class="req">Pick one</span></h4><div class="lvlc">${lv('race','I race','Track meets, school or club team. Starts, sprints and race-pace sessions.')}${lv('fit','For fitness and fun','Easy runs, steady runs and simple intervals. No track or gear needed.')}</div>
   <div class="nav" style="margin:0 0 6px"><button type="button" class="sv" data-onbskip ${ONB.lvl?'':'disabled'}>Skip the rest for now</button></div><p class="hint" style="margin:0">${ONB.lvl?'Everything below is optional. Skip and you get a starter plan.':'Pick one to build your plan. Everything else is optional.'}</p>
   ${fit?`<h4>Your best times (optional)</h4>${fpbHTML(ONB.fpb,ONB)}`:`<h4>Main event</h4><div class="chips">${Object.keys(EVS).map(e=>ch('main',e,lblE(e))).join('')}</div>
-  <div class="grid2"><div><label for="ob-pb">Best time (optional)</label><input id="ob-pb" data-obt="pb" data-tm="${tmSpec(ONB.main)}" inputmode="numeric" placeholder="e.g. ${tmEg(ONB.main)}" value="${esc(tmVal(ONB.pb??S.p['pb'+ONB.main]??'',tmSpec(ONB.main)))}"></div><div><label for="ob-g">Goal time (optional)</label><input id="ob-g" data-obt="g" data-tm="${tmSpec(ONB.main)}" inputmode="numeric" placeholder="e.g. ${tmEg(ONB.main)}" value="${esc(tmVal(ONB.g??S.p['g'+ONB.main]??'',tmSpec(ONB.main)))}"></div></div>
+  <div class="grid2"><div><label for="ob-pb_s">Best time (optional)</label>${tmPick('data-obt="pb"',ONB.pb??S.p['pb'+ONB.main]??'',tmSpec(ONB.main),'ob-pb',ONB.main)}</div><div><label for="ob-g_s">Goal time (optional)</label>${tmPick('data-obt="g"',ONB.g??S.p['g'+ONB.main]??'',tmSpec(ONB.main),'ob-g',ONB.main)}</div></div>
   <h4>What equipment do you have?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oeq="${k}" aria-pressed="${ONB.eq.includes(k)}">${esc(l)}</button>`).join('')}</div><p class="hint">Tap all that apply. Workouts that need something you don't have are left out.</p>`}
   ${fit?'':`<h4>What does your team have at practice?</h4><div class="chips">${EQ.map(([k,l])=>`<button type="button" data-oteq="${k}" aria-pressed="${ONB.teq.includes(k)}">${esc(l)}</button>`).join('')}</div>`}
   <h4>Age (optional)</h4><div class="grid2"><div><label for="ob-age">Runner's age</label><input id="ob-age" data-obt="age" inputmode="numeric" placeholder="e.g. 15" value="${esc(ONB.age??S.p.age??'')}"></div></div><p class="hint">Under 12s get short, playful runs and no gym. 12 to 14 get bodyweight strength only. Over 40s get more recovery and fewer reps.</p>
@@ -1359,6 +1477,20 @@ $('sickb').onclick=()=>{const f=$('sickf');
   if(S.sickNow){const SN=S.sickNow,tk=keyOf(today);S.sick=S.sick||{};for(let q=parseKey(SN.from),n=0;keyOf(q)<tk&&n<60;q=addD(q,1),n++)S.sick[keyOf(q)]=SN.md;
     delete S.sickNow;f.hidden=true;changed=true;save();render();say(SN.md===1?'Welcome back. Your first few workouts stay easy.':'Welcome back. Your plan is back to normal.');return}
   f.hidden=!f.hidden;$('sickb').setAttribute('aria-expanded',String(!f.hidden))};
+$('injb').onclick=()=>{const f=$('injf');if(!f.hidden){f.hidden=true;$('injb').setAttribute('aria-expanded','false');return}
+  INJD={part:S.inj?S.inj.part:'',lvl:S.inj?+S.inj.lvl:0,flags:S.inj&&Array.isArray(S.inj.flags)?[...S.inj.flags]:[]};injForm();f.hidden=false;$('injb').setAttribute('aria-expanded','true')};
+$('injf').addEventListener('change',e=>{const c=e.target.closest('[data-if]');if(!c)return;const k=c.dataset.if;INJD.flags=INJD.flags.filter(x=>x!==k);if(c.checked)INJD.flags.push(k);injForm()});
+$('injf').addEventListener('click',e=>{const f=$('injf'),pt=e.target.closest('[data-part],[data-ip]'),lv=e.target.closest('[data-il]');
+  if(pt){INJD.part=pt.dataset.part||pt.dataset.ip;injForm();return}
+  if(lv){INJD.lvl=+lv.dataset.il;injForm();if(INJD.lvl>=10)say('This could be serious. Get medical help now.',5000,0,1);return}
+  const close=()=>{f.hidden=true;$('injb').setAttribute('aria-expanded','false')};
+  if(e.target.closest('#injx'))return close();
+  if(e.target.closest('#injok')){const L=+S.inj.lvl||1;if(L>=3)S.injEase={to:keyOf(addD(today,Math.min(7,L)))};delete S.inj;close();changed=true;save();render();say(L>=3?'Great news. Your next few days stay easy while you build back up.':'Great news. Your plan is back to normal.');return}
+  if(e.target.closest('#injsave')&&INJD.part&&INJD.lvl){const L=INJD.lvl;S.inj={part:INJD.part,lvl:L,flags:[...INJD.flags],from:S.inj&&S.inj.part===INJD.part?S.inj.from:keyOf(today)};delete S.injEase;close();changed=true;save();render();
+    if(L>=10)say('Get medical help now: urgent care or the emergency room. No training until a doctor clears you.',5000,0,1);
+    else if(INJD.part==='head'&&L>=4)say('Head pain can be a concussion. See a doctor before you train again.',5000,0,1);
+    else if(INJD.flags.length)say('Plan updated. Please get it checked by a doctor or physio in the next few days.',5000,0,1);
+    else say(L>=7?'Your plan is now rest. Please see a physio or doctor.':L>=5?'Running is swapped for pain-free cross-training, with stretches each day.':L>=3?'Hard sessions are easy runs for now, with stretches each day.':'Plan updated, with stretches each day. Stop if it gets worse.')}});
 $('sickf').addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(!b)return;const md=+b.dataset.sk;S.sickNow={from:keyOf(today),md};
   if(S.sick)for(const k in S.sick)if(k>=keyOf(today))delete S.sick[k];
   $('sickf').hidden=true;$('sickb').setAttribute('aria-expanded','false');changed=true;save();render();say(md===1?'Get well soon. Your workouts are easy until you tap I\'m better.':'Get well soon. Today is rest, and workouts move back until you tap I\'m better.')});
