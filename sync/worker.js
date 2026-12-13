@@ -2,7 +2,8 @@
 // Lets a runner connect Strava once; new runs then arrive by webhook and are kept
 // in KV so the app can pull them. It also holds TrackKick accounts (sign in by email link/code or with Strava)
 // and each account's saved plan, and TrackKick Premium (Stripe). Secrets: STRAVA_CLIENT_SECRET, RESEND_API_KEY (sign-in emails),
-// STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (Premium; payments stay off until they are set).
+// STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (Premium; payments stay off until they are set),
+// GARMIN_CLIENT_ID and GARMIN_CLIENT_SECRET (Garmin Connect sync; off until they are set).
 // Vars: STRAVA_CLIENT_ID, APP_URL, VERIFY_TOKEN, MAIL_FROM.
 const API = 'https://www.strava.com/api/v3';
 const KEEP = 120; // runs kept per athlete
@@ -68,6 +69,7 @@ export default {
         return new Response(v, { headers: { 'content-type': 'application/json', ...cors } });
       }
 
+      if (p.startsWith('/garmin/')) { const r = await garmin(req, env, ctx, url, p, json); if (r) return r; }
       if (p === '/stripe' && req.method === 'POST') return await stripeHook(req, env);
       if (p.startsWith('/pay/')) { const r = await pay(req, env, url, p, json); if (r) return r; }
       if (p.startsWith('/auth/') || p === '/plan') {
@@ -90,11 +92,12 @@ export default {
         if (!id) return json({ error: 'not_connected' }, 401);
         let runs = JSON.parse(await env.KV.get('runs:' + id) || '[]');
         // bf5: redo the 3-week import once (bf2 newest-first, bf3 descriptions, bf4 effort and Relative Effort, bf5 peak heart rate).
-        if (!runs.length || !await env.KV.get('bf5:' + id)) { await backfill(env, id); runs = JSON.parse(await env.KV.get('runs:' + id) || '[]'); }
+        if (!id.startsWith('g:') && (!runs.length || !await env.KV.get('bf5:' + id))) { await backfill(env, id); runs = JSON.parse(await env.KV.get('runs:' + id) || '[]'); }
         return json({ runs });
       }
       if (p === '/disconnect' && req.method === 'POST') {
         if (!id) return json({ ok: true });
+        if (id.startsWith('g:')) { await garminDrop(env, id.slice(2), true); await env.KV.delete('sess:' + sess); return json({ ok: true }); }
         const tk = await access(env, id);
         if (tk) await fetch('https://www.strava.com/oauth/deauthorize', { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }).catch(() => {});
         await forget(env, id); await env.KV.delete('sess:' + sess);
@@ -419,4 +422,98 @@ async function saveSub(env, uid, sub) {
   const end = it.current_period_end || sub.current_period_end || sub.trial_end || 0;
   const iv = (it.price && it.price.recurring && it.price.recurring.interval) || (it.plan && it.plan.interval) || '';
   await putJ(env, 'prem:' + uid, { status: sub.status, end, plan: iv, cancel: !!sub.cancel_at_period_end, sub: sub.id, at: Date.now() });
+}
+
+/* ---------- Garmin Connect ----------
+   The runner signs in to Garmin once (OAuth 2 with PKCE). Garmin then pushes each new activity to /garmin/push;
+   runs are kept like Strava runs, under runs:g:<Garmin user id>, and the app pulls them from /runs with its Garmin session.
+   Garmin's push has no signature, so pushes are only kept for Garmin users who connected here. */
+const G_AUTH = 'https://connect.garmin.com/oauth2Confirm', G_TOKEN = 'https://diauth.garmin.com/di-oauth2-service/oauth/token', G_API = 'https://apis.garmin.com';
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function gToken(env, form) {
+  const r = await fetch(G_TOKEN, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: env.GARMIN_CLIENT_ID, client_secret: env.GARMIN_CLIENT_SECRET, ...form }).toString() });
+  return r.json().catch(() => ({}));
+}
+async function gAccess(env, gid) {
+  const t = await getJ(env, 'gtok:' + gid); if (!t) return null;
+  if (t.e > Date.now() / 1000 + 120) return t.a;
+  const n = await gToken(env, { grant_type: 'refresh_token', refresh_token: t.r });
+  if (!n.access_token) return null;
+  await putJ(env, 'gtok:' + gid, { a: n.access_token, r: n.refresh_token || t.r, e: Math.floor(Date.now() / 1000) + (n.expires_in || 3600) });
+  return n.access_token;
+}
+async function garminDrop(env, gid, tellGarmin) {
+  if (tellGarmin) { const tk = await gAccess(env, gid); if (tk) await fetch(G_API + '/wellness-api/rest/user/registration', { method: 'DELETE', headers: { Authorization: 'Bearer ' + tk } }).catch(() => {}); }
+  await env.KV.delete('gtok:' + gid); await env.KV.delete('runs:g:' + gid);
+}
+const gRun = t => /RUN/i.test(String(t || ''));
+// "2026-12-13" in the runner's own time zone
+const gDate = (st, off) => new Date((st + (off || 0)) * 1000).toISOString().slice(0, 10);
+async function gStore(env, gid, upd) {
+  const runs = JSON.parse(await env.KV.get('runs:g:' + gid) || '[]'), i = runs.findIndex(r => r.id === upd.id);
+  // The summary and the details arrive separately: a missing or zero value never wipes one already kept.
+  if (i >= 0) { const o = runs[i]; for (const k in upd) if (upd[k] && !(Array.isArray(upd[k]) && !upd[k].length) && !(k === 'name' && upd[k] === 'Garmin run' && o.name)) o[k] = upd[k]; } else runs.push(upd);
+  runs.sort((a, b) => String(b.at || b.date).localeCompare(String(a.at || a.date)));
+  await env.KV.put('runs:g:' + gid, JSON.stringify(runs.slice(0, KEEP)));
+}
+function gSummary(a) {
+  const st = a.startTimeInSeconds || 0, off = a.startTimeOffsetInSeconds || 0;
+  return {
+    id: 'g' + String(a.activityId || a.summaryId || st).replace(/-detail$/, ''), date: gDate(st, off), at: new Date((st + off) * 1000).toISOString().slice(0, 19),
+    name: a.activityName || 'Garmin run', type: a.activityType || '', desc: '', rpe: 0, se: 0,
+    m: Math.round(a.distanceInMeters || 0), s: Math.round(a.durationInSeconds || 0),
+    hr: Math.round(a.averageHeartRateInBeatsPerMinute || 0), mx: Math.round(a.maxHeartRateInBeatsPerMinute || 0), src: 'Garmin'
+  };
+}
+// Laps from activity details: Garmin gives each lap's start time and second-by-second samples (distance, heart rate).
+function gLaps(d) {
+  const S = (d.samples || []).filter(x => x.startTimeInSeconds), L = (d.laps || []).map(l => l.startTimeInSeconds).filter(Boolean).sort((a, b) => a - b);
+  if (L.length < 2 || !S.length) return [];
+  const end = S[S.length - 1].startTimeInSeconds, at = t => { let v = null; for (const x of S) { if (x.startTimeInSeconds > t) break; if (x.totalDistanceInMeters != null) v = x.totalDistanceInMeters; } return v || 0; };
+  return L.map((t0, i) => { const t1 = L[i + 1] || end; let mx = 0; for (const x of S) if (x.startTimeInSeconds >= t0 && x.startTimeInSeconds < t1 && x.heartRate) mx = Math.max(mx, x.heartRate); return { m: Math.round(at(t1) - at(t0)), s: t1 - t0, mx }; }).filter(l => l.s > 0);
+}
+
+async function garmin(req, env, ctx, url, p, json) {
+  const on = !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET);
+  if (p === '/garmin/status') return json({ on });
+  if (p === '/garmin/push' && req.method === 'POST') {
+    const body = await req.json().catch(() => ({}));
+    ctx.waitUntil((async () => {
+      for (const a of body.activities || []) {
+        if (!gRun(a.activityType) || !await env.KV.get('gtok:' + a.userId)) continue;
+        await gStore(env, a.userId, gSummary(a));
+      }
+      for (const d of body.activityDetails || []) {
+        const a = d.summary || {}; if (!gRun(a.activityType) || !await env.KV.get('gtok:' + d.userId)) continue;
+        await gStore(env, d.userId, { ...gSummary({ ...a, activityId: d.activityId || a.activityId, summaryId: d.summaryId }), laps: gLaps(d) });
+      }
+      for (const x of body.deregistrations || []) if (x.userId) await garminDrop(env, x.userId, false);
+    })());
+    return new Response('ok');
+  }
+  if (!on) return page(env, 'Garmin isn\'t switched on yet', 'TrackKick\'s Garmin connection is still being set up. Try again later.');
+  if (p === '/garmin/connect') {
+    const pair = url.searchParams.get('pair') || '';
+    if (!/^[a-z0-9-]{16,80}$/.test(pair)) return new Response('Open this from the TrackKick app.', { status: 400 });
+    const v = b64u(crypto.getRandomValues(new Uint8Array(48))), st = b64u(crypto.getRandomValues(new Uint8Array(24)));
+    await putJ(env, 'gst:' + st, { v, pair }, { expirationTtl: 900 });
+    const ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+    const q = new URLSearchParams({ client_id: env.GARMIN_CLIENT_ID, response_type: 'code', redirect_uri: url.origin + '/garmin/callback', state: st, code_challenge: ch, code_challenge_method: 'S256' });
+    return Response.redirect(G_AUTH + '?' + q, 302);
+  }
+  if (p === '/garmin/callback') {
+    const code = url.searchParams.get('code'), st = url.searchParams.get('state') || '', g = st && await getJ(env, 'gst:' + st);
+    if (!code || !g) return page(env, 'Garmin was not connected', 'You can close this and try again from TrackKick.');
+    await env.KV.delete('gst:' + st);
+    const t = await gToken(env, { grant_type: 'authorization_code', code, code_verifier: g.v, redirect_uri: url.origin + '/garmin/callback' });
+    if (!t.access_token) return page(env, 'Garmin could not connect', 'Close this and try again from TrackKick in a minute.');
+    const u = await fetch(G_API + '/wellness-api/rest/user/id', { headers: { Authorization: 'Bearer ' + t.access_token } }).then(r => r.json()).catch(() => ({}));
+    if (!u.userId) return page(env, 'Garmin could not connect', 'Close this and try again from TrackKick in a minute.');
+    await putJ(env, 'gtok:' + u.userId, { a: t.access_token, r: t.refresh_token, e: Math.floor(Date.now() / 1000) + (t.expires_in || 3600) });
+    const sess = crypto.randomUUID() + crypto.randomUUID().slice(0, 8);
+    await env.KV.put('sess:' + sess, 'g:' + u.userId);
+    await env.KV.put('pair:' + g.pair, sess, { expirationTtl: 900 });
+    return page(env, 'Garmin connected', 'Go back to TrackKick. Runs from your Garmin will fill in by themselves after each sync with Garmin Connect.');
+  }
+  return null;
 }
