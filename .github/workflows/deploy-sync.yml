@@ -14,6 +14,7 @@ jobs:
       STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
       STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
     defaults:
       run:
         working-directory: sync
@@ -54,6 +55,36 @@ jobs:
           printf '%s' "$STRAVA_CLIENT_SECRET" | npx --yes wrangler@4 secret put STRAVA_CLIENT_SECRET
           # Sign-in emails: sent through Resend once its key is in the repo secrets.
           if [ -n "$RESEND_API_KEY" ]; then printf '%s' "$RESEND_API_KEY" | npx --yes wrangler@4 secret put RESEND_API_KEY; else echo "::notice::RESEND_API_KEY not set yet: email sign-in won't send until it is."; fi
+      - name: Set up Premium payments (Stripe)
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          if [ -z "$STRIPE_SECRET_KEY" ]; then echo "::notice::STRIPE_SECRET_KEY not set yet: Premium stays open to everyone (no payments)."; exit 0; fi
+          URL=$(grep -o 'https://[a-z0-9.-]*workers\.dev' deploy.log | head -1)
+          SK="$STRIPE_SECRET_KEY"
+          printf '%s' "$SK" | npx --yes wrangler@4 secret put STRIPE_SECRET_KEY
+          # Webhook: Stripe tells the sync server when a subscription starts, renews, changes or ends.
+          # Made fresh on each deploy so the server always holds its signing secret.
+          for ID in $(curl -s -u "$SK:" "https://api.stripe.com/v1/webhook_endpoints?limit=100" | jq -r --arg u "$URL/stripe" '.data[]? | select(.url==$u) | .id'); do
+            curl -s -u "$SK:" -X DELETE "https://api.stripe.com/v1/webhook_endpoints/$ID" > /dev/null
+          done
+          NEW=$(curl -s -u "$SK:" https://api.stripe.com/v1/webhook_endpoints \
+            --data-urlencode "url=$URL/stripe" \
+            -d "enabled_events[]=checkout.session.completed" -d "enabled_events[]=customer.subscription.created" \
+            -d "enabled_events[]=customer.subscription.updated" -d "enabled_events[]=customer.subscription.deleted" \
+            -d "description=TrackKick Premium")
+          WS=$(echo "$NEW" | jq -r '.secret // empty')
+          [ -n "$WS" ] || { echo "::error::Could not create the Stripe webhook: $(echo "$NEW" | jq -r '.error.message // "unknown"')"; exit 1; }
+          printf '%s' "$WS" | npx --yes wrangler@4 secret put STRIPE_WEBHOOK_SECRET
+          # Stripe's page where subscribers cancel or change their card.
+          HAS=$(curl -s -u "$SK:" "https://api.stripe.com/v1/billing_portal/configurations?limit=1" | jq -r '.data | length')
+          if [ "$HAS" = "0" ]; then
+            curl -s -u "$SK:" https://api.stripe.com/v1/billing_portal/configurations \
+              -d "features[subscription_cancel][enabled]=true" -d "features[payment_method_update][enabled]=true" \
+              -d "features[invoice_history][enabled]=true" \
+              --data-urlencode "business_profile[privacy_policy_url]=https://trackkick.ca/privacy" | jq -r '.id // .error.message'
+          fi
+          MODE=$(case "$SK" in sk_live_*|rk_live_*) echo live;; *) echo test;; esac)
+          echo "## Premium payments are on ($MODE mode)" >> "$GITHUB_STEP_SUMMARY"
       - name: Register Strava webhook
         if: steps.check.outputs.ok == 'true'
         run: |

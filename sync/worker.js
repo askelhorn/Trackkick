@@ -1,7 +1,8 @@
 // TrackKick sync server (Cloudflare Worker).
 // Lets a runner connect Strava once; new runs then arrive by webhook and are kept
 // in KV so the app can pull them. It also holds TrackKick accounts (sign in by email link/code or with Strava)
-// and each account's saved plan. Secrets: STRAVA_CLIENT_SECRET, RESEND_API_KEY (sign-in emails).
+// and each account's saved plan, and TrackKick Premium (Stripe). Secrets: STRAVA_CLIENT_SECRET, RESEND_API_KEY (sign-in emails),
+// STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (Premium; payments stay off until they are set).
 // Vars: STRAVA_CLIENT_ID, APP_URL, VERIFY_TOKEN, MAIL_FROM.
 const API = 'https://www.strava.com/api/v3';
 const KEEP = 120; // runs kept per athlete
@@ -67,6 +68,8 @@ export default {
         return new Response(v, { headers: { 'content-type': 'application/json', ...cors } });
       }
 
+      if (p === '/stripe' && req.method === 'POST') return await stripeHook(req, env);
+      if (p.startsWith('/pay/')) { const r = await pay(req, env, url, p, json); if (r) return r; }
       if (p.startsWith('/auth/') || p === '/plan') {
         const r = await accounts(req, env, url, p, json);
         if (r) return r;
@@ -331,4 +334,89 @@ function page(env, h, p, extra = '', link = env.APP_URL) {
 <div style="padding:24px"><h1 style="color:#ffd60a">${esc(h)}</h1><p>${esc(p)}</p>
 ${extra}<p><a href="${esc(link)}" style="color:#fff;background:#b93a26;padding:12px 20px;border-radius:999px;text-decoration:none;display:inline-block">${extra ? 'Open TrackKick' : link === env.APP_URL ? 'Open TrackKick' : 'Use TrackKick in this browser'}</a></p></div>`,
     { headers: { 'content-type': 'text/html;charset=utf-8' } });
+}
+
+/* ---------- TrackKick Premium (Stripe) ----------
+   CA$2.99 a month or CA$25 a year, 7 days free the first time. Stripe Checkout takes the payment and Stripe's own
+   page manages the subscription; Stripe's webhook tells us when it starts, renews, changes or ends (prem:<uid>). */
+const PLANS = { month: { amount: 299, interval: 'month' }, year: { amount: 2500, interval: 'year' } };
+const TRIAL_DAYS = 7;
+async function stripe(env, path, form, method) {
+  const r = await fetch('https://api.stripe.com/v1/' + path, {
+    method: method || (form ? 'POST' : 'GET'),
+    headers: { Authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' },
+    body: form ? new URLSearchParams(form).toString() : undefined
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'stripe ' + r.status);
+  return j;
+}
+const isPrem = s => !!s && ['active', 'trialing', 'past_due'].includes(s.status) && (!s.end || s.end * 1000 > Date.now() - 3 * 864e5);
+
+async function pay(req, env, url, p, json) {
+  const on = !!env.STRIPE_SECRET_KEY;
+  const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  const uid = tok && await env.KV.get('as:' + tok);
+  if (p === '/pay/status') {
+    if (!on || !uid) return json({ on, signedIn: !!uid, premium: false, plans: { month: 2.99, year: 25, trial: TRIAL_DAYS } });
+    const st = await getJ(env, 'prem:' + uid), u = await getJ(env, 'u:' + uid) || {};
+    return json({ on, signedIn: true, premium: isPrem(st), status: st ? st.status : '', end: st ? st.end : 0, plan: st ? st.plan : '', cancel: !!(st && st.cancel), trialUsed: !!u.trialUsed, plans: { month: 2.99, year: 25, trial: TRIAL_DAYS } });
+  }
+  if (!on) return json({ error: 'payments_off' }, 503);
+  if (!uid) return json({ error: 'signed_out' }, 401);
+  const u = await getJ(env, 'u:' + uid) || {};
+  if (p === '/pay/checkout' && req.method === 'POST') {
+    const body = await req.json().catch(() => ({})), plan = PLANS[body.plan] ? body.plan : 'month', P = PLANS[plan];
+    if (isPrem(await getJ(env, 'prem:' + uid))) return json({ error: 'already' }, 409);
+    const app = env.APP_URL.replace(/\/$/, '');
+    const f = {
+      mode: 'subscription', client_reference_id: uid, 'metadata[uid]': uid, 'subscription_data[metadata][uid]': uid,
+      'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'cad', 'line_items[0][price_data][unit_amount]': String(P.amount),
+      'line_items[0][price_data][recurring][interval]': P.interval, 'line_items[0][price_data][product_data][name]': 'TrackKick Premium',
+      success_url: app + '/#paid=1', cancel_url: app + '/#paid=0', allow_promotion_codes: 'true'
+    };
+    if (!u.trialUsed) f['subscription_data[trial_period_days]'] = String(TRIAL_DAYS);
+    if (u.cus) f.customer = u.cus; else if (u.email) f.customer_email = u.email;
+    const s = await stripe(env, 'checkout/sessions', f);
+    return json({ url: s.url });
+  }
+  if (p === '/pay/portal' && req.method === 'POST') {
+    if (!u.cus) return json({ error: 'no_customer' }, 404);
+    const s = await stripe(env, 'billing_portal/sessions', { customer: u.cus, return_url: env.APP_URL });
+    return json({ url: s.url });
+  }
+  return null;
+}
+
+// Stripe signs each webhook: HMAC-SHA256 of "<timestamp>.<body>" with the endpoint's secret.
+async function stripeHook(req, env) {
+  if (!env.STRIPE_WEBHOOK_SECRET) return new Response('off', { status: 503 });
+  const raw = await req.text(), sig = req.headers.get('Stripe-Signature') || '';
+  const parts = Object.fromEntries(sig.split(',').map(x => x.split('=')).filter(x => x.length === 2 && x[0] === 't'));
+  const v1 = sig.split(',').filter(x => x.startsWith('v1=')).map(x => x.slice(3));
+  const t = +parts.t || 0;
+  if (!t || Math.abs(Date.now() / 1000 - t) > 600) return new Response('old', { status: 400 });
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.STRIPE_WEBHOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(t + '.' + raw)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (!v1.includes(mac)) return new Response('bad signature', { status: 400 });
+  const ev = JSON.parse(raw), o = ev.data && ev.data.object || {};
+  if (ev.type === 'checkout.session.completed' && o.mode === 'subscription') {
+    const uid = o.client_reference_id || (o.metadata && o.metadata.uid);
+    if (uid && o.customer) {
+      await env.KV.put('cus:' + o.customer, uid);
+      const u = await getJ(env, 'u:' + uid) || {}; u.cus = o.customer; u.trialUsed = true; await putJ(env, 'u:' + uid, u);
+      if (o.subscription) await saveSub(env, uid, await stripe(env, 'subscriptions/' + o.subscription));
+    }
+  }
+  if (/^customer\.subscription\./.test(ev.type)) {
+    const uid = (o.metadata && o.metadata.uid) || await env.KV.get('cus:' + o.customer);
+    if (uid) await saveSub(env, uid, o);
+  }
+  return new Response('ok');
+}
+async function saveSub(env, uid, sub) {
+  const it = sub.items && sub.items.data && sub.items.data[0] || {};
+  const end = it.current_period_end || sub.current_period_end || sub.trial_end || 0;
+  const iv = (it.price && it.price.recurring && it.price.recurring.interval) || (it.plan && it.plan.interval) || '';
+  await putJ(env, 'prem:' + uid, { status: sub.status, end, plan: iv, cancel: !!sub.cancel_at_period_end, sub: sub.id, at: Date.now() });
 }
