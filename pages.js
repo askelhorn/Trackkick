@@ -3,6 +3,11 @@
 (() => {
   const { $, say } = window.TK;
   const { tmPick, parseT } = window.TK;
+  // Premium status (set further down): kept here so the plan can ask for it while the page loads
+  const SV = 'https://trackkick-sync.avery-skeleton.workers.dev', KPR = 'trackkick.prem';
+  let PR = (() => { try { return JSON.parse(localStorage.getItem(KPR) || '{}'); } catch (e) { return {}; } })();
+  const acctTok = () => { try { return localStorage.getItem('trackkick.acct') || ''; } catch (e) { return ''; } };
+  function locked() { return !!PR.on && !PR.premium; }
   const fmtT = t => {
     if (!isFinite(t)) return '–';
     if (t < 60) return t.toFixed(2);
@@ -63,7 +68,7 @@
 .crow .res{margin-left:auto;text-align:right}.crow .est{font:700 22px/1 'Barlow Condensed',sans-serif;color:var(--ink)}.cr .est small{display:block;margin-top:3px;font:500 12px system-ui,sans-serif;color:var(--mute);text-align:center}.crow .est small{font:500 12px system-ui,sans-serif;color:var(--mute);margin-left:5px}.crow .est.na{font:500 13px/1.3 system-ui,sans-serif;color:var(--mute);display:block;max-width:200px}.crow .est.bad{color:var(--red2)}.crow .yt{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
 .csec{margin:30px 0 16px;padding-bottom:8px;border-bottom:2px solid var(--gold);font:700 30px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:var(--ink);text-align:center}.mh{margin:18px 0 10px;font-size:16px;text-align:center}.sbs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.sbs span{display:flex;flex-direction:column;align-items:center;min-width:96px;padding:10px 16px 12px;border-radius:16px;border:1px solid rgba(240,180,41,.45);background:linear-gradient(180deg,rgba(240,180,41,.12),var(--card));text-align:center}.sbs i{font-style:normal;font-size:26px;line-height:1}.sbs b{color:var(--gold);font-size:14px;margin:4px 0 2px;text-transform:uppercase;letter-spacing:.04em}.sbs em{font:700 30px/1 'Barlow Condensed',sans-serif;font-style:normal;color:var(--ink)}
 .mform{display:flex;flex-direction:column;gap:6px;margin:10px 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mform label{font-weight:600;font-size:14px;margin-top:4px}.mform input,.mform textarea,.mform select{box-sizing:border-box;width:100%}.mform textarea{font:inherit;color:var(--ink);background:#0f0d0c;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mform .tmp{max-width:300px}
-.mlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mres{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mres p{margin:4px 0;line-height:1.4}.mio{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:0 18px;font-weight:700}.mio:hover{border-color:#fff}.macts{display:flex;gap:12px;flex:0 0 auto}.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mres{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mres p{margin:4px 0;line-height:1.4}.mio{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:0 18px;font-weight:700}.mio:hover{border-color:#fff}.paywall{text-align:center}.pfeat{list-style:none;padding:0;margin:16px auto;max-width:360px;text-align:left;display:flex;flex-direction:column;gap:10px}.pfeat li{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mute);font-size:14px}.pfeat b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}.pplans{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 8px}.pplans button{display:flex;flex-direction:column;align-items:center;min-width:140px;padding:14px 18px;border-radius:14px;border:2px solid var(--gold);background:linear-gradient(180deg,rgba(240,180,41,.16),var(--card));color:var(--ink)}.pplans b{font:700 30px/1 'Barlow Condensed',sans-serif}.pplans span{font-size:13px;color:var(--mute);margin-top:4px}.phint{color:var(--mute);font-size:13px;margin:6px 0}.pman{margin:22px 0 0;text-align:center;color:var(--mute);font-size:13px}.macts{display:flex;gap:12px;flex:0 0 auto}.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .mev{font-size:16px}.mtime{font:700 24px/1 'Barlow Condensed',sans-serif;margin-left:6px}.bdg{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#2c2522;color:var(--ink);vertical-align:3px}.bdg.pb{background:var(--gold);color:#1b1200}
 .mmeta{color:var(--mute);font-size:13px}.mlab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}.mlab.ok{color:var(--easy)}.mlab.no{color:var(--red2)}.mfoc{font-size:13px;color:#8fd3e6}
 .ctip{margin:4px 0 12px;padding:10px 12px;border-left:3px solid #5bc0de;color:var(--ink);background:rgba(91,192,222,.08);border-radius:0 10px 10px 0;line-height:1.45}
@@ -190,6 +195,7 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
     bend: { ty: 'race', re: /bend/i, plan: 'bend running', tip: 'Lean into the bend from your ankles and keep your inside arm close.' }
   };
   TK.meetFocus = wsKey => {
+    if (locked()) return null; // Premium: races steer the plan only for subscribers
     const end = addDays(wsKey, 6), from = addDays(wsKey, -42);
     const m = meets().filter(x => x.date <= end && x.date >= from).sort((a, b) => a.date < b.date ? 1 : -1)[0];
     if (!m) return null;
@@ -319,7 +325,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
       }
     }
     if (seen.length > 400) seen.splice(0, seen.length - 400);
-    if (got.length) { TK.save(); if (cur === -1) drawLeft(); if (!quiet) TK.say('New best: ' + got.join(', ') + ' 🏅', 3000); }
+    if (got.length) { TK.save(); if (cur === -1) redraw(); if (!quiet) TK.say('New best: ' + got.join(', ') + ' 🏅', 3000); }
     return got.length;
   };
 
@@ -365,11 +371,64 @@ ${bEdit ? `<form class="mform" id="bform">
   });
   TK.render();
 
+  /* ---------- Premium (paid with Stripe through the sync server) ----------
+     Payments stay off until the server has Stripe set up; until then both pages stay open to everyone.
+     Best times (Casual mode) is free. Status is kept on the device so the pages open offline. */
+  async function premRefresh() {
+    try {
+      const t = acctTok(), r = await fetch(SV + '/pay/status', { headers: t ? { Authorization: 'Bearer ' + t } : {} });
+      if (!r.ok) return;
+      const was = locked(); PR = await r.json(); try { localStorage.setItem(KPR, JSON.stringify(PR)); } catch (e) {}
+      if (cur) redraw(); if (was !== locked()) TK.render();
+    } catch (e) {}
+  }
+  async function payApi(path, body) {
+    const r = await fetch(SV + path, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + acctTok() }, body: JSON.stringify(body || {}) });
+    return r.json().catch(() => ({}));
+  }
+  function drawPay(el, what) {
+    const P = PR.plans || { month: 2.99, year: 25, trial: 7 }, save = Math.round((1 - P.year / (P.month * 12)) * 100);
+    const money = n => 'CA$' + (Number.isInteger(n) ? n : n.toFixed(2));
+    el.innerHTML = `<div class="spw paywall"><span class="prem">Premium</span><h2>${what === 'calc' ? 'Event calculator' : 'Meet results'}</h2>
+<p class="lead">${what === 'calc' ? 'See what your times say you can run in every event, from 60 m to 50K, and where a PB is in reach.' : 'Log every race, earn PB and season-best medals, and let your plan work on what went wrong before your next meet.'}</p>
+<ul class="pfeat"><li><b>🏁 Meet results</b> every race, splits, PB and season-best medals</li><li><b>🎯 Smarter plan</b> your last race steers your sessions</li><li><b>🧮 Event calculator</b> estimates from 60 m to 50K</li></ul>
+<div class="pplans"><button type="button" data-buy="month"><b>${money(P.month)}</b><span>a month</span></button><button type="button" data-buy="year"><b>${money(P.year)}</b><span>a year${save > 0 ? ` · save ${save}%` : ''}</span></button></div>
+<p class="phint">${PR.trialUsed ? 'Cancel any time.' : `${P.trial || 7} days free, then billed. Cancel any time before and you pay nothing.`}</p>
+${PR.signedIn ? '' : '<p class="phint">You sign in first, so Premium works on all your devices.</p>'}</div>`;
+  }
+  function manageLink() { return PR.on && PR.premium ? `<p class="pman">${PR.status === 'trialing' ? 'Free trial' : 'Premium'}${PR.end ? (PR.cancel ? ' ends ' : PR.status === 'trialing' ? ' until ' : ' renews ') + new Date(PR.end * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''} · <button type="button" class="linkb" data-manage>Manage subscription</button></p>` : ''; }
+  function redraw() {
+    if (cur === 1) { if (locked()) drawPay(right, 'calc'); else { if (!mine) mine = bests(); drawCalc(); right.querySelector('.spw').insertAdjacentHTML('beforeend', manageLink()); } }
+    if (cur === -1) { if (!casual() && locked()) { label(); drawPay(left, 'meets'); } else { drawLeft(); if (!casual()) left.querySelector('.spw').insertAdjacentHTML('beforeend', manageLink()); } }
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-buy],[data-manage]'); if (!b || !e.target.closest('.sp')) return;
+    if (!acctTok()) { const s = document.querySelector('[data-signin]'); TK.say('Sign in first, then pick your plan.', 3000); if (s) s.click(); return; }
+    b.disabled = true;
+    try {
+      const j = b.dataset.buy ? await payApi('/pay/checkout', { plan: b.dataset.buy }) : await payApi('/pay/portal');
+      if (j.url) { location.href = j.url; return; }
+      TK.say(j.error === 'already' ? 'You already have Premium.' : "Payments couldn't start just now. Try again in a minute.", 3000);
+      if (j.error === 'already') premRefresh();
+    } catch (x) { TK.say("Payments couldn't start just now. Check your connection.", 3000); }
+    b.disabled = false;
+  });
+  // Back from Stripe's checkout page
+  { const m = location.hash.match(/^#paid=([01])$/);
+    if (m) {
+      history.replaceState(null, '', location.pathname);
+      if (m[1] === '1') { TK.say('Welcome to TrackKick Premium! 🏅', 3000); let n = 0; const tick = async () => { await premRefresh(); if (!PR.premium && ++n < 8) setTimeout(tick, 2500); }; tick(); }
+    } }
+  premRefresh();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') premRefresh(); });
+  window.addEventListener('storage', e => { if (e.key === 'trackkick.acct') premRefresh(); });
+
   function go(n) {
     n = Math.max(-1, Math.min(1, n)); if (n === cur) return; cur = n;
     left.classList.toggle('on', n === -1); right.classList.toggle('on', n === 1);
-    if (n === 1) { mine = null; drawCalc(); right.scrollTop = 0; }
-    if (n === -1) { drawLeft(); left.scrollTop = 0; }
+    if (n === 1) { mine = null; redraw(); right.scrollTop = 0; }
+    if (n === -1) { redraw(); left.scrollTop = 0; }
+    if (n) premRefresh();
     bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.sp === n));
     document.documentElement.style.overflow = n ? 'hidden' : '';
   }
@@ -400,6 +459,6 @@ ${bEdit ? `<form class="mform" id="bform">
     if (!known.length || !EV.some(e => e[1] === d)) return NaN;
     const r = predict(known, d); return r ? r.t : NaN;
   };
-  window.TK.pages = { go, label: () => { const was = left.getAttribute('aria-label'); label(); if (cur === -1 && was !== left.getAttribute('aria-label')) drawLeft(); }, predict: (times, d) => predict(EV.filter(([e]) => times[e]).map(([e, dd, r]) => ({ e, d: dd, r, t: parseT(times[e]) })), d) };
+  window.TK.pages = { go, label: () => { const was = left.getAttribute('aria-label'); label(); if (cur === -1 && was !== left.getAttribute('aria-label')) redraw(); }, predict: (times, d) => predict(EV.filter(([e]) => times[e]).map(([e, dd, r]) => ({ e, d: dd, r, t: parseT(times[e]) })), d) };
   label();
 })();
