@@ -250,7 +250,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
     if (d) {
       const id = d.dataset.mdel;
       if (delArm !== id) { delArm = id; drawMeets(); setTimeout(() => { if (delArm === id) { delArm = ''; if (cur === -1) drawMeets(); } }, 4000); return; }
-      delArm = ''; TK.S.meets = meets().filter(m => m.id !== id); TK.save(); drawMeets(); TK.render(); TK.say('Race deleted.', 3000);
+      delArm = ''; TK.S.mdel = { ...(TK.S.mdel || {}), [id]: Date.now() }; TK.S.meets = meets().filter(m => m.id !== id); TK.save(); drawMeets(); TK.render(); TK.say('Race deleted.', 3000);
     }
   });
   // the time picker follows the chosen event (sprints show hundredths, longer races minutes)
@@ -266,7 +266,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
     const fd = new FormData(e.target), t = String(left.querySelector('input[data-mt]').value || ''), tt = parseT(t), ev = String(fd.get('ev'));
     if (!isFinite(tt) || tt <= 0) { TK.say('Pick your time first.', 3000); return; }
     const E = e.target.dataset.eid ? meets().find(x => x.id === e.target.dataset.eid) : null;
-    const m = { id: E ? E.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: E ? (E.io || 'out') : TK.S.p.indoor ? 'in' : 'out', name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim() };
+    const m = { id: E ? E.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: E ? (E.io || 'out') : TK.S.p.indoor ? 'in' : 'out', name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim(), at: Date.now() };
     const p = TK.S.p, old = parseT(p['pb' + ev]);
     if (E && E.pb && E.ev === ev) {
       // this race set the PB: an edited time becomes the PB, unless another race of this event is faster
@@ -303,7 +303,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
         const f = FD.find(x => r.whole ? near(m, x[2]) : Math.abs(m - x[2]) / x[2] <= 0.01 && x[2] >= 1000); if (!f) continue;
         const L = fpb(), i = L.findIndex(x => String(x.d) === f[0]), old = i >= 0 ? parseT(L[i].t) : NaN, t = s * f[2] / m;
         if (isFinite(old) && old <= t) continue;
-        const e = { d: f[0], t: hms(t), w: 'now', date: r.date, src: from };
+        const e = { d: f[0], t: hms(t), w: 'now', date: r.date, src: from, at: Date.now() };
         if (i >= 0) L[i] = e; else L.push(e);
         got.push(f[1] + ' ' + e.t);
       } else {
@@ -313,7 +313,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
         if (isFinite(old) && old <= t + 0.005) continue;
         const tt = t < 60 ? t.toFixed(2) : fmtT(t);
         p['pb' + ev] = tt;
-        meets().push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: r.date, ev, t: tt, io: p.indoor ? 'in' : 'out', name: from, splits: '', good: '', bad: '', pb: 1, auto: 1 });
+        meets().push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: r.date, ev, t: tt, io: p.indoor ? 'in' : 'out', name: from, splits: '', good: '', bad: '', pb: 1, auto: 1, at: Date.now() });
         got.push(TK.lblE(ev) + ' ' + tt);
       }
     }
@@ -347,7 +347,7 @@ ${bEdit ? `<form class="mform" id="bform">
     if (d) {
       const i = +d.dataset.bdel;
       if (bDel !== i) { bDel = i; drawBests(); setTimeout(() => { if (bDel === i) { bDel = -1; if (cur === -1 && casual()) drawBests(); } }, 4000); return; }
-      bDel = -1; fpb().splice(i, 1); TK.save(); drawBests(); TK.render(); TK.say('Time deleted.', 3000);
+      bDel = -1; { const g = fpb()[i]; if (g) TK.S.p.fdel = { ...(TK.S.p.fdel || {}), [String(g.d)]: Date.now() }; } fpb().splice(i, 1); TK.save(); drawBests(); TK.render(); TK.say('Time deleted.', 3000);
     }
   });
   left.addEventListener('submit', e => {
@@ -356,7 +356,7 @@ ${bEdit ? `<form class="mform" id="bform">
     const fd = new FormData(e.target), t = String(left.querySelector('input[data-bt]').value || ''), tt = parseT(t), d = String(fd.get('d')), date = String(fd.get('date') || today());
     if (!isFinite(tt) || tt <= 0) { TK.say('Pick your time first.', 3000); return; }
     const L = fpb(), i = L.findIndex(x => String(x.d) === d), old = i >= 0 ? parseT(L[i].t) : NaN;
-    const y = +today().slice(0, 4) - +date.slice(0, 4), e2 = { d, t: hms(tt), w: y < 1 ? 'now' : y <= 3 ? 'recent' : 'old', date };
+    const y = +today().slice(0, 4) - +date.slice(0, 4), e2 = { d, t: hms(tt), w: y < 1 ? 'now' : y <= 3 ? 'recent' : 'old', date, at: Date.now() };
     if (isFinite(old) && old <= tt && i >= 0 && L[i].w === 'now') { bEdit = false; drawBests(); TK.say(`Saved. Your best ${fdName(d)} is still ${L[i].t}.`, 3000); return; }
     if (i >= 0) L[i] = e2; else L.push(e2);
     TK.save(); bEdit = false; drawBests(); TK.render();
