@@ -1,17 +1,29 @@
-// Strava auto-sync for the installable TrackKick app. Talks to the sync server in /sync.
+// Strava and Garmin auto-sync for the installable TrackKick app. Talks to the sync server in /sync.
+// Both work the same way: connect once in a new tab, then new runs are pulled from the server whenever the app opens.
 (() => {
   const { mergeLog, render, say, save, keyOf, fmt, $ } = window.TK;
   const SYNC = 'https://trackkick-sync.avery-skeleton.workers.dev';
-  const K = 'trackkick.strava', KP = 'trackkick.strava.pair', KPT = 'trackkick.strava.pairt', KD = 'trackkick.strava.done5';
-  const b = $('strava');
-  if (!SYNC) { b.hidden = true; return; }
+  if (!SYNC) { $('strava').hidden = true; return; }
+  link({ who: 'Strava', K: 'trackkick.strava', KD: 'trackkick.strava.done5', b: $('strava'), go: '/connect', idle: 'Connect with Strava',
+    // Strava shows its own error page when TrackKick's athlete spots are full, so the app never hears about it.
+    nope: "Strava didn't connect. If Strava said \"Limit of connected athletes exceeded\", TrackKick's Strava spots are full for now while Strava reviews the app. You can still tap Sign in at the top to use email, and add runs with Import runs (watch files) or by hand. Try Connect with Strava again later." });
+  // Garmin: the button only shows once the sync server has its Garmin keys. The file import stays as a smaller "Import file" button.
+  fetch(SYNC + '/garmin/status').then(r => r.json()).then(r => {
+    if (!r.on || !$('garmin')) return;
+    const imp = document.querySelector('label[for=imp]'); if (imp) { imp.textContent = 'Import file'; imp.classList.remove('gar'); }
+    link({ who: 'Garmin', K: 'trackkick.garmin', KD: 'trackkick.garmin.done', b: $('garmin'), go: '/garmin/connect', idle: 'Connect Garmin', after: imp,
+      nope: "Garmin didn't connect. Tap Connect Garmin to try again, or use Import file with a run exported from Garmin Connect." });
+  }).catch(() => {});
+
+  function link({ who, K, KD, b, go, idle, nope, after }) {
+  const KP = K + '.pair', KPT = K + '.pairt';
   b.hidden = false;
   const off = document.createElement('button');
-  off.className = 'sv'; off.type = 'button'; off.textContent = 'Disconnect Strava';
+  off.className = 'sv'; off.type = 'button'; off.textContent = 'Disconnect ' + who;
   // Disconnect lives with the other settings; Sync stays in the week header.
-  const host = $('bk') && $('bk').parentElement; if (host) host.appendChild(off); else b.after(off);
+  const host = $('bk') && $('bk').parentElement; if (host) host.appendChild(off); else (after || b).after(off);
   const ses = () => localStorage.getItem(K);
-  const label = () => { b.textContent = ses() ? 'Synced ✓' : 'Connect with Strava'; b.title = ses() ? 'Strava is connected. Tap to sync now.' : ''; b.classList.toggle('on', !!ses()); off.hidden = !ses(); };
+  const label = () => { b.textContent = ses() ? who + ' ✓' : idle; b.title = ses() ? who + ' is connected. Tap to sync now.' : ''; b.classList.toggle('on', !!ses()); off.hidden = !ses(); };
   const done = () => { try { return new Set(JSON.parse(localStorage.getItem(KD) || '[]')); } catch (e) { return new Set(); } };
 
   async function claim() {
@@ -19,26 +31,25 @@
     if (!pair || ses()) return false;
     try {
       const r = await (await fetch(SYNC + '/claim?pair=' + pair)).json();
-      if (r.session) { localStorage.setItem(K, r.session); localStorage.removeItem(KP); localStorage.removeItem(KPT); label(); say('Strava connected. New runs will fill in by themselves.'); if (TK.onStrava) TK.onStrava(); return true; }
+      if (r.session) { localStorage.setItem(K, r.session); localStorage.removeItem(KP); localStorage.removeItem(KPT); label(); say(who + ' connected. New runs will fill in by themselves.'); if (who === 'Strava' && TK.onStrava) TK.onStrava(); return true; }
     } catch (e) {}
     full();
     return false;
   }
 
-  // Strava shows its own error page when TrackKick's athlete spots are full, so the app never hears about it.
   // If the runner comes back a while after tapping Connect and nothing came through, say what probably happened.
   function full() {
     const t = +localStorage.getItem(KPT) || 0;
     if (!t || ses() || Date.now() - t < 15000) return;
     localStorage.removeItem(KPT);
-    say("Strava didn't connect. If Strava said \"Limit of connected athletes exceeded\", TrackKick's Strava spots are full for now while Strava reviews the app. You can still tap Sign in at the top to use email, and add runs with Import runs (watch files) or by hand. Try Connect with Strava again later.");
+    say(nope);
   }
 
   async function pull(loud) {
     const s = ses(); if (!s) return;
     try {
       const r = await fetch(SYNC + '/runs', { headers: { Authorization: 'Bearer ' + s } });
-      if (r.status === 401) { localStorage.removeItem(K); label(); if (loud) say('Strava was disconnected. Tap Connect with Strava to link it again.'); return; }
+      if (r.status === 401) { localStorage.removeItem(K); label(); if (loud) say(who + ' was disconnected. Tap ' + idle + ' to link it again.'); return; }
       const { runs = [] } = await r.json();
       const seen = done(), cut = keyOf(new Date(Date.now() - 60 * 864e5)), by = {};
       runs.sort((p, q) => String(p.at || p.date).localeCompare(String(q.at || q.date)));
@@ -50,7 +61,7 @@
         const x = by[a.date] || (by[a.date] = { m: 0, s: 0, hrw: 0, hrs: 0, n: [], ds: [], laps: [], ids: [], rpe: 0, se: 0, pk: 0, lx: [] });
         x.ids.push(a.id); x.m += a.m || 0; x.s += a.s || 0;
         // Best times: the whole run, plus Strava's best efforts inside it (fastest 1 km, mile, 5K...)
-        pbr.push({ date: a.date, m: a.m, s: a.s, whole: 1, src: 'Strava' }, ...(a.be || []).map(b => ({ date: a.date, m: b.m, s: b.s, whole: 0, src: 'Strava' })));
+        pbr.push({ date: a.date, m: a.m, s: a.s, whole: 1, src: who }, ...(a.be || []).map(b => ({ date: a.date, m: b.m, s: b.s, whole: 0, src: who })));
         if (a.hr && a.s) { x.hrw += a.hr * a.s; x.hrs += a.s; }
         if (a.name) x.n.push(a.name);
         if (a.desc && a.desc.trim()) x.ds.push(a.desc.trim());
@@ -68,12 +79,12 @@
       const ks = Object.keys(by);
       for (const k of ks) {
         const x = by[k];
-        const a = { km: x.m ? (x.m / 1000).toFixed(2) : '', min: x.s ? (x.s / 60).toFixed(0) : '', hr: x.hrs ? String(Math.round(x.hrw / x.hrs)) : '', note: x.n.join(' + '), src: 'Strava' };
-        // Strava has no watch recovery time. Its Relative Effort gives a rough estimate: about 1 h of recovery per 2 points, 6 to 96 h.
+        const a = { km: x.m ? (x.m / 1000).toFixed(2) : '', min: x.s ? (x.s / 60).toFixed(0) : '', hr: x.hrs ? String(Math.round(x.hrw / x.hrs)) : '', note: x.n.join(' + '), src: who };
+        // No watch recovery time comes through. Strava's Relative Effort gives a rough estimate: about 1 h of recovery per 2 points, 6 to 96 h.
         const ex = { rpe: x.rpe || 0, se: x.se || 0, pk: x.pk || 0, lx: x.lx.join(','), erec: x.se ? Math.max(6, Math.min(96, Math.round(x.se / 2))) : 0, sid: x.ids.join(',') };
         const old = TK.S.logs[k];
-        // A day that only ever came from Strava is refreshed whole; a day the runner edited keeps their entries.
-        if (old && old.src === 'Strava' && !old.mixed) { TK.S.logs[k] = { ...old, ...a, ...ex, desc: x.ds.join('\n'), times: x.laps.length ? x.laps.join(', ') : old.times }; save({ log: k }); }
+        // A day that only ever came from this service is refreshed whole; a day the runner edited keeps their entries.
+        if (old && old.src === who && !old.mixed) { TK.S.logs[k] = { ...old, ...a, ...ex, desc: x.ds.join('\n'), times: x.laps.length ? x.laps.join(', ') : old.times }; save({ log: k }); }
         else {
           mergeLog(k, a);
           const l = TK.S.logs[k];
@@ -87,29 +98,30 @@
       }
       localStorage.setItem(KD, JSON.stringify([...seen].slice(-400)));
       if (ks.length) {
-        render(); say('Added ' + ks.length + (ks.length === 1 ? ' day' : ' days') + ' of runs from Strava.', 3000);
-        // Keep the usual week (Runs you already do) built from Strava. Days the runner set or changed themselves are left alone.
+        render(); say('Added ' + ks.length + (ks.length === 1 ? ' day' : ' days') + ' of runs from ' + who + '.', 3000);
+        // Keep the usual week (Runs you already do) built from synced runs. Days the runner set or changed themselves are left alone.
         if (TK.fillHabits) TK.fillHabits(1); if (TK.autoMax) TK.autoMax();
       }
-      else if (loud) say('Already up to date with Strava.', 3000);
-    } catch (e) { if (loud) say('Strava could not be reached just now. Try again in a minute.', 3000); }
+      else if (loud) say('Already up to date with ' + who + '.', 3000);
+    } catch (e) { if (loud) say(who + ' could not be reached just now. Try again in a minute.', 3000); }
   }
 
   b.onclick = async () => {
     if (ses()) { b.disabled = true; b.textContent = 'Syncing…'; await pull(true); b.disabled = false; label(); return; }
     const pair = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).toLowerCase();
     localStorage.setItem(KP, pair); localStorage.setItem(KPT, String(Date.now()));
-    window.open(SYNC + '/connect?pair=' + pair, '_blank') || (location.href = SYNC + '/connect?pair=' + pair);
-    say('Approve TrackKick on Strava, then come back here.');
+    window.open(SYNC + go + '?pair=' + pair, '_blank') || (location.href = SYNC + go + '?pair=' + pair);
+    say('Approve TrackKick on ' + who + ', then come back here.');
   };
   off.onclick = async () => {
     const s = ses(); localStorage.removeItem(K); label();
     if (s) fetch(SYNC + '/disconnect', { method: 'POST', headers: { Authorization: 'Bearer ' + s } }).catch(() => {});
-    say('Strava disconnected. Runs already added stay in your log.');
+    say(who + ' disconnected. Runs already added stay in your log.');
   };
 
   const wake = async () => { if (await claim()) setTimeout(() => pull(false), 4000); else pull(false); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
   window.addEventListener('focus', () => claim());
   label(); wake();
+  }
 })();
