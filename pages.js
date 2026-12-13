@@ -192,10 +192,9 @@ ${sbs.length ? `<h3 class="mh">${yr} season bests</h3><div class="sbs">${sbs.map
 ${editing ? `<form class="mform" id="mform">
 <div class="mgrid"><div><label for="mdate">Date</label><input type="date" id="mdate" name="date" value="${today()}" max="${today()}" required></div>
 <div><label for="mev">Event</label><select id="mev" name="ev">${evs.map(e => `<option value="${e}"${e === main ? ' selected' : ''}>${esc(TK.lblE(e))}</option>`).join('')}</select></div></div>
-<div class="mgrid"><div><label for="mio">Track</label><select id="mio" name="io"><option value="out"${TK.S.p.indoor ? '' : ' selected'}>Outdoor (400 m)</option><option value="in"${TK.S.p.indoor ? ' selected' : ''}>Indoor (200 m)</option></select></div><div></div></div>
 <label for="mname">Meet (optional)</label><input id="mname" name="name" maxlength="60" placeholder="e.g. Truro Indoor Open">
 <label for="mt_s">Time</label><div id="mtw">${tmPick('data-mt name="t"', '', TK.tmSpec(main), 'mt', main)}</div>
-<label for="msp">Splits (optional)</label><input id="msp" name="splits" maxlength="60" placeholder="${esc(spHint(main, TK.S.p.indoor ? 'in' : 'out'))}">
+<label for="msp">Splits (optional, ${TK.S.p.indoor ? 'indoor 200 m' : 'outdoor 400 m'} track)</label><input id="msp" name="splits" maxlength="60" placeholder="${esc(spHint(main, TK.S.p.indoor ? 'in' : 'out'))}">
 <label for="mgood">What went well</label><textarea id="mgood" name="good" rows="2" maxlength="300" placeholder="e.g. strong start, good bend"></textarea>
 <label for="mbad">What didn't go well</label><textarea id="mbad" name="bad" rows="2" maxlength="300" placeholder="e.g. slow out of the blocks, faded in the last 100"></textarea>
 <div class="nav"><button type="submit" class="pri">Save race</button><button type="button" data-mcancel>Cancel</button></div></form>`
@@ -221,9 +220,9 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
   });
   // the time picker follows the chosen event (sprints show hundredths, longer races minutes)
   left.addEventListener('change', e => {
-    if (e.target.id !== 'mev' && e.target.id !== 'mio') return;
-    const ev = left.querySelector('#mev').value, io = left.querySelector('#mio').value;
-    if (e.target.id === 'mev') left.querySelector('#mtw').innerHTML = tmPick('data-mt name="t"', '', TK.tmSpec(ev), 'mt', ev);
+    if (e.target.id !== 'mev') return;
+    const ev = left.querySelector('#mev').value, io = TK.S.p.indoor ? 'in' : 'out';
+    left.querySelector('#mtw').innerHTML = tmPick('data-mt name="t"', '', TK.tmSpec(ev), 'mt', ev);
     left.querySelector('#msp').placeholder = spHint(ev, io);
   });
   left.addEventListener('submit', e => {
@@ -231,7 +230,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
     e.preventDefault();
     const fd = new FormData(e.target), t = String(left.querySelector('input[data-mt]').value || ''), tt = parseT(t), ev = String(fd.get('ev'));
     if (!isFinite(tt) || tt <= 0) { TK.say('Pick your time first.', 3000); return; }
-    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: String(fd.get('io') || 'out'), name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim() };
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: TK.S.p.indoor ? 'in' : 'out', name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim() };
     const p = TK.S.p, old = parseT(p['pb' + ev]);
     if (!isFinite(old) || tt < old) { m.pb = 1; p['pb' + ev] = t; }
     meets().push(m); TK.save(); editing = false; drawMeets(); TK.render();
