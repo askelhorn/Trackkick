@@ -204,13 +204,16 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
     return { ev: m.ev, ty: f.ty, re: f.re, note: `Your last ${ev}${is.why ? ' ' + is.why : m.bad ? ` (“${String(m.bad).slice(0, 60)}”)` : ''}: this week has ${f.plan}. ${f.tip}` };
   };
 
+  // PB = the fastest race ever in that event; SB = the fastest this year (a race from an earlier season is never an SB)
   function badges() {
-    const L = meets(), best = {}, sb = {};
+    const L = meets(), pb = {}, sb = {}, yr = today().slice(0, 4);
     [...L].sort((a, b) => a.date < b.date ? -1 : 1).forEach(m => {
-      const y = m.date.slice(0, 4), k = m.ev + '|' + y, t = parseT(m.t);
-      if (!(sb[k] && sb[k].t <= t)) sb[k] = { t, id: m.id };
-      if (!(best[m.ev] && best[m.ev] <= t)) best[m.ev] = t;
+      const t = parseT(m.t); if (!isFinite(t)) return;
+      if (!(pb[m.ev] && pb[m.ev].t <= t)) pb[m.ev] = { t, id: m.id };
+      const k = m.ev + '|' + m.date.slice(0, 4);
+      if (m.date.slice(0, 4) === yr && !(sb[k] && sb[k].t <= t)) sb[k] = { t, id: m.id };
     });
+    sb.pb = pb;
     return sb;
   }
 
@@ -220,9 +223,10 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
     return `<form class="mform" id="mform"${E ? ` data-eid="${esc(E.id)}"` : ''}>
 <div class="mgrid"><div><label for="mdate">Date</label><input type="date" id="mdate" name="date" value="${E ? E.date : today()}" max="${today()}" required></div>
 <div><label for="mev">Event</label><select id="mev" name="ev">${evs.map(e => `<option value="${e}"${e === ev0 ? ' selected' : ''}>${esc(TK.lblE(e))}</option>`).join('')}</select></div></div>
+<label for="mio">Track</label><select id="mio" name="io"><option value="out"${io0 === 'out' ? ' selected' : ''}>Outdoor (400 m track)</option><option value="in"${io0 === 'in' ? ' selected' : ''}>Indoor (200 m track)</option></select>
 <label for="mname">Meet (optional)</label><input id="mname" name="name" maxlength="60" placeholder="e.g. Truro Indoor Open" value="${esc(E ? E.name : '')}">
 <label for="mt_s">Time</label><div id="mtw">${tmPick('data-mt name="t"', E ? E.t : '', TK.tmSpec(ev0), 'mt', ev0)}</div>
-<label for="msp">Splits (optional, ${io0 === 'in' ? 'indoor 200 m' : 'outdoor 400 m'} track; leave blank and we estimate them)</label><input id="msp" name="splits" maxlength="60" placeholder="${esc(spHint(ev0, io0))}" value="${esc(E ? E.splits : '')}">
+<label for="msp">Splits (optional, <span id="msptr">${io0 === 'in' ? 'indoor 200 m laps' : io0 === 'out' && dist(ev0) > 400 ? 'outdoor 400 m laps' : 'each 200 m'}</span>; leave blank and we estimate them)</label><input id="msp" name="splits" maxlength="60" placeholder="${esc(spHint(ev0, io0))}" value="${esc(E ? E.splits : '')}">
 <label for="mgood">What went well</label><textarea id="mgood" name="good" rows="2" maxlength="300" placeholder="e.g. strong start, good bend">${esc(E ? E.good : '')}</textarea>
 <label for="mbad">What didn't go well</label><textarea id="mbad" name="bad" rows="2" maxlength="300" placeholder="e.g. slow out of the blocks, faded in the last 100">${esc(E ? E.bad : '')}</textarea>
 <div class="nav"><button type="submit" class="pri">${E ? 'Save changes' : 'Save race'}</button><button type="button" data-mcancel>Cancel</button></div></form>`;
@@ -230,7 +234,7 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
   function drawMeets() {
     const L = [...meets()].sort((a, b) => a.date < b.date ? 1 : -1), sb = badges(), yr = today().slice(0, 4);
     const evs = Object.keys(TK.EVS), main = TK.S.p.main || '400';
-    const sbs = Object.entries(sb).filter(([k]) => k.endsWith('|' + yr)).map(([k, v]) => ({ ev: k.split('|')[0], t: v.t })).sort((a, b) => dist(a.ev) - dist(b.ev));
+    const sbs = Object.entries(sb).filter(([k]) => k !== 'pb' && k.endsWith('|' + yr)).map(([k, v]) => ({ ev: k.split('|')[0], t: v.t })).sort((a, b) => dist(a.ev) - dist(b.ev));
     left.innerHTML = `<div class="spw"><span class="prem">Premium</span><h2>Meet results</h2>
 <p class="lead">Every race in one place. Say what went well and what didn't, and your plan works on it before your next meet.</p>
 ${sbs.length ? `<h3 class="mh">${yr} season bests</h3><div class="sbs">${sbs.map(x => `<span><i aria-hidden="true">🏅</i><b>${esc(TK.lblE(x.ev))}</b><em>${esc(fmtT(x.t))}</em></span>`).join('')}</div>` : ''}
@@ -238,8 +242,8 @@ ${editing === true ? formHTML(null)
       : `<div class="nav"><button type="button" class="pri" data-madd>+ Add a race</button><button type="button" class="mio" data-mio aria-label="${TK.S.p.indoor ? 'Switch to outdoor track' : 'Switch to indoor track'}">${TK.S.p.indoor ? 'Outdoor' : 'Indoor'}</button></div>`}
 <div class="mlist">${L.length ? L.map(m => {
         if (editing === m.id) return formHTML(m);
-        const is = issueOf(m), y = m.date.slice(0, 4), isSB = sb[m.ev + '|' + y] && sb[m.ev + '|' + y].id === m.id;
-        return `<article class="mres"><div class="mtop"><div><b class="mev">${esc(TK.lblE(m.ev))}</b> <span class="mtime">${esc(fmtT(parseT(m.t)))}</span>${m.pb ? '<span class="bdg pb">🏅 PB</span>' : isSB ? '<span class="bdg">SB</span>' : ''}</div><span class="macts"><button type="button" class="linkb" data-medit="${esc(m.id)}">Edit</button><button type="button" class="linkb" data-mdel="${esc(m.id)}">${delArm === m.id ? 'Tap again to delete' : 'Delete'}</button></span></div>
+        const is = issueOf(m), y = m.date.slice(0, 4), isPB = sb.pb[m.ev] && sb.pb[m.ev].id === m.id && !(parseT(TK.S.p['pb' + m.ev]) < parseT(m.t) - 0.005), isSB = sb[m.ev + '|' + y] && sb[m.ev + '|' + y].id === m.id;
+        return `<article class="mres"><div class="mtop"><div><b class="mev">${esc(TK.lblE(m.ev))}</b> <span class="mtime">${esc(fmtT(parseT(m.t)))}</span>${isPB ? '<span class="bdg pb">🏅 PB</span>' : isSB ? '<span class="bdg">SB</span>' : ''}</div><span class="macts"><button type="button" class="linkb" data-medit="${esc(m.id)}">Edit</button><button type="button" class="linkb" data-mdel="${esc(m.id)}">${delArm === m.id ? 'Tap again to delete' : 'Delete'}</button></span></div>
 <p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${m.name ? ' · ' + esc(m.name) : ''}${splitsOf(m.splits).length ? ' · splits ' + esc(splitsOf(m.splits).map(fmtT).join(', ')) : estSplits(m).length ? ' · estimated splits ≈ ' + esc(estSplits(m).map(x => x < 60 ? x.toFixed(1) : fmtT(Math.round(x * 10) / 10)).join(', ')) : ''}</p>
 ${m.good ? `<p><span class="mlab ok">Went well</span> ${esc(m.good)}</p>` : ''}${m.bad ? `<p><span class="mlab no">To work on</span> ${esc(m.bad)}</p>` : ''}
 ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next meet.</p>` : ''}</article>`;
@@ -262,9 +266,10 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
   });
   // the time picker follows the chosen event (sprints show hundredths, longer races minutes)
   left.addEventListener('change', e => {
-    if (e.target.id !== 'mev') return;
-    const ev = left.querySelector('#mev').value, E = typeof editing === 'string' ? meets().find(x => x.id === editing) : null, io = E ? (E.io || 'out') : TK.S.p.indoor ? 'in' : 'out';
-    left.querySelector('#mtw').innerHTML = tmPick('data-mt name="t"', '', TK.tmSpec(ev), 'mt', ev);
+    if (e.target.id !== 'mev' && e.target.id !== 'mio') return;
+    const ev = left.querySelector('#mev').value, io = left.querySelector('#mio').value;
+    left.querySelector('#msptr').textContent = io === 'in' ? 'indoor 200 m laps' : dist(ev) > 400 ? 'outdoor 400 m laps' : 'each 200 m';
+    if (e.target.id === 'mev') left.querySelector('#mtw').innerHTML = tmPick('data-mt name="t"', '', TK.tmSpec(ev), 'mt', ev);
     left.querySelector('#msp').placeholder = spHint(ev, io);
   });
   left.addEventListener('submit', e => {
@@ -273,7 +278,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
     const fd = new FormData(e.target), t = String(left.querySelector('input[data-mt]').value || ''), tt = parseT(t), ev = String(fd.get('ev'));
     if (!isFinite(tt) || tt <= 0) { TK.say('Pick your time first.', 3000); return; }
     const E = e.target.dataset.eid ? meets().find(x => x.id === e.target.dataset.eid) : null;
-    const m = { id: E ? E.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: E ? (E.io || 'out') : TK.S.p.indoor ? 'in' : 'out', name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim(), at: Date.now() };
+    const m = { id: E ? E.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: fd.get('io') === 'in' ? 'in' : 'out', name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim(), at: Date.now() };
     const p = TK.S.p, old = parseT(p['pb' + ev]);
     if (E && E.pb && E.ev === ev) {
       // this race set the PB: an edited time becomes the PB, unless another race of this event is faster
