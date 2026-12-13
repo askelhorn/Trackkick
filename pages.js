@@ -93,7 +93,8 @@ body{padding-bottom:64px}`;
   }
 
   function drawCalc() {
-    if (!mine) mine = bests();
+    // times typed here are saved with the plan (S.calc), so they come back after a reload and on any signed-in device; a cleared box stays cleared
+    { const c = (window.TK.S.calc && window.TK.S.calc.t) || {}; mine = { ...bests(), ...c }; for (const k in mine) if (!mine[k]) delete mine[k]; }
     const all = EV.filter(([e]) => mine[e] && isFinite(parseT(mine[e])) && parseT(mine[e]) > 0).map(([e, d, r]) => ({ e, d, r, t: parseT(mine[e]) }));
     // A time faster than a world record (over about 10.6 m/s) or slower than 4x the reference is left out: it would throw every estimate off.
     const odd = k => k.d / k.t > 10.6 || k.t / k.r > 4;
@@ -122,7 +123,7 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
   }
   right.addEventListener('change', e => {
     const h = e.target.closest('input[data-cx]'); if (!h) return;
-    mine[h.dataset.cx] = h.value; if (!h.value) delete mine[h.dataset.cx];
+    const S = window.TK.S; S.calc = { t: { ...((S.calc && S.calc.t) || {}), [h.dataset.cx]: h.value || '' }, at: Date.now() }; window.TK.save();
     const y = right.scrollTop; drawCalc(); right.scrollTop = y;
   });
 
