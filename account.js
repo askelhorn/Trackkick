@@ -34,6 +34,22 @@
       for (const d in b) { if (k === 'logs' && a[d] && (a[d].saved || 0) > (b[d].saved || 0)) continue; m[d] = b[d]; }
       out[k] = m;
     }
+    // Meet results and best times: joined entry by entry (the one saved last wins), and a deletion on either device sticks.
+    const later = (a, b) => (b && (b.at || 0) >= ((a && a.at) || 0)) ? b : a;
+    const tomb = (a, b) => { const m = { ...(a || {}) }; for (const k in b || {}) m[k] = Math.max(m[k] || 0, b[k]); return m; };
+    const join = (A, B, key, del) => { const m = new Map(); for (const x of A || []) m.set(key(x), x); for (const x of B || []) m.set(key(x), later(m.get(key(x)), x));
+      return [...m.values()].filter(x => !(del[key(x)] >= (x.at || 0))); };
+    if (base.meets || mine.meets || base.mdel || mine.mdel) {
+      out.mdel = tomb(base.mdel, mine.mdel);
+      const seen = new Set();
+      out.meets = join(base.meets, mine.meets, x => x.id, out.mdel).filter(x => { if (!x.auto) return true; const k = x.date + '|' + x.ev + '|' + x.t; if (seen.has(k)) return false; seen.add(k); return true; });
+    }
+    const bp = base.p || {}, mp = mine.p || {};
+    if (bp.fpb || mp.fpb || bp.fdel || mp.fdel) { out.p.fdel = tomb(bp.fdel, mp.fdel); out.p.fpb = join(bp.fpb, mp.fpb, x => String(x.d), out.p.fdel); }
+    // a personal best never goes backwards because the other device hadn't seen it yet
+    const secs = t => { const a = String(t || '').split(':').map(Number); return a.length && a.every(isFinite) && String(t).trim() ? a.reduce((s, v) => s * 60 + v, 0) : NaN; };
+    for (const k of Object.keys({ ...bp, ...mp })) if (/^pb/.test(k) && k !== 'pbSeen') { const x = secs(bp[k]), y = secs(mp[k]); if (isFinite(x) && (!isFinite(y) || x < y)) out.p[k] = bp[k]; }
+    if (base.pbSeen || mine.pbSeen) out.pbSeen = [...new Set([...(base.pbSeen || []), ...(mine.pbSeen || [])])].slice(-400);
     return out;
   }
   const snap = () => JSON.parse(JSON.stringify(TK.S));

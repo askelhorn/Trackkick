@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797167122">
+<meta name="tk-build" content="1797168390">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1621,9 +1621,9 @@ const fpbHTML=(L,o)=>`<p class="hint" style="margin:0 0 8px">Pick a distance, th
 const FGO=[['ease','Ease me back in','3 weeks of comfortable runs, then harder sessions start bit by bit.'],['easy','Keep it easy','Only easy runs and longer easy runs. No harder sessions.'],['ready','I\'m ready now','Harder sessions from this week.']];
 /* the runner's choice, or by default: ease in unless they have a best time from this year */
 const fitGo=(L,o)=>(o&&o.fitgo)||((L||[]).some(x=>x.t&&x.w==='now')?'ready':'ease');
-const fpbEdit=(L,e,o)=>{const t=e.target,k=t.dataset&&t.dataset.fpb;if(k){const r=L[+t.dataset.i];if(r)r[k]=t.value.trim();return 'redraw'}
+const fpbEdit=(L,e,o)=>{const t=e.target,k=t.dataset&&t.dataset.fpb;if(k){const r=L[+t.dataset.i];if(r){r[k]=t.value.trim();r.at=Date.now()}return 'redraw'}
   const g=t.closest&&t.closest('[data-fgo]');if(g){o.fitgo=g.dataset.fgo;return 'redraw'}
-  const x=t.closest&&t.closest('[data-fpbx]');if(x){L.splice(+x.dataset.fpbx,1);return 'redraw'}
+  const x=t.closest&&t.closest('[data-fpbx]');if(x){const g=L[+x.dataset.fpbx];if(g&&g.t)o.fdel={...(o.fdel||{}),[String(g.d)]:Date.now()};L.splice(+x.dataset.fpbx,1);return 'redraw'}
   if(t.closest&&t.closest('[data-fpbadd]')){L.push({d:'5000',t:'',w:'old'});return 'redraw'}return ''};
 /* No best time from this year means coming back after a while: three weeks of comfortable running before any harder session. */
 function fitEase(){if(S.p.lvl!=='fit')return;if(fitGo(S.p.fpb,S.p)!=='ease'){if(S.p.easeTo&&S.p.easeTo>keyOf(today))delete S.p.easeTo}else if(!S.p.easeTo)S.p.easeTo=keyOf(addD(monday(today),21))}
