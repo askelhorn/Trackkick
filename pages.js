@@ -55,13 +55,13 @@
 .sp .lead{color:var(--mute);margin:6px 0 14px;line-height:1.45}
 .spw{max-width:600px;margin:0 auto}
 .cal{text-align:center;max-width:360px}.cal .ctip{border:0;background:none;padding:0;margin:4px 0 18px;color:var(--mute);font-size:14px;border-radius:0}
-.cr{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 0 16px}.cr label{font-weight:700;font-size:15px;margin:0}
+.cr{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 14px;padding:14px 12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.cr label{font:700 22px/1.1 'Barlow Condensed',sans-serif;color:var(--ink);margin:0}.cr .res{min-height:18px}
 .cr .tmp{flex:0 0 auto;width:auto;gap:2px;justify-content:center}.cr .tmp select{flex:0 0 auto;width:58px;min-height:34px;height:34px;padding:2px 4px;font-size:15px}.cr .tmp{position:relative}.cr .tmp .tmx{position:absolute;left:100%;top:50%;right:auto;transform:translateY(-50%);margin-left:8px;min-height:0}
 .cr .res{min-height:0}.cr .est{font:600 15px/1.2 system-ui,sans-serif;color:var(--ink)}.cr .est.na{color:var(--mute);font-size:13px}.cr .est.bad{color:var(--red2);font-size:13px}
 .calc{display:flex;flex-direction:column;gap:6px}.crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.crow.mine{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
 .crow label{font-weight:700;font-size:16px;width:56px;flex:0 0 auto;margin:0}.crow .tmp{flex:0 0 auto;width:auto;gap:2px}.crow .tmp select{flex:0 0 auto;width:58px;min-height:34px;height:34px;padding:2px 4px;font-size:15px}.crow .tmp .tmx{position:static;flex:0 0 auto;margin-left:6px;min-height:0;top:auto}
 .crow .res{margin-left:auto;text-align:right}.crow .est{font:700 22px/1 'Barlow Condensed',sans-serif;color:var(--ink)}.crow .est small{font:500 12px system-ui,sans-serif;color:var(--mute);margin-left:5px}.crow .est.na{font:500 13px/1.3 system-ui,sans-serif;color:var(--mute);display:block;max-width:200px}.crow .est.bad{color:var(--red2)}.crow .yt{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
-.csec{margin:22px 0 14px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);text-align:center}.mh{margin:18px 0 10px;font-size:16px;text-align:center}.sbs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.sbs span{display:flex;flex-direction:column;align-items:center;min-width:96px;padding:10px 16px 12px;border-radius:16px;border:1px solid rgba(240,180,41,.45);background:linear-gradient(180deg,rgba(240,180,41,.12),var(--card));text-align:center}.sbs i{font-style:normal;font-size:26px;line-height:1}.sbs b{color:var(--gold);font-size:14px;margin:4px 0 2px;text-transform:uppercase;letter-spacing:.04em}.sbs em{font:700 30px/1 'Barlow Condensed',sans-serif;font-style:normal;color:var(--ink)}
+.csec{margin:30px 0 16px;padding-bottom:8px;border-bottom:2px solid var(--gold);font:700 30px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:var(--ink);text-align:center}.mh{margin:18px 0 10px;font-size:16px;text-align:center}.sbs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.sbs span{display:flex;flex-direction:column;align-items:center;min-width:96px;padding:10px 16px 12px;border-radius:16px;border:1px solid rgba(240,180,41,.45);background:linear-gradient(180deg,rgba(240,180,41,.12),var(--card));text-align:center}.sbs i{font-style:normal;font-size:26px;line-height:1}.sbs b{color:var(--gold);font-size:14px;margin:4px 0 2px;text-transform:uppercase;letter-spacing:.04em}.sbs em{font:700 30px/1 'Barlow Condensed',sans-serif;font-style:normal;color:var(--ink)}
 .mform{display:flex;flex-direction:column;gap:6px;margin:10px 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mform label{font-weight:600;font-size:14px;margin-top:4px}.mform input,.mform textarea,.mform select{box-sizing:border-box;width:100%}.mform textarea{font:inherit;color:var(--ink);background:#0f0d0c;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mform .tmp{max-width:300px}
 .mlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mres{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mres p{margin:4px 0;line-height:1.4}.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .mev{font-size:16px}.mtime{font:700 24px/1 'Barlow Condensed',sans-serif;margin-left:6px}.bdg{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#2c2522;color:var(--ink);vertical-align:3px}.bdg.pb{background:var(--gold);color:#1b1200}
@@ -140,7 +140,7 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
   // What the race says to work on. Splits first (two halves), then the runner's own words about what went badly.
   const RX = {
     start: /slow start|bad start|poor start|reaction|(?:the |my |out of the )?blocks|stumbl|got out slow|slow out|false start|start was/i,
-    pace: /faded|fade|died|tied up|tying up|went out (?:too )?(?:fast|hard|quick)|too fast|out too quick|pacing|pace was off|blew up|hit the wall|slowed (?:down|a lot)|couldn.?t hold|ran out of gas|struggled at the end/i,
+    pace: /faded|fade|died|tied up|tying up|went out (?:too )?(?:fast|hard|quick)|too fast|out too quick|pacing|pace was off|blew up|hit the wall|slowed (?:down|a lot)|couldn.?t hold|ran out of gas|struggled at the end|\bpac(?:e|ed|ing)\b|uneven|splits were off/i,
     slowout: /too slow (?:at the )?start|out too slow|went out (?:too )?slow|held back|too much left|had more left|could have gone faster|too conservative/i,
     finish: /no kick|weak finish|bad finish|got passed|passed at the end|last 100|final 100|finish was|no finish/i,
     bend: /bend|curve/i
@@ -163,7 +163,7 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
       if (diff < (d === 400 ? 0.5 : d === 800 ? -1 : -3)) return { k: 'slowout', why: `had a lot left at the end (${show})` };
     }
     const t = String(m.bad || '');
-    for (const k of ['start', 'pace', 'slowout', 'finish', 'bend']) if (RX[k].test(t)) return { k, why: '' };
+    for (const k of ['start', 'slowout', 'pace', 'finish', 'bend']) if (RX[k].test(t)) return { k, why: '' };
     return null;
   }
   const FOCUS_INFO = {
