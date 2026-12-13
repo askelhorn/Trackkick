@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797128341">
+<meta name="tk-build" content="1797167122">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -543,8 +543,8 @@ const FOCUS=[['lift','Gym',/gym|weights|lift|squat/i],['hill','Hills',/hill/i],[
 const AVRX={starts:/start|accel|block|3-point|resisted|sled|bound/i,speed:/fly|flying|top speed|wicket/i};
 const focusOf=f=>{if(f.focus==='none')return [];if(f.focus)return [f.focus];const t=fixW((f.title||'')+' '+(f.name||''));return FOCUS.filter(x=>x[2].test(t)).map(x=>x[0])};
 let AVOID=null;
-let PREF=null;
-const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(PREF&&(ty==='speed'||ty==='race')){const k=l.filter(x=>PREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
+let PREF=null,MPREF=null;/* MPREF: what the runner's last race says to work on (meet results page) */
+const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(MPREF&&['speed','se','race','int'].includes(ty)){const k=l.filter(x=>MPREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(PREF&&(ty==='speed'||ty==='race')){const k=l.filter(x=>PREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
 /* ---------- workout details (tap a day) ----------
    Each section has a .viz slot (data-viz="<type or exercise>") that stays hidden until pictures or videos are added. */
 /* rest days should feel like a reward, not a gap */
@@ -804,13 +804,15 @@ function easyPace(){return 'Should feel truly easy: you can chat the whole way.'
 const paceOf=(lab,t)=>{if(!isFinite(t))return '';if(/per km/.test(lab))return '';const m=String(lab).match(/(\d+)/);if(!m)return '';const d=+m[1];
   const x=t/d*1000*(DU()==='mi'?MI:1),mm=Math.floor(x/60),ss=Math.round(x-mm*60);return mm+':'+String(ss).padStart(2,'0')+' /'+DU()+' pace'};
 /* One workout from the library: event E, type ty, level hard/med/easy, n picks which one (week + swaps). */
-function qs(E,ty,ph,n,lvl,gr){const c={r:ph==='race',s:ph==='sharpen'},G0=parseT(S.p['g'+E]),D=(EVS[E]||[400])[0],C=refTime(E),useG=isFinite(G0),G=useG?G0:C;
+/* Practice paces stay realistic: a goal more than 4% faster than the runner's own times support (their best, or what their other events convert to) is not used for reps; they train at 4% faster than that instead. */
+const GAP=.96,realT=E=>window.TK&&TK.realistic?TK.realistic(E):NaN;
+function qs(E,ty,ph,n,lvl,gr){const c={r:ph==='race',s:ph==='sharpen'},G0=parseT(S.p['g'+E]),D=(EVS[E]||[400])[0],RL=realT(E),C=isFinite(RL)?RL:refTime(E),useG=isFinite(G0),cap=useG&&isFinite(RL)&&G0<RL*GAP,G=cap?RL*GAP:useG?G0:C;
   const x=pickW(gr||grp(E),ty,n),o={k:lvl,t:x.t,d:typeof x.d==='function'?x.d(c):x.d,ty};
   if(lvl==='hard'&&ty==='speed'&&/fly|flying|wicket|skip/i.test(x.t))o.sharp=1;
   if(!hasEq('blocks')){o.t=o.t.replace(/^Block starts/,'Starts');o.d=String(o.d).replace(/block starts/gi,'3-point starts').replace(/from blocks/gi,'from a 3-point start')}/* quick, low-fatigue speed: between medium and hard */
   if(lvl==='easy'){o.pz=easyPace();if(ty==='long'&&c.r)o.d='Meet week, so go about half as long. '+o.d}
   if(lvl==='med')o.pz=AGEB()==='kid'?'Keep it fun and stop before it gets tiring.':'Relaxed and smooth, about 70% effort.';
-  if(x.tg&&isFinite(G)){o.tg=x.tg(G,D,c);o.src=useG?'Based on your goal':'Based on your times'}
+  if(x.tg&&isFinite(G)){o.tg=x.tg(G,D,c);o.src=cap?'Based on your times: your goal is a big jump, so practice paces build toward it':useG?'Based on your goal':'Based on your times'}
   return o}
 function sess(type,ph,v,n){
   switch(type){
@@ -858,7 +860,7 @@ function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.tr
   const st=[(km>0?dist(km):'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
   return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),d:String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt,sv:l.src==='Strava'&&l.sid?String(l.sid).split(',')[0]:''}}
 const recDone=(l,e)=>{const r=parseFloat(l.rec);return isFinite(r)?r:+l.erec>0?+l.erec:REC[e]};
-function plan(ws,skip){
+function plan(ws,skip){MPREF=null;
   const days=DAYS.map((n,i)=>{const d=addD(ws,i);return {i,n,d,key:keyOf(d),items:[]}});
   const ev=[];/* {pos,eff,rec,name} */
   for(const f of S.fixed){const e=effOf(f),r=recOf(f);
@@ -899,6 +901,9 @@ function plan(ws,skip){
   const adj=(E,ty)=>{if(!COV.has(ty))return ty;const gr=grp(E),code=GC[gr];const alt=(FALL[ty]||[]).find(t=>!COV.has(t)&&W.some(x=>x.ty===t&&x.g.split(' ').includes(code)));if(alt){covNote.add(covBy[ty]);return alt}return ty};
   const want0=mi>=0?(mi>=3?[[M,T.race[0]]]:[]):[[M,T[ph][0]],S2&&!(grp0(M)==='sprint'&&DIST(S2)>400)?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
   const want=want0.map(([E,ty])=>[E,adj(E,ty)]);
+  /* the runner's last race (meet results page): a pacing, start or finish problem steers one hard session before the next meet */
+  const MF=S.p.lvl!=='fit'&&AGEB()!=='kid'&&window.TK&&TK.meetFocus?TK.meetFocus(keyOf(ws)):null;
+  if(MF){if(want.length){const has=E=>W.some(x=>x.ty===MF.ty&&x.g.split(' ').includes(GC[grp(E)])),j=want.findIndex(x=>x[0]===MF.ev&&has(x[0])),j2=want.findIndex(x=>has(x[0])),k=j>=0?j:j2>=0?j2:want.length-1;if(mi<0&&MF.ty&&!COV.has(MF.ty))want[k]=[want[k][0],MF.ty];MPREF=MF.re}notes.push(MF.note)}
   if(COV.has('starts')&&want0.some(w=>w[1]==='speed'))covNote.add(covBy.starts);
   if(covNote.size)notes.push('Planned around what '+[...covNote].join(' and ')+' already covers.');
   const AB=AGEB(),LV=S.p.exp||'exp',CAP=Math.min(AB==='kid'?4:AB==='senior'?5:AB==='mast'?6:7,Math.max(2,+S.p.days||7));
@@ -1020,7 +1025,7 @@ function plan(ws,skip){
   injPlan(days,ph,notes,WK);
   const hc=Math.round(load()*2)/2;
   {const r=recDays(LV,M,S.p['pb'+M],S.p['g'+M]);if(S.p.days&&CAP<r.n)notes.push('Your goal needs about '+r.n+' running days; you have '+CAP+'.')}
-  return {days,ph,wo,mi,notes,hc};
+  MPREF=null;return {days,ph,wo,mi,notes,hc};
 }
 
 /* how often each event should touch blocks and wickets: sessions per 3 weeks */
@@ -1254,7 +1259,6 @@ function render(){
       done=`<div class="done"><b>Done.</b> ${ts.length?'Average '+esc(fmt(av))+esc(cmp)+'. ':''}${lg.feel?'Effort '+esc(lg.feel)+'/5. ':''}${lg.hr?'Avg HR '+esc(lg.hr)+'. ':''}${lg.km?esc(dist(lg.km)):''}${lg.min?(lg.km?' in ':'')+esc(lg.min)+' min':''}${lg.km&&lg.min&&parseFloat(lg.km)>0?' ('+esc(paceU(parseFloat(lg.min)*60/parseFloat(lg.km)))+')':''}${lg.km||lg.min?'. ':''}${lg.rec?'Recovery '+esc(lg.rec)+' h. ':''}${lg.src?'From '+esc(lg.src)+'. ':''}${esc(lg.note||'')}</div>`}
     const open=openLog===d.key,lift=d.items.find(x=>x.lift),gl=lg&&lg.gym,gopen=openLog===d.key+'G';
     const exs=lift?lift.d.split(' · ').map(exName):[];
-    const gdone=gl?`<div class="done"><b>Gym done.</b> ${esc(Object.entries(gl.ex||{}).filter(([,v])=>v).map(([n,v])=>n+' '+v).join(' · '))}${Object.values(gl.ex||{}).some(v=>v)?'. ':''}${gl.feel?'Effort '+esc(gl.feel)+'/5. ':''}${gl.min?esc(gl.min)+' min. ':''}${esc(gl.note||'')}</div>`:'';
     const gform=lift?`<form class="lg" data-g="${d.key}" ${gopen?'':'hidden'}><p class="hint" style="margin:0 0 6px">Weight you used for each lift, in ${WU()==='kg'?'kilograms':'pounds'} (leave blank to skip).</p><div class="grid2">${exs.map((n,i)=>{const last=lastLift(n,d.key);return `<div><label for="g${i}-${d.key}">${esc(n)}</label><input id="g${i}-${d.key}" name="ex${i}" data-n="${esc(n)}" placeholder="${esc(last?'last: '+last:WU()==='kg'?'e.g. 60 kg':'e.g. 135 lb')}" value="${esc(gl?.ex?.[n]||'')}"></div>`}).join('')}
       <div><label for="gf-${d.key}">How hard it was (1 to 5)</label><select id="gf-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(gl?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
       <div><label for="gm-${d.key}">Time in minutes</label><input id="gm-${d.key}" name="min" inputmode="numeric" placeholder="e.g. 45" value="${esc(gl?.min||'')}"></div>
@@ -1273,7 +1277,7 @@ function render(){
   S.fixed.sort((a,b)=>+a.day-+b.day);
   $('habitfx').hidden=!Object.values(S.logs).some(l=>l&&l.src);
   $('fixed').innerHTML=S.fixed.length?S.fixed.map(f=>`<div class="fx" data-id="${esc(f.id)}"><select class="dy" aria-label="Day" data-k="day">${DAYS.map((n,i)=>`<option value="${i}"${+f.day===i?' selected':''}>${n}</option>`).join('')}</select><input class="ti${f.title?'':' auto'}" aria-label="Name" data-k="title" title="Type your own name, or clear it to get an automatic one" value="${esc(titleOf(f))}"><button class="rm" aria-label="Remove" data-rm="${esc(f.id)}">×</button><select class="k" aria-label="Effort, 1 to 5" data-k="eff">${EFF.map((o,n)=>`<option value="${n+1}"${effOf(f)===n+1?' selected':''}>${o}</option>`).join('')}</select><input class="dt" aria-label="Description" data-k="name" placeholder="Description, e.g. 3x10 4x20 with bands" value="${esc(f.name||'')}"><select class="fo" aria-label="Type of workout" data-k="focus">${(()=>{const au=focusOf({...f,focus:''});return [['',au.length?au.map(c=>FOCUS.find(x=>x[0]===c)[1]).join(' + '):'Type of workout'],...FOCUS.map(x=>[x[0],x[1]]),['none','Other']].map(o=>`<option value="${o[0]}"${(f.focus||'')===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')})()}</select><input class="rc" aria-label="Recovery hours from your watch" data-k="rec" inputmode="numeric" placeholder="Rec. hrs (${REC[effOf(f)]})" value="${esc(f.rec??'')}"></div>`).join(''):'';
-  document.body.classList.toggle('indoor',!!S.p.indoor);$('indoor').textContent=S.p.indoor?'Outdoor':'Indoor';$('indoor').setAttribute('aria-label',S.p.indoor?'Switch to outdoor track':'Switch to indoor track');
+  document.body.classList.toggle('indoor',!!S.p.indoor);if(window.TK&&TK.pages&&TK.pages.label)TK.pages.label();$('indoor').textContent=S.p.indoor?'Outdoor':'Indoor';$('indoor').setAttribute('aria-label',S.p.indoor?'Switch to outdoor track':'Switch to indoor track');
   $('seg').innerHTML=S.p.events.map(e=>`<button data-ev="${e}" aria-pressed="${e===ev}">${lblE(e)}</button>`).join('');
   $('chips').innerHTML=Object.keys(EVS).map(e=>`<button data-chip="${e}" aria-pressed="${S.p.events.includes(e)}">${lblE(e)}</button>`).join('');
   const fe=document.activeElement&&document.activeElement.id;
@@ -1380,7 +1384,7 @@ function findArr(x,d=0){if(d>4||x==null)return null;if(typeof x==='string'){try{
   if(typeof x==='object'){for(const k in x){const r=findArr(x[k],d+1);if(r)return r}}return null}
 function mergeLog(key,a){const l={...(S.logs[key]||{})};
   if(!l.km&&a.km)l.km=a.km;if(!l.min&&a.min)l.min=a.min;if(!l.hr&&a.hr)l.hr=a.hr;if(!l.note&&a.note)l.note=a.note;l.src=a.src;l.saved=l.saved||Date.now();S.logs[key]=l;save({log:key})}
-window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$,
+window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$,tmPick,parseT,tmSpec,EVS,lblE,
   /* account.js: put a whole saved plan in place (from the TrackKick account) */
   setS(d){S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}};
 /* moving to trackkick.ca: the old app copies a link holding this phone's plan (and its Strava connection) in the part after #, which is never sent to any server.
@@ -1595,6 +1599,10 @@ $('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;cons
   const k=f.dataset.f;
   const o0=S.logs[k]||{};
   S.logs[k]={...(o0.gym?{gym:o0.gym}:{}),...(o0.src?{src:o0.src,mixed:1}:{}),...(o0.desc?{desc:o0.desc}:{}),...Object.fromEntries(['rpe','se','erec','pk','lx','sid'].filter(q=>o0[q]).map(q=>[q,o0[q]])),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:(v=>DU()==='mi'&&+v>0?String(+(v*MI).toFixed(2)):v)(String(fd.get('km')||'').trim()),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
+  {const l=S.logs[k],m=(parseFloat(l.km)||0)*1000,tm=String(l.times||'').split(/[,;\/]+/).map(x=>parseT(x.trim())).filter(x=>isFinite(x)&&x>0),mn=String(l.min||'');
+   /* a logged run at a set distance can be a new best: one rep time is the run's time; "4:30" in minutes is exact; whole minutes only count from 3 km up */
+   const s=tm.length===1?tm[0]:mn.includes(':')?parseT(mn):m>=2900&&parseFloat(mn)>0?parseFloat(mn)*60:NaN;
+   if(m>0&&isFinite(s)&&window.TK&&TK.autoPB)TK.autoPB([{date:k,m,s,whole:1,src:'log'}])}
   openLog=null;changed=true;save({log:k});render()});
 /* recommended running days: experience sets the base, a bigger jump from PB to goal and longer events need more */
 const recDays=(lv,m,pbS,gS)=>{let n={new:3,some:4,exp:5}[lv||'exp'];const pb=parseT(pbS),g=parseT(gS);let gp=NaN;
@@ -1681,6 +1689,7 @@ if(!S.p.onb)showOnb();
 </script>
 <script src="sync.js"></script>
 <script src="account.js"></script>
+<script src="pages.js"></script>
 <script>
 // Phones resume the app without reloading it, so check for a newer version each time it comes back.
 (()=>{const mine=document.querySelector('meta[name=tk-build]').content;let busy=false;
