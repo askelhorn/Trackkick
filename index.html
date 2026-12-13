@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797126348">
+<meta name="tk-build" content="1797126666">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,7 +115,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .fx button{padding:0}.fx .dy{grid-area:1/1}.fx .ti{grid-area:1/2/2/4}.fx .rm{grid-area:1/4;border:0}.fx .dt{grid-area:2/1/3/5}.fx .k{grid-area:3/1/4/3}.fx .rc{grid-area:3/3/4/5}.fx .fo{grid-area:4/1/5/5}
 .hrw{font-size:14px;color:var(--red2);margin-top:6px}
 .banner{background:color-mix(in srgb,var(--gold) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);border-radius:12px;padding:12px 14px;margin:0 0 14px}
-.banner[hidden]{display:none}.tmp{display:flex;align-items:center;gap:3px}.tmp select{flex:1 1 0;min-width:0;padding-left:6px;padding-right:2px}.tmp i{font-style:normal;font-weight:700;opacity:.7}/* notices float over the page at the top, so nothing below jumps when they come and go */
+.banner[hidden]{display:none}.tmp{display:flex;align-items:center;gap:3px}.tmp select{flex:1 1 0;min-width:0;padding-left:6px;padding-right:2px}.tmp i{font-style:normal;font-weight:700;opacity:.7}.fpb .tmp .tmx{display:none!important}.tmp{position:relative}.tmp .tmx{position:absolute;right:0;top:-27px;min-height:24px;width:auto;padding:0 2px;border:0;background:none;font-size:13px;font-weight:600;color:var(--mute);text-decoration:underline}/* notices float over the page at the top, so nothing below jumps when they come and go */
 #banner{position:fixed;top:12px;left:12px;right:12px;max-width:520px;margin:0 auto;z-index:60;box-shadow:0 6px 24px #0008;background:color-mix(in srgb,var(--gold) 22%,#141210)}.banner.bad{background:#5a1712;border-color:#e5484d;color:#ffd7d5}.banner span{color:var(--mute)}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 .save{font-size:14px;color:var(--mute)}
@@ -202,20 +202,30 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
         <div class="raceonly"><label for="main">Main event</label><select id="main"></select></div>
         <div class="raceonly"><label for="meet">Next meet</label><input id="meet" type="date"></div>
         <div class="raceonly"><label for="second">Second event</label><select id="second"></select></div>
-        <div><label for="maxhr" id="maxhrl">Max HR (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
         <div><label for="lvl">Running for</label><select id="lvl"><option value="race">Racing</option><option value="fit">Fitness and fun</option></select></div>
         <div><label for="exp">Experience</label><select id="exp"><option value="new">New to running</option><option value="some">Some (under a year)</option><option value="exp">A lot (a year or more)</option></select></div>
         <div><label for="days">Running days a week</label><select id="days"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
         <div id="lrw" class="raceonly" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select><label for="lreff" style="margin-top:8px">How hard the long run feels for you</label><select id="lreff"><option value="2">Easy: a hard workout the next day is fine</option><option value="3">Moderate: keep the next day lighter</option><option value="4">Hard: treat it like a hard day</option></select></div>
-        <details class="eqdd"><summary><span>Your equipment</span><b id="eqsum"></b></summary><div class="eqlist" id="eqchips" data-which="eq"></div></details>
-        <details class="eqdd raceonly"><summary><span>Team equipment</span><b id="teqsum"></b></summary><div class="eqlist" id="teqchips" data-which="teq"></div></details>
         <p class="hint" id="dayrec" style="grid-column:1/-1;margin:0"></p>
-        <div style="grid-column:1/-1"><label for="age">Age (optional: shapes the plan for kids, teens and runners over 40)</label><input id="age" inputmode="numeric"></div>
       </div>
       <p class="note">Type times like 56.2 or 2:14.8. Heart rate is optional; with it, TrackKick checks your easy runs really were easy. <span class="save" id="save">Saved on this phone.</span></p>
       <div class="pastemv" id="mvset"><label for="mvin">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
       <div class="nav"><button id="bk">Download backup</button><label class="btnl" for="rs" style="border-color:var(--line)">Restore backup</label><input type="file" id="rs" accept=".json" hidden></div>
       <p class="pbs">Run data from Strava: <b>Powered by Strava</b>. TrackKick is not made or backed by Strava. <a href="privacy" style="color:inherit">Privacy</a></p>
+    </div>
+  </section>
+  <section class="band wrap setsec" id="settings">
+    <h2>Settings</h2>
+    <div class="grid2">
+        <h4 style="grid-column:1/-1;margin:0 0 -4px">Units</h4>
+        <div><label for="wu">Weights</label><select id="wu"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div>
+        <div><label for="du">Distance</label><select id="du"><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select></div>
+        <h4 style="grid-column:1/-1;margin:8px 0 -4px">You</h4>
+        <div><label for="maxhr" id="maxhrl">Max HR (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
+        <div ><label for="age">Age (optional)</label><input id="age" inputmode="numeric"></div>
+        <h4 style="grid-column:1/-1;margin:8px 0 -4px">Equipment</h4>
+        <details class="eqdd"><summary><span>Your equipment</span><b id="eqsum"></b></summary><div class="eqlist" id="eqchips" data-which="eq"></div></details>
+        <details class="eqdd raceonly"><summary><span>Team equipment</span><b id="teqsum"></b></summary><div class="eqlist" id="teqchips" data-which="teq"></div></details>
     </div>
   </section>
 </main>
@@ -227,6 +237,11 @@ const LS='trackweek.v1';
 const pad=n=>String(n).padStart(2,'0');
 const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* units: weights in pounds unless the runner picks kilograms; distances in km unless they pick miles. Everything is stored in km. */
+const MI=1.609344,WU=()=>S.p.wu==='kg'?'kg':'lb',DU=()=>S.p.du==='mi'?'mi':'km';
+const dist=km=>{km=+km;if(!(km>0))return '';const v=DU()==='mi'?km/MI:km;return (v>=10?v.toFixed(1):v.toFixed(2)).replace(/\.?0+$/,'')+' '+DU()};
+const paceU=spk=>fmt(DU()==='mi'?spk*MI:spk).replace(/\.\d$/,'')+' /'+DU();
+const tgL=t=>/per km/.test(t[0])&&DU()==='mi'?[t[0].replace('per km','per mile'),t[1]*MI,t[2]*MI]:t;
 const parseT=s=>{s=String(s||'').trim();if(!s)return NaN;const p=s.split(':');return p.length>2?(+p[0])*3600+(+p[1])*60+(+p[2]):p.length>1?(+p[0])*60+(+p[1]):+s};
 /* time boxes fill themselves in: type only digits and the : and . go in the right places (like a stopwatch, digits fill from the right).
    Sprints use hundredths (11.05), 800m to the mile tenths (2:14.8), 3000m and up whole seconds (17:30); 'h' allows hours (1:45:30). */
@@ -244,12 +259,14 @@ function tmPick(attrs,v,sp,id,ev){const dec=sp==='h'?0:+sp||0,hrs=sp==='h',t=par
   const k=Math.pow(10,dec),u=has?Math.round(t*k):0,f=u%k,si=(u-f)/k,h=Math.floor(si/3600),m=hrs?Math.floor(si/60)%60:Math.floor(si/60),sc=si%60;
   const showM=hrs||!['60','100'].includes(ev),mMax=hrs?59:dec===2?3:dec===1?20:59;
   const sel=(part,lab,max,val,pad,pre)=>{let o=`<option value="">${lab}</option>`;for(let n=0;n<=max;n++)o+=`<option value="${n}"${has&&n===val?' selected':''}>${pre||''}${pad?String(n).padStart(pad,'0'):n}</option>`;return `<select data-tmp="${part}" aria-label="${lab}"${id?` id="${id}_${part}"`:''}>${o}</select>`};
-  return `<span class="tmp">${hrs?sel('h','hr',9,h)+'<i>:</i>':''}${showM?sel('m','min',mMax,m,hrs?2:0)+'<i>:</i>':''}${sel('s','sec',59,sc,showM?2:0)}${dec?'<i>.</i>'+sel('f',dec===2?'.00':'.0',k-1,f,dec,''):''}<input type="hidden" ${attrs} data-tpk="${sp}" value="${esc(has?String(v):'')}"></span>`}
+  return `<span class="tmp">${hrs?sel('h','hr',9,h)+'<i>:</i>':''}${showM?sel('m','min',mMax,m,hrs?2:0)+'<i>:</i>':''}${sel('s','sec',59,sc,showM?2:0)}${dec?'<i>.</i>'+sel('f',dec===2?'.00':'.0',k-1,f,dec,''):''}<input type="hidden" ${attrs} data-tpk="${sp}" value="${esc(has?String(v):'')}"><button type="button" class="tmx" data-tmx aria-label="Clear this time" ${has?'':' hidden'}>Clear</button></span>`}
+/* clear a time (e.g. a best time for an event never raced) */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tmx]');if(!b)return;const w=b.closest('.tmp');w.querySelectorAll('select[data-tmp]').forEach(x=>x.value='');b.hidden=true;w.querySelector('select[data-tmp]').dispatchEvent(new Event('change',{bubbles:true}))});
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('select[data-tmp]'))return;const w=t.closest('.tmp'),hid=w.querySelector('input[data-tpk]'),sp=hid.dataset.tpk,dec=sp==='h'?0:+sp||0;
   const g=p=>{const x=w.querySelector(`[data-tmp="${p}"]`);return x&&x.value!==''?+x.value:null},h=g('h'),m=g('m'),sc=g('s'),f=g('f');
   let out='';if([h,m,sc,f].some(x=>x!==null)){const S2=String(sc||0),fs=dec?'.'+String(f||0).padStart(dec,'0'):'';
     out=h?h+':'+String(m||0).padStart(2,'0')+':'+S2.padStart(2,'0')+fs:m?m+':'+S2.padStart(2,'0')+fs:S2+fs}
-  hid.value=out;hid.dispatchEvent(new Event('input',{bubbles:true}));hid.dispatchEvent(new Event('change',{bubbles:true}))});
+  hid.value=out;{const x=w.querySelector('[data-tmx]');if(x)x.hidden=!out}hid.dispatchEvent(new Event('input',{bubbles:true}));hid.dispatchEvent(new Event('change',{bubbles:true}))});
 const fmt=t=>{if(!isFinite(t))return '–';if(t<60)return t.toFixed(1);const m=Math.floor(t/60);let s=(t-m*60).toFixed(1);if(s.length<4)s='0'+s;return m+':'+s};
 const today=new Date();today.setHours(0,0,0,0);
 const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x};
@@ -611,7 +628,7 @@ function detailHTML(d){
     const ty=x.k==='lift'?'lift':x.k==='race'?'race_day':x.k==='rest'?'rest':x.t==='Shakeout'?'shake':x.ty||'';
     let main='';
     if(x.lift)main=`<ol class="exl">${x.d.split(' · ').filter(e=>!/^Rest /.test(e)).map(e=>{const h=howTo(e);return `<li><b>${esc(e)}</b><em class="rs">${restFor(e)?'Rest '+restFor(e)+' between sets':''}</em>${h?`<span>${esc(h)}</span>`:''}<div class="viz" data-viz="${slug(e.replace(/\d.*$/,''))}"></div></li>`}).join('')}</ol>`+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
-    else main=(x.d?`<p>${esc(x.d)}</p>`:'')+(x.tg&&x.tg.some(t=>isFinite(t[1]))?ul(x.tg.filter(t=>isFinite(t[1])).map(t=>t[0]+': '+fmt(t[1])+(paceOf(t[0],t[1])?' ('+paceOf(t[0],t[1])+')':''))):'')+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
+    else main=(x.d?`<p>${esc(x.d)}</p>`:'')+(x.tg&&x.tg.some(t=>isFinite(t[1]))?ul(x.tg.filter(t=>isFinite(t[1])).map(tgL).map(t=>t[0]+': '+fmt(t[1])+(paceOf(t[0],t[1])?' ('+paceOf(t[0],t[1])+')':''))):'')+(x.pz?`<p class="pz">${esc(x.pz)}</p>`:'');
     if(x.done)return `<article><h3>${esc(x.t)} <span class="tag">done</span></h3>${main}</article>`;
     if(x.mine)return `<article><h3>${esc(x.t)} <span class="tag">your run</span></h3>${main}${sec('Tip',`<p>${esc(x.k==='hard'?'Your own hard session: TrackKick keeps its hard sessions out of your recovery after it.':'Your own session: run it how your coach or group does.')}</p>`)}</article>`;
     if(x.k==='race'&&x.evs){
@@ -644,7 +661,7 @@ function refTime(E){const D=DIST(E),own=parseT(S.p['pb'+E]);if(isFinite(own))ret
   return best&&best.r<1.4?best.t*Math.pow(D/best.d,1.06):NaN}
 function easyPace(){return 'Should feel truly easy: you can chat the whole way.'}
 const paceOf=(lab,t)=>{if(!isFinite(t))return '';if(/per km/.test(lab))return '';const m=String(lab).match(/(\d+)/);if(!m)return '';const d=+m[1];
-  const x=t/d*1000,mm=Math.floor(x/60),ss=Math.round(x-mm*60);return mm+':'+String(ss).padStart(2,'0')+' /km pace'};
+  const x=t/d*1000*(DU()==='mi'?MI:1),mm=Math.floor(x/60),ss=Math.round(x-mm*60);return mm+':'+String(ss).padStart(2,'0')+' /'+DU()+' pace'};
 /* One workout from the library: event E, type ty, level hard/med/easy, n picks which one (week + swaps). */
 function qs(E,ty,ph,n,lvl,gr){const c={r:ph==='race',s:ph==='sharpen'},G0=parseT(S.p['g'+E]),D=(EVS[E]||[400])[0],C=refTime(E),useG=isFinite(G0),G=useG?G0:C;
   const x=pickW(gr||grp(E),ty,n),o={k:lvl,t:x.t,d:typeof x.d==='function'?x.d(c):x.d,ty};
@@ -696,8 +713,8 @@ function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.tr
   const hasHR=parseFloat(l.hr)>40||+l.pk>60,se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||Math.max(se,effGuess(txt,hasHR),fe,se?0:hrEff(l),hasHR?2:0,nRep>=3?3:0),k=kOf(e);
   const t=main.length?main.join(' + '):txt.trim()?autoTitle({name:txt,eff:e}):(+l.km>0||+l.min>0?'Your run':'Your workout');
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
-  const pace=km>0&&mn>0&&mn/km<15?' ('+fmt(mn*60/km).replace(/\.\d$/,'')+' /km)':'';
-  const st=[(km>0?km+' km':'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
+  const pace=km>0&&mn>0&&mn/km<15?' ('+paceU(mn*60/km)+')':'';
+  const st=[(km>0?dist(km):'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
   return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),d:String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt,sv:l.src==='Strava'&&l.sid?String(l.sid).split(',')[0]:''}}
 const recDone=(l,e)=>{const r=parseFloat(l.rec);return isFinite(r)?r:+l.erec>0?+l.erec:REC[e]};
 function plan(ws,skip){
@@ -757,7 +774,7 @@ function plan(ws,skip){
   const capSk=[];
   const LKM=AB==='kid'?0:Math.min(AB==='teen'?8:99,S.p.events.some(e=>DIST(e)>=800)&&+S.p.lrkm||0);
   if(LKM&&!COV.has('long')){const ld=[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1));
-    if(ld!==undefined){const km=ph==='race'?Math.round(LKM/2):LKM;days[ld].items.push({k:'easy',ty:'long',t:km+' km long run',d:(ph==='race'?'Meet week, so half the usual distance. ':'')+km+' km at an easy, chatty pace for endurance. Finish with 4 relaxed strides.',pz:easyPace()});
+    if(ld!==undefined){const km=ph==='race'?Math.round(LKM/2):LKM;days[ld].items.push({k:'easy',ty:'long',t:dist(km)+' long run',d:(ph==='race'?'Meet week, so half the usual distance. ':'')+km+' km at an easy, chatty pace for endurance. Finish with 4 relaxed strides.',pz:easyPace()});
       const le=+S.p.lreff||2,lr={2:0,3:24,4:40}[le]||0;if(le>=3)ev.push({pos:ld,eff:le,rec:lr,name:FULL[ld]+"'s long run"},{pos:ld-7,eff:le,rec:lr,name:"last week's long run",ghost:1},{pos:ld+7,eff:le,rec:lr,name:"next week's long run",ghost:1})}}
   want.forEach(([E,ty],qn)=>{
     let vv=WK+qn*3,sx=qs(E,ty,ph,vv,'hard');for(let k=0;k<6&&used.has(sx.t);k++){vv++;sx=qs(E,ty,ph,vv,'hard')}
@@ -1039,7 +1056,7 @@ function fitView(){seasonFX();const fit=S.p.lvl==='fit';document.querySelectorAl
   const lk=Object.keys(S.logs||{}).filter(k=>k<=keyOf(today)&&hasRunLog(S.logs[k])&&(S.logs[k].km||S.logs[k].min)).sort().pop(),l=lk&&S.logs[lk];
   const b=(S.p.fpb||[]).filter(x=>x.t).sort((a,c)=>(a.w==='now'?0:1)-(c.w==='now'?0:1))[0];
   const rows=[];
-  if(l){const d=parseKey(lk);rows.push(['Latest run',d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' · '+[l.km?(+l.km).toFixed(1).replace(/\.0$/,'')+' km':'',l.min?l.min+' min':''].filter(Boolean).join(' in ')])}
+  if(l){const d=parseKey(lk);rows.push(['Latest run',d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' · '+[l.km?dist(l.km):'',l.min?l.min+' min':''].filter(Boolean).join(' in ')])}
   if(b)rows.push(['Your best',fpbName(b.d)+' in '+b.t+(b.w==='now'?'':b.w==='recent'?' (1–3 years ago)':' (a while ago)')]);
   if(!rows.length)rows.push(['Ready when you are','Log a run, or add a best time in settings, to see it here.']);
   $('fitcard').innerHTML='<div class="fhwrap">'+runnerSVG()+'<button type="button" class="facebtn" data-face>📷 '+(S.p.face?'Change picture':'Add picture')+'</button>'+injBtn()+'</div>'+rows.map(r=>'<div class="fcrow"><span class="fitico" aria-hidden="true">🏃</span><p><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></p></div>').join('');
@@ -1071,7 +1088,7 @@ function render(){
   const end=addD(ws,6);
   $('wk').textContent=(off===0?'This week, ':'Week of ')+ws.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' to '+end.toLocaleDateString(undefined,{month:'short',day:'numeric'});
   {const e=ev,[D,U]=EVS[e],g=parseT(S.p['g'+e]),pb=parseT(S.p['pb'+e]);
-   $('paces').innerHTML=`<div class="pace"><span>${esc(lblE(e))} goal pace</span><b>${esc(isFinite(g)?fmt(g/D*U)+' / '+(U===1000?'km':U+'m'):'Set a goal below')}</b><span>${esc(isFinite(g)?(isFinite(pb)?(pb>g?fmt(pb-g)+' s to find':'Goal reached'):'First race to come'):'')}</span></div>`+(isFinite(pb)?`<div class="pace"><span>Best</span><b>${esc(fmt(pb))}</b><span>goal ${esc(fmt(g))}</span></div>`:'');
+   $('paces').innerHTML=`<div class="pace"><span>${esc(lblE(e))} goal pace</span><b>${esc(isFinite(g)?(U===1000&&DU()==='mi'?fmt(g/D*1000*MI)+' / mi':fmt(g/D*U)+' / '+(U===1000?'km':U+'m')):'Set a goal below')}</b><span>${esc(isFinite(g)?(isFinite(pb)?(pb>g?fmt(pb-g)+' s to find':'Goal reached'):'First race to come'):'')}</span></div>`+(isFinite(pb)?`<div class="pace"><span>Best</span><b>${esc(fmt(pb))}</b><span>goal ${esc(fmt(g))}</span></div>`:'');
    if(lastEv!==e)selSeg=null;
    $('cues').innerHTML=planOf(e).map((c,n,a)=>{const on=selSeg===null?(n===a.length-1&&c[3]):selSeg===n;return `<li><button class="cue${on?' kick':''}" data-seg="${n}" aria-pressed="${selSeg===n}"><small>${c[0]}–${c[1]}m</small><b>${esc(c[2])}</b><em>${isFinite(g)?esc('at '+c[1]+'m '+fmt(g*splitAt(e,c[1]))):''}</em>${selSeg===n&&TIPS[e]&&TIPS[e][n]?`<span class="tip">${esc(TIPS[e][n])}</span>`:''}</button></li>`}).join('');
    {const LP=S.p.indoor?200:400;let html='';
@@ -1088,16 +1105,16 @@ function render(){
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
     const pl=(d.planned||[]).length?`<div class="plnd"><small>Planned for this day</small>${d.planned.map(x=>`<div class="it ${x.k} pl"><h3>${esc(x.t)}<span class="tag">planned</span></h3>${x.d&&!x.lift?`<p>${esc(x.d)}</p>`:''}</div>`).join('')}</div>`:'';
-    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}${x.sick?' sick':''}"><h3>${esc(x.t)}${x.done?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}${/^\d+$/.test(x.sv||'')?`<a class="svl" href="https://www.strava.com/activities/${x.sv}" target="_blank" rel="noopener">View on Strava</a>`:''}</div>`).join('');
+    const its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}${x.sick?' sick':''}"><h3>${esc(x.t)}${x.done?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e);return `<li><span class="en">${esc(e)}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(tgL).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}${/^\d+$/.test(x.sv||'')?`<a class="svl" href="https://www.strava.com/activities/${x.sv}" target="_blank" rel="noopener">View on Strava</a>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(hasRunLog(lg)&&!d.items.some(x=>x.done)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
       const cmp=tgt&&isFinite(av)?` (target ${fmt(tgt[0][1])}, ${av<=tgt[0][1]?'on pace':fmt(av-tgt[0][1])+' s off'})`:'';
-      done=`<div class="done"><b>Done.</b> ${ts.length?'Average '+esc(fmt(av))+esc(cmp)+'. ':''}${lg.feel?'Effort '+esc(lg.feel)+'/5. ':''}${lg.hr?'Avg HR '+esc(lg.hr)+'. ':''}${lg.km?esc(lg.km)+' km':''}${lg.min?(lg.km?' in ':'')+esc(lg.min)+' min':''}${lg.km&&lg.min&&parseFloat(lg.km)>0?' ('+esc(fmt(parseFloat(lg.min)*60/parseFloat(lg.km)).replace(/\.\d$/,''))+' /km)':''}${lg.km||lg.min?'. ':''}${lg.rec?'Recovery '+esc(lg.rec)+' h. ':''}${lg.src?'From '+esc(lg.src)+'. ':''}${esc(lg.note||'')}</div>`}
+      done=`<div class="done"><b>Done.</b> ${ts.length?'Average '+esc(fmt(av))+esc(cmp)+'. ':''}${lg.feel?'Effort '+esc(lg.feel)+'/5. ':''}${lg.hr?'Avg HR '+esc(lg.hr)+'. ':''}${lg.km?esc(dist(lg.km)):''}${lg.min?(lg.km?' in ':'')+esc(lg.min)+' min':''}${lg.km&&lg.min&&parseFloat(lg.km)>0?' ('+esc(paceU(parseFloat(lg.min)*60/parseFloat(lg.km)))+')':''}${lg.km||lg.min?'. ':''}${lg.rec?'Recovery '+esc(lg.rec)+' h. ':''}${lg.src?'From '+esc(lg.src)+'. ':''}${esc(lg.note||'')}</div>`}
     const open=openLog===d.key,lift=d.items.find(x=>x.lift),gl=lg&&lg.gym,gopen=openLog===d.key+'G';
     const exs=lift?lift.d.split(' · ').map(exName):[];
     const gdone=gl?`<div class="done"><b>Gym done.</b> ${esc(Object.entries(gl.ex||{}).filter(([,v])=>v).map(([n,v])=>n+' '+v).join(' · '))}${Object.values(gl.ex||{}).some(v=>v)?'. ':''}${gl.feel?'Effort '+esc(gl.feel)+'/5. ':''}${gl.min?esc(gl.min)+' min. ':''}${esc(gl.note||'')}</div>`:'';
-    const gform=lift?`<form class="lg" data-g="${d.key}" ${gopen?'':'hidden'}><p class="hint" style="margin:0 0 6px">Weight you used for each lift (leave blank to skip).</p><div class="grid2">${exs.map((n,i)=>{const last=lastLift(n,d.key);return `<div><label for="g${i}-${d.key}">${esc(n)}</label><input id="g${i}-${d.key}" name="ex${i}" data-n="${esc(n)}" placeholder="${esc(last?'last: '+last:'e.g. 60 kg')}" value="${esc(gl?.ex?.[n]||'')}"></div>`}).join('')}
+    const gform=lift?`<form class="lg" data-g="${d.key}" ${gopen?'':'hidden'}><p class="hint" style="margin:0 0 6px">Weight you used for each lift, in ${WU()==='kg'?'kilograms':'pounds'} (leave blank to skip).</p><div class="grid2">${exs.map((n,i)=>{const last=lastLift(n,d.key);return `<div><label for="g${i}-${d.key}">${esc(n)}</label><input id="g${i}-${d.key}" name="ex${i}" data-n="${esc(n)}" placeholder="${esc(last?'last: '+last:WU()==='kg'?'e.g. 60 kg':'e.g. 135 lb')}" value="${esc(gl?.ex?.[n]||'')}"></div>`}).join('')}
       <div><label for="gf-${d.key}">How hard it was (1 to 5)</label><select id="gf-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(gl?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
       <div><label for="gm-${d.key}">Time in minutes</label><input id="gm-${d.key}" name="min" inputmode="numeric" placeholder="e.g. 45" value="${esc(gl?.min||'')}"></div>
       <div style="grid-column:1/-1"><label for="gn-${d.key}">Note</label><input id="gn-${d.key}" name="note" placeholder="e.g. squats felt heavy" value="${esc(gl?.note||'')}"></div></div>
@@ -1107,7 +1124,7 @@ function render(){
     <div class="grid2"><div><label for="f-${d.key}">How hard it was (1 to 5)</label><select id="f-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(lg?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
     <div><label for="r-${d.key}">Watch recovery time (hours)</label><input id="r-${d.key}" name="rec" inputmode="numeric" placeholder="e.g. 90" value="${esc(lg?.rec||'')}"></div>
     <div><label for="h-${d.key}">Average heart rate (optional)</label><input id="h-${d.key}" name="hr" inputmode="numeric" placeholder="e.g. 152" value="${esc(lg?.hr||'')}"></div>
-    <div><label for="k-${d.key}">Distance km (optional)</label><input id="k-${d.key}" name="km" inputmode="decimal" placeholder="e.g. 10" value="${esc(lg?.km||'')}"></div>
+    <div><label for="k-${d.key}">Distance ${DU()} (optional)</label><input id="k-${d.key}" name="km" inputmode="decimal" placeholder="e.g. ${DU()==='mi'?'6':'10'}" value="${esc(lg?.km?(DU()==='mi'?String(+(lg.km/MI).toFixed(2)):lg.km):'')}"></div>
     <div><label for="m-${d.key}">Time in minutes (optional)</label><input id="m-${d.key}" name="min" inputmode="decimal" placeholder="e.g. 58" value="${esc(lg?.min||'')}"></div>
     <div><label for="n-${d.key}">Note</label><input id="n-${d.key}" name="note" value="${esc(lg?.note||'')}"></div></div>
     <div class="fl"><label for="file-${d.key}" style="font-weight:500">Or fill from a GPX or TCX file (Garmin Connect: activity, ⚙, Export):</label><input type="file" id="file-${d.key}" data-file="${d.key}" accept=".gpx,.tcx,application/gpx+xml"></div>
@@ -1125,7 +1142,7 @@ function render(){
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
   ['meet','maxhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});$('maxhrl').textContent=S.p.maxAuto?'Max HR (from your Strava runs, change it if you know yours)':'Max HR (optional)';
   $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('sickb').classList.toggle('pri',!!S.sickNow);
-  $('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';$('lreff').value=S.p.lreff||'2';$('lreff').disabled=!S.p.lrkm;
+  $('wu').value=WU();$('du').value=DU();$('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';$('lreff').value=S.p.lreff||'2';$('lreff').disabled=!S.p.lrkm;
   {const mine=Array.isArray(S.p.eq)?S.p.eq:EQ.map(x=>x[0]),team=Array.isArray(S.p.teq)?S.p.teq:[];
    const box=(a)=>EQ.map(([k,l])=>`<label><input type="checkbox" data-eq="${k}"${a.includes(k)?' checked':''}> ${esc(l)}</label>`).join('');
    const sum=a=>a.length?a.length===EQ.length?'All':a.length+' selected':'None';
@@ -1340,7 +1357,7 @@ $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)retur
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
-['meet','maxhr','age','main','second','lvl','exp','days','lrkm','lreff'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+['meet','maxhr','age','main','second','lvl','exp','days','lrkm','lreff','wu','du'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
@@ -1431,12 +1448,12 @@ $('week').addEventListener('change',async e=>{const k=e.target.dataset.file;if(!
     set('k-'+k,r.km);set('m-'+k,r.min);set('h-'+k,r.hr);if(r.laps.length)set('t-'+k,r.laps.join(', '));
     say('Filled from '+f.name+'. Check the numbers, then tap Save.')}catch(err){say('That file could not be read. Use a GPX or TCX export.')}});
 $('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;const fd=new FormData(f);
-  if(f.dataset.g){const k=f.dataset.g,ex={};f.querySelectorAll('[data-n]').forEach(i=>{const v=i.value.trim();if(v)ex[i.dataset.n]=v});
+  if(f.dataset.g){const k=f.dataset.g,ex={};f.querySelectorAll('[data-n]').forEach(i=>{let v=i.value.trim();if(/^\d+(\.\d+)?$/.test(v))v+=' '+WU();if(v)ex[i.dataset.n]=v});
     S.logs[k]={...(S.logs[k]||{}),gym:{ex,feel:String(fd.get('feel')||''),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()}};
     openLog=null;changed=true;save({log:k});render();return}
   const k=f.dataset.f;
   const o0=S.logs[k]||{};
-  S.logs[k]={...(o0.gym?{gym:o0.gym}:{}),...(o0.src?{src:o0.src,mixed:1}:{}),...(o0.desc?{desc:o0.desc}:{}),...Object.fromEntries(['rpe','se','erec','pk','lx','sid'].filter(q=>o0[q]).map(q=>[q,o0[q]])),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:String(fd.get('km')||'').trim(),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
+  S.logs[k]={...(o0.gym?{gym:o0.gym}:{}),...(o0.src?{src:o0.src,mixed:1}:{}),...(o0.desc?{desc:o0.desc}:{}),...Object.fromEntries(['rpe','se','erec','pk','lx','sid'].filter(q=>o0[q]).map(q=>[q,o0[q]])),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:(v=>DU()==='mi'&&+v>0?String(+(v*MI).toFixed(2)):v)(String(fd.get('km')||'').trim()),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
   openLog=null;changed=true;save({log:k});render()});
 /* recommended running days: experience sets the base, a bigger jump from PB to goal and longer events need more */
 const recDays=(lv,m,pbS,gS)=>{let n={new:3,some:4,exp:5}[lv||'exp'];const pb=parseT(pbS),g=parseT(gS);let gp=NaN;
