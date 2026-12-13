@@ -265,7 +265,7 @@ ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(
     const L = all.filter(m => ioOf(m) === io || editing === m.id).sort((a, b) => a.date < b.date ? 1 : -1), sb = badges(), yr = today().slice(0, 4);
     const evs = Object.keys(TK.EVS), main = TK.S.p.main || '400', st = locked() ? null : steer(today()), stIds = new Set(st ? st.races.map(x => x.m.id) : []);
     left.innerHTML = `<div class="spw"><span class="prem">Premium</span><h2>Meet results</h2>
-<p class="lead">Every race in one place. Say what went well and what didn't, and your plan works on it before your next meet.</p>
+<p class="lead">Every race in one place. Say what went well and what didn't. Your plan uses your races from the last 3 months to add training and advice for what they show you need to work on.</p>
 ${bestsHTML(sb, yr)}
 ${editing === true ? formHTML(null)
       : `<div class="nav"><button type="button" class="pri" data-madd>+ Add a race</button><button type="button" class="mio" data-mio aria-label="${TK.S.p.indoor ? 'Switch to outdoor track' : 'Switch to indoor track'}">${TK.S.p.indoor ? 'Outdoor' : 'Indoor'}</button></div>`}
