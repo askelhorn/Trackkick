@@ -530,8 +530,8 @@ const FOCUS=[['lift','Gym',/gym|weights|lift|squat/i],['hill','Hills',/hill/i],[
 const AVRX={starts:/start|accel|block|3-point|resisted|sled|bound/i,speed:/fly|flying|top speed|wicket/i};
 const focusOf=f=>{if(f.focus==='none')return [];if(f.focus)return [f.focus];const t=fixW((f.title||'')+' '+(f.name||''));return FOCUS.filter(x=>x[2].test(t)).map(x=>x[0])};
 let AVOID=null;
-let PREF=null;
-const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(PREF&&(ty==='speed'||ty==='race')){const k=l.filter(x=>PREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
+let PREF=null,MPREF=null;/* MPREF: what the runner's last race says to work on (meet results page) */
+const pickW=(gr,ty,n)=>{let l=listFor(gr,ty);if(MPREF&&['speed','se','race','int'].includes(ty)){const k=l.filter(x=>MPREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(PREF&&(ty==='speed'||ty==='race')){const k=l.filter(x=>PREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}if(AVOID){const k=l.filter(x=>!AVOID.test(x.t+' '+(typeof x.d==='string'?x.d:'')));if(k.length)l=k}return l[((n||0)%l.length+l.length)%l.length]};
 /* ---------- workout details (tap a day) ----------
    Each section has a .viz slot (data-viz="<type or exercise>") that stays hidden until pictures or videos are added. */
 /* rest days should feel like a reward, not a gap */
@@ -732,7 +732,7 @@ function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.tr
   const st=[(km>0?dist(km):'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
   return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),d:String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt,sv:l.src==='Strava'&&l.sid?String(l.sid).split(',')[0]:''}}
 const recDone=(l,e)=>{const r=parseFloat(l.rec);return isFinite(r)?r:+l.erec>0?+l.erec:REC[e]};
-function plan(ws,skip){
+function plan(ws,skip){MPREF=null;
   const days=DAYS.map((n,i)=>{const d=addD(ws,i);return {i,n,d,key:keyOf(d),items:[]}});
   const ev=[];/* {pos,eff,rec,name} */
   for(const f of S.fixed){const e=effOf(f),r=recOf(f);
@@ -773,6 +773,9 @@ function plan(ws,skip){
   const adj=(E,ty)=>{if(!COV.has(ty))return ty;const gr=grp(E),code=GC[gr];const alt=(FALL[ty]||[]).find(t=>!COV.has(t)&&W.some(x=>x.ty===t&&x.g.split(' ').includes(code)));if(alt){covNote.add(covBy[ty]);return alt}return ty};
   const want0=mi>=0?(mi>=3?[[M,T.race[0]]]:[]):[[M,T[ph][0]],S2&&!(grp0(M)==='sprint'&&DIST(S2)>400)?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
   const want=want0.map(([E,ty])=>[E,adj(E,ty)]);
+  /* the runner's last race (meet results page): a pacing, start or finish problem steers one hard session before the next meet */
+  const MF=S.p.lvl!=='fit'&&AGEB()!=='kid'&&window.TK&&TK.meetFocus?TK.meetFocus(keyOf(ws)):null;
+  if(MF){if(want.length){const has=E=>W.some(x=>x.ty===MF.ty&&x.g.split(' ').includes(GC[grp(E)])),j=want.findIndex(x=>x[0]===MF.ev&&has(x[0])),j2=want.findIndex(x=>has(x[0])),k=j>=0?j:j2>=0?j2:want.length-1;if(mi<0&&MF.ty&&!COV.has(MF.ty))want[k]=[want[k][0],MF.ty];MPREF=MF.re}notes.push(MF.note)}
   if(COV.has('starts')&&want0.some(w=>w[1]==='speed'))covNote.add(covBy.starts);
   if(covNote.size)notes.push('Planned around what '+[...covNote].join(' and ')+' already covers.');
   const AB=AGEB(),LV=S.p.exp||'exp',CAP=Math.min(AB==='kid'?4:AB==='senior'?5:AB==='mast'?6:7,Math.max(2,+S.p.days||7));
@@ -894,7 +897,7 @@ function plan(ws,skip){
   injPlan(days,ph,notes,WK);
   const hc=Math.round(load()*2)/2;
   {const r=recDays(LV,M,S.p['pb'+M],S.p['g'+M]);if(S.p.days&&CAP<r.n)notes.push('Your goal needs about '+r.n+' running days; you have '+CAP+'.')}
-  return {days,ph,wo,mi,notes,hc};
+  MPREF=null;return {days,ph,wo,mi,notes,hc};
 }
 
 /* how often each event should touch blocks and wickets: sessions per 3 weeks */
@@ -1254,7 +1257,7 @@ function findArr(x,d=0){if(d>4||x==null)return null;if(typeof x==='string'){try{
   if(typeof x==='object'){for(const k in x){const r=findArr(x[k],d+1);if(r)return r}}return null}
 function mergeLog(key,a){const l={...(S.logs[key]||{})};
   if(!l.km&&a.km)l.km=a.km;if(!l.min&&a.min)l.min=a.min;if(!l.hr&&a.hr)l.hr=a.hr;if(!l.note&&a.note)l.note=a.note;l.src=a.src;l.saved=l.saved||Date.now();S.logs[key]=l;save({log:key})}
-window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$,tmPick,parseT,
+window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$,tmPick,parseT,tmSpec,EVS,lblE,
   /* account.js: put a whole saved plan in place (from the TrackKick account) */
   setS(d){S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}};
 /* moving to trackkick.ca: the old app copies a link holding this phone's plan (and its Strava connection) in the part after #, which is never sent to any server.
