@@ -1117,13 +1117,13 @@ function injLayer(photo){const sel=INJPICK&&INJD?INJD:S.inj&&INJP[S.inj.part]?S.
    back:[L('M116 56 L106 86'),'<path d="M116 56 L106 86"/>'],
    'thigh.L':[L('M110 95 L125 104'),'<path d="M110 95 L125 104"/>'],'thigh.R':[L('M100 97 L90 112'),'<path d="M100 97 L90 112"/>'],
    'shin.L':[L('M131 115 L127 132'),'<path d="M131 115 L127 132"/>'],'shin.R':[L('M79 119 L66 120'),'<path d="M79 119 L66 120"/>'],
-   neck:[L(photo?'M121 49 L118 53':'M122 45 L118 51',11),photo?'<path d="M121 49 L118 53" stroke-width="14"/>':'<path d="M122 45 L118 51" stroke-width="16"/>'],
+   neck:[L(photo?'M118 50 L116 55':'M120.5 44 L117.5 51',10),photo?'<path d="M119 46 L116.5 53" stroke-width="11"/>':'<path d="M121.5 41 L118 51" stroke-width="13"/>'],
    shoulder:[C(114,58,9),'<circle cx="114" cy="58" r="10"/>'],
    hip:[C(104,92,10),'<circle cx="104" cy="92" r="11"/>'],
    'knee.L':[C(132,108,9),'<circle cx="132" cy="108" r="10"/>'],'knee.R':[C(86,118,9),'<circle cx="86" cy="118" r="10"/>'],
    'foot.L':[`<g opacity=".85">${C(135,137,12)}</g>`,'<circle cx="137" cy="140" r="11"/>'],'foot.R':[`<g opacity=".85">${C(56,124,12)}</g>`,'<circle cx="55" cy="126" r="11"/>']};
-  let vis='',hit='';for(const k in parts){const [pt,sd]=k.split('.');if(pt===P&&(!sd||!SD||SD==='B'||SD===sd))vis+=parts[k][0];if(INJPICK)hit+=`<g data-part="${pt}"${sd?` data-side="${sd}"`:''} class="ihit"><title>${esc(injName(pt,sd,1))}</title>${parts[k][1]}</g>`}
-  return `<g class="injvis" pointer-events="none">${vis}</g>${hit?`<g fill="transparent" stroke="transparent" stroke-width="26" stroke-linecap="round" pointer-events="all">${hit}</g>`:''}`}
+  let vis='',hit='';for(const k of [...Object.keys(parts).filter(k=>k!=='neck'),'neck']){const [pt,sd]=k.split('.');if(pt===P&&(!sd||!SD||SD==='B'||SD===sd))vis+=parts[k][0];if(INJPICK)hit+=`<g data-part="${pt}"${sd?` data-side="${sd}"`:''} class="ihit"><title>${esc(injName(pt,sd,1))}</title>${parts[k][1].replace(/^<circle (.*?) r="(\d+)"/,(m0,a1,r)=>`<circle ${a1} r="${+r+3}" stroke-width="0"`)}</g>`}/* the neck is small and sits between the head and shoulder, so its tap area goes on top */
+  return `<g class="injvis" pointer-events="none">${vis}</g>${hit?`<g fill="transparent" stroke="transparent" stroke-width="18" stroke-linecap="round" pointer-events="all">${hit}</g>`:''}`}
 const INJF=[['swell','Swollen or bruised'],['weight','Can\'t put full weight on it or use it normally'],['numb','Numb or tingling'],['pop','Heard a pop, or it started with a fall or knock'],['week','Pain for more than a week'],['night','Wakes you up at night']];
 const injFlagMsg='One or more of these signs means it should be checked. See a doctor or physio in the next few days, sooner if it gets worse.';
 let INJD=null;
