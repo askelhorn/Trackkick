@@ -389,9 +389,9 @@ ${bEdit ? `<form class="mform" id="bform">
   function drawPay(el, what) {
     const P = PR.plans || { month: 2.99, year: 25, trial: 7 }, save = Math.round((1 - P.year / (P.month * 12)) * 100);
     const money = n => 'CA$' + (Number.isInteger(n) ? n : n.toFixed(2));
-    el.innerHTML = `<div class="spw paywall"><span class="prem">Premium</span><h2>${what === 'calc' ? 'Event calculator' : 'Meet results'}</h2>
-<p class="lead">${what === 'calc' ? 'See what your times say you can run in every event, from 60 m to 50K, and where a PB is in reach.' : 'Log every race, earn PB and season-best medals, and let your plan work on what went wrong before your next meet.'}</p>
-<ul class="pfeat"><li><b>🏁 Meet results</b> every race, splits, PB and season-best medals</li><li><b>🎯 Smarter plan</b> your last race steers your sessions</li><li><b>🧮 Event calculator</b> estimates from 60 m to 50K</li></ul>
+    el.innerHTML = `<div class="spw paywall"><span class="prem">Premium</span><h2>${what === 'calc' ? 'Event calculator' : what === 'bests' ? 'Best times' : 'Meet results'}</h2>
+<p class="lead">${what === 'calc' ? 'See what your times say you can run in every event, from 60 m to 50K, and where a PB is in reach.' : what === 'bests' ? 'All your best times in one place, updated by themselves from Strava, Garmin and runs you log, with PB medals. (You can still enter best times in Settings for free.)' : 'Log every race, earn PB and season-best medals, and let your plan work on what went wrong before your next meet.'}</p>
+<ul class="pfeat">${casual() ? '<li><b>🏅 Best times</b> every distance, updated by themselves, with PB medals</li>' : '<li><b>🏁 Meet results</b> every race, splits, PB and season-best medals</li><li><b>🎯 Smarter plan</b> your last race steers your sessions</li>'}<li><b>🧮 Event calculator</b> estimates from 60 m to 50K</li></ul>
 <div class="pplans"><button type="button" data-buy="month"><b>${money(P.month)}</b><span>a month</span></button><button type="button" data-buy="year"><b>${money(P.year)}</b><span>a year${save > 0 ? ` · save ${save}%` : ''}</span></button></div>
 <p class="phint">${PR.trialUsed ? 'Cancel any time.' : `${P.trial || 7} days free, then billed. Cancel any time before and you pay nothing.`}</p>
 ${PR.signedIn ? '' : '<p class="phint">You sign in first, so Premium works on all your devices.</p>'}</div>`;
@@ -399,7 +399,8 @@ ${PR.signedIn ? '' : '<p class="phint">You sign in first, so Premium works on al
   function manageLink() { return PR.on && PR.premium ? `<p class="pman">${PR.status === 'trialing' ? 'Free trial' : 'Premium'}${PR.end ? (PR.cancel ? ' ends ' : PR.status === 'trialing' ? ' until ' : ' renews ') + new Date(PR.end * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''} · <button type="button" class="linkb" data-manage>Manage subscription</button></p>` : ''; }
   function redraw() {
     if (cur === 1) { if (locked()) drawPay(right, 'calc'); else { if (!mine) mine = bests(); drawCalc(); right.querySelector('.spw').insertAdjacentHTML('beforeend', manageLink()); } }
-    if (cur === -1) { if (!casual() && locked()) { label(); drawPay(left, 'meets'); } else { drawLeft(); if (!casual()) left.querySelector('.spw').insertAdjacentHTML('beforeend', manageLink()); } }
+    // Both side pages are Premium in either mode (Casual's free best times live in Settings)
+    if (cur === -1) { if (locked()) { label(); drawPay(left, casual() ? 'bests' : 'meets'); } else { drawLeft(); left.querySelector('.spw').insertAdjacentHTML('beforeend', manageLink()); } }
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-buy],[data-manage]'); if (!b || !e.target.closest('.sp')) return;
