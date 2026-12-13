@@ -223,7 +223,7 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
     const io = TK.S.p.indoor ? 'in' : 'out', name = io === 'in' ? 'Indoor' : 'Outdoor';
     return [[io, name]].map(([io, name]) => {
       const P = Object.values(B.pb).filter(x => x.io === io).sort(byD), Q = Object.values(B.sb).filter(x => x.io === io && !(B.pb[x.ev + '|' + io] && B.pb[x.ev + '|' + io].t === x.t)).sort(byD);
-      if (!P.length) return Object.keys(B.pb).length ? `<p class="sbh">No ${name.toLowerCase()} races yet</p>` : '';
+      if (!P.length) return '';
       return `<section class="bsec"><h3 class="mh">${name}</h3><div class="sbs">${P.map(x => `<span><i aria-hidden="true">🏅</i><b>${esc(TK.lblE(x.ev))} PB</b><em>${esc(fmtT(x.t))}</em></span>`).join('')}</div>
 ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(x => `<span><i aria-hidden="true">🏅</i><b>${esc(TK.lblE(x.ev))} SB</b><em>${esc(fmtT(x.t))}</em></span>`).join('')}</div>` : ''}</section>`;
     }).join('');
@@ -244,7 +244,9 @@ ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(
 <div class="nav"><button type="submit" class="pri">${E ? 'Save changes' : 'Save race'}</button><button type="button" data-mcancel>Cancel</button></div></form>`;
   }
   function drawMeets() {
-    const L = [...meets()].sort((a, b) => a.date < b.date ? 1 : -1), sb = badges(), yr = today().slice(0, 4);
+    // Races follow the Indoor/Outdoor switch at the top, like the bests above them.
+    const io = TK.S.p.indoor ? 'in' : 'out', all = meets();
+    const L = all.filter(m => ioOf(m) === io || editing === m.id).sort((a, b) => a.date < b.date ? 1 : -1), sb = badges(), yr = today().slice(0, 4);
     const evs = Object.keys(TK.EVS), main = TK.S.p.main || '400';
     left.innerHTML = `<div class="spw"><span class="prem">Premium</span><h2>Meet results</h2>
 <p class="lead">Every race in one place. Say what went well and what didn't, and your plan works on it before your next meet.</p>
@@ -258,7 +260,7 @@ ${editing === true ? formHTML(null)
 <p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${m.name ? ' · ' + esc(m.name) : ''}${splitsOf(m.splits).length ? ' · splits ' + esc(splitsOf(m.splits).map(fmtT).join(', ')) : estSplits(m).length ? ' · estimated splits ≈ ' + esc(estSplits(m).map(x => x < 60 ? x.toFixed(1) : fmtT(Math.round(x * 10) / 10)).join(', ')) : ''}</p>
 ${m.good ? `<p><span class="mlab ok">Went well</span> ${esc(m.good)}</p>` : ''}${m.bad ? `<p><span class="mlab no">To work on</span> ${esc(m.bad)}</p>` : ''}
 ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next meet.</p>` : ''}</article>`;
-      }).join('') : '<p class="lead">No races yet. Add your first one above.</p>'}</div></div>`;
+      }).join('') : all.length ? `<p class="lead">No ${io === 'in' ? 'indoor' : 'outdoor'} races yet. Tap ${io === 'in' ? 'Outdoor' : 'Indoor'} to see your ${io === 'in' ? 'outdoor' : 'indoor'} races.</p>` : '<p class="lead">No races yet. Add your first one above.</p>'}</div></div>`;
   }
 
   left.addEventListener('click', e => {
