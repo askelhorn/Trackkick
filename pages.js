@@ -66,7 +66,7 @@
 .calc{display:flex;flex-direction:column;gap:6px}.crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.crow.mine{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
 .crow label{font-weight:700;font-size:16px;width:56px;flex:0 0 auto;margin:0}.crow .tmp{flex:0 0 auto;width:auto;gap:2px}.crow .tmp select{flex:0 0 auto;width:58px;min-height:34px;height:34px;padding:2px 4px;font-size:15px}.crow .tmp .tmx{position:static;flex:0 0 auto;margin-left:6px;min-height:0;top:auto}
 .crow .res{margin-left:auto;text-align:right}.crow .est{font:700 22px/1 'Barlow Condensed',sans-serif;color:var(--ink)}.cr .est small{display:block;margin-top:3px;font:500 12px system-ui,sans-serif;color:var(--mute);text-align:center}.crow .est small{font:500 12px system-ui,sans-serif;color:var(--mute);margin-left:5px}.crow .est.na{font:500 13px/1.3 system-ui,sans-serif;color:var(--mute);display:block;max-width:200px}.crow .est.bad{color:var(--red2)}.crow .yt{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
-.csec{margin:30px 0 16px;padding-bottom:8px;border-bottom:2px solid var(--gold);font:700 30px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:var(--ink);text-align:center}.mh{margin:18px 0 10px;font-size:16px;text-align:center}.sbs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.sbs span{display:flex;flex-direction:column;align-items:center;min-width:96px;padding:10px 16px 12px;border-radius:16px;border:1px solid rgba(240,180,41,.45);background:linear-gradient(180deg,rgba(240,180,41,.12),var(--card));text-align:center}.sbs i{font-style:normal;font-size:26px;line-height:1}.sbs b{color:var(--gold);font-size:14px;margin:4px 0 2px;text-transform:uppercase;letter-spacing:.04em}.sbs em{font:700 30px/1 'Barlow Condensed',sans-serif;font-style:normal;color:var(--ink)}
+.csec{margin:30px 0 16px;padding-bottom:8px;border-bottom:2px solid var(--gold);font:700 30px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:var(--ink);text-align:center}.mh{margin:18px 0 10px;font-size:20px;text-align:center}.bsec{margin:6px 0 18px}.sbh{margin:14px 0 8px;text-align:center;color:#c9ced6;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.sbs.sbm span{min-width:78px;padding:7px 12px 9px;border-color:rgba(201,206,214,.5);background:linear-gradient(180deg,rgba(201,206,214,.12),var(--card))}.sbs.sbm i{font-size:20px}.sbs.sbm b{color:#c9ced6;font-size:12px}.sbs.sbm em{font-size:22px}.sbs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.sbs span{display:flex;flex-direction:column;align-items:center;min-width:96px;padding:10px 16px 12px;border-radius:16px;border:1px solid rgba(240,180,41,.45);background:linear-gradient(180deg,rgba(240,180,41,.12),var(--card));text-align:center}.sbs i{font-style:normal;font-size:26px;line-height:1}.sbs b{color:var(--gold);font-size:14px;margin:4px 0 2px;text-transform:uppercase;letter-spacing:.04em}.sbs em{font:700 30px/1 'Barlow Condensed',sans-serif;font-style:normal;color:var(--ink)}
 .mform{display:flex;flex-direction:column;gap:6px;margin:10px 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mform label{font-weight:600;font-size:14px;margin-top:4px}.mform input,.mform textarea,.mform select{box-sizing:border-box;width:100%}.mform textarea{font:inherit;color:var(--ink);background:#0f0d0c;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mform .tmp{max-width:300px}
 .mlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mres{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mres p{margin:4px 0;line-height:1.4}.mio{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:0 18px;font-weight:700}.mio:hover{border-color:#fff}.paywall{text-align:center}.pfeat{list-style:none;padding:0;margin:16px auto;max-width:360px;text-align:left;display:flex;flex-direction:column;gap:10px}.pfeat li{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mute);font-size:14px}.pfeat b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}.pfeat li{line-height:1.45}.pplans{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 8px}.pplans button{display:flex;flex-direction:column;align-items:center;min-width:140px;padding:14px 18px;border-radius:14px;border:2px solid var(--gold);background:linear-gradient(180deg,rgba(240,180,41,.16),var(--card));color:var(--ink)}.pplans b{font:700 30px/1 'Barlow Condensed',sans-serif}.pplans span{font-size:13px;color:var(--mute);margin-top:4px}.phint{color:var(--mute);font-size:13px;margin:6px 0}.pman{margin:22px 0 0;text-align:center;color:var(--mute);font-size:13px}.macts{display:flex;gap:12px;flex:0 0 auto}.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .mev{font-size:16px}.mtime{font:700 24px/1 'Barlow Condensed',sans-serif;margin-left:6px}.bdg{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#2c2522;color:var(--ink);vertical-align:3px}.bdg.pb{background:var(--gold);color:#1b1200}
@@ -204,17 +204,27 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
     return { ev: m.ev, ty: f.ty, re: f.re, note: `Your last ${ev}${is.why ? ' ' + is.why : m.bad ? ` (“${String(m.bad).slice(0, 60)}”)` : ''}: this week has ${f.plan}. ${f.tip}` };
   };
 
-  // PB = the fastest race ever in that event; SB = the fastest this year (a race from an earlier season is never an SB)
+  // Indoor and outdoor bests are kept apart. PB = the fastest race ever in that event on that kind of track;
+  // SB = the fastest this calendar year (a race from an earlier season is never an SB).
+  const ioOf = m => m.io === 'in' ? 'in' : 'out';
   function badges() {
-    const L = meets(), pb = {}, sb = {}, yr = today().slice(0, 4);
-    [...L].sort((a, b) => a.date < b.date ? -1 : 1).forEach(m => {
+    const pb = {}, sb = {}, yr = today().slice(0, 4);
+    [...meets()].sort((a, b) => a.date < b.date ? -1 : 1).forEach(m => {
       const t = parseT(m.t); if (!isFinite(t)) return;
-      if (!(pb[m.ev] && pb[m.ev].t <= t)) pb[m.ev] = { t, id: m.id };
-      const k = m.ev + '|' + m.date.slice(0, 4);
-      if (m.date.slice(0, 4) === yr && !(sb[k] && sb[k].t <= t)) sb[k] = { t, id: m.id };
+      const k = m.ev + '|' + ioOf(m);
+      if (!(pb[k] && pb[k].t <= t)) pb[k] = { t, id: m.id, ev: m.ev, io: ioOf(m) };
+      if (m.date.slice(0, 4) === yr && !(sb[k] && sb[k].t <= t)) sb[k] = { t, id: m.id, ev: m.ev, io: ioOf(m) };
     });
-    sb.pb = pb;
-    return sb;
+    return { pb, sb };
+  }
+  function bestsHTML(B, yr) {
+    const byD = (a, b) => dist(a.ev) - dist(b.ev);
+    return [['in', 'Indoor'], ['out', 'Outdoor']].map(([io, name]) => {
+      const P = Object.values(B.pb).filter(x => x.io === io).sort(byD), Q = Object.values(B.sb).filter(x => x.io === io).sort(byD);
+      if (!P.length) return '';
+      return `<section class="bsec"><h3 class="mh">${name}</h3><div class="sbs">${P.map(x => `<span><i aria-hidden="true">🏅</i><b>${esc(TK.lblE(x.ev))} PB</b><em>${esc(fmtT(x.t))}</em></span>`).join('')}</div>
+${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(x => `<span><i aria-hidden="true">🥈</i><b>${esc(TK.lblE(x.ev))} SB</b><em>${esc(fmtT(x.t))}</em></span>`).join('')}</div>` : ''}</section>`;
+    }).join('');
   }
 
   let editing = false, delArm = '';
@@ -234,15 +244,14 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
   function drawMeets() {
     const L = [...meets()].sort((a, b) => a.date < b.date ? 1 : -1), sb = badges(), yr = today().slice(0, 4);
     const evs = Object.keys(TK.EVS), main = TK.S.p.main || '400';
-    const sbs = Object.entries(sb).filter(([k]) => k !== 'pb' && k.endsWith('|' + yr)).map(([k, v]) => ({ ev: k.split('|')[0], t: v.t })).sort((a, b) => dist(a.ev) - dist(b.ev));
     left.innerHTML = `<div class="spw"><span class="prem">Premium</span><h2>Meet results</h2>
 <p class="lead">Every race in one place. Say what went well and what didn't, and your plan works on it before your next meet.</p>
-${sbs.length ? `<h3 class="mh">${yr} season bests</h3><div class="sbs">${sbs.map(x => `<span><i aria-hidden="true">🏅</i><b>${esc(TK.lblE(x.ev))}</b><em>${esc(fmtT(x.t))}</em></span>`).join('')}</div>` : ''}
+${bestsHTML(sb, yr)}
 ${editing === true ? formHTML(null)
       : `<div class="nav"><button type="button" class="pri" data-madd>+ Add a race</button><button type="button" class="mio" data-mio aria-label="${TK.S.p.indoor ? 'Switch to outdoor track' : 'Switch to indoor track'}">${TK.S.p.indoor ? 'Outdoor' : 'Indoor'}</button></div>`}
 <div class="mlist">${L.length ? L.map(m => {
         if (editing === m.id) return formHTML(m);
-        const is = issueOf(m), y = m.date.slice(0, 4), isPB = sb.pb[m.ev] && sb.pb[m.ev].id === m.id && !(parseT(TK.S.p['pb' + m.ev]) < parseT(m.t) - 0.005), isSB = sb[m.ev + '|' + y] && sb[m.ev + '|' + y].id === m.id;
+        const is = issueOf(m), y = m.date.slice(0, 4), k = m.ev + '|' + ioOf(m), isPB = sb.pb[k] && sb.pb[k].id === m.id, isSB = sb.sb[k] && sb.sb[k].id === m.id;
         return `<article class="mres"><div class="mtop"><div><b class="mev">${esc(TK.lblE(m.ev))}</b> <span class="mtime">${esc(fmtT(parseT(m.t)))}</span>${isPB ? '<span class="bdg pb">🏅 PB</span>' : isSB ? '<span class="bdg">SB</span>' : ''}</div><span class="macts"><button type="button" class="linkb" data-medit="${esc(m.id)}">Edit</button><button type="button" class="linkb" data-mdel="${esc(m.id)}">${delArm === m.id ? 'Tap again to delete' : 'Delete'}</button></span></div>
 <p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${m.name ? ' · ' + esc(m.name) : ''}${splitsOf(m.splits).length ? ' · splits ' + esc(splitsOf(m.splits).map(fmtT).join(', ')) : estSplits(m).length ? ' · estimated splits ≈ ' + esc(estSplits(m).map(x => x < 60 ? x.toFixed(1) : fmtT(Math.round(x * 10) / 10)).join(', ')) : ''}</p>
 ${m.good ? `<p><span class="mlab ok">Went well</span> ${esc(m.good)}</p>` : ''}${m.bad ? `<p><span class="mlab no">To work on</span> ${esc(m.bad)}</p>` : ''}
