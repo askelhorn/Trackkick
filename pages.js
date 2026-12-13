@@ -1,5 +1,5 @@
 // Side pages: swipe left or right from the plan (or tap the bar at the bottom).
-// Left: a premium page that is coming soon. Right: the premium event calculator.
+// Left: meet results (Race mode) or best times (Casual mode). Right: the premium event calculator.
 (() => {
   const { $, say } = window.TK;
   const { tmPick, parseT } = window.TK;
@@ -22,9 +22,11 @@
   const EV = [
     ['60', 60, 7.45], ['100', 100, 11.8], ['200', 200, 24.0], ['300', 300, 37.1], ['400', 400, 52.5],
     ['600', 600, 84.0], ['800', 800, 115.5], ['1000', 1000, 150], ['1500', 1500, 245], ['mile', 1609, 264],
-    ['3000', 3000, 513], ['5000', 5000, 887]];
-  const lbl = e => e === 'mile' ? 'Mile' : e === '1000' || e === '3000' || e === '5000' ? (+e / 1000) + ' km' : e + ' m';
-  const spec = e => ['60', '100', '200', '300', '400'].includes(e) ? '2' : ['600', '800', '1000', '1500', 'mile'].includes(e) ? '1' : '0';
+    ['3000', 3000, 513], ['5000', 5000, 887], ['10000', 10000, 1862], ['15000', 15000, 2874],
+    ['21097', 21097, 4139], ['30000', 30000, 6033], ['42195', 42195, 8691], ['50000', 50000, 10421]];
+  const ROAD = d => d >= 5000; // the second section, below the track events
+  const lbl = e => e === 'mile' ? 'Mile' : e === '21097' ? 'Half marathon' : e === '42195' ? 'Marathon' : +e >= 5000 ? (+e / 1000) + 'K' : e === '1000' || e === '3000' ? (+e / 1000) + ' km' : e + ' m';
+  const spec = e => +e >= 5000 ? 'h' : ['60', '100', '200', '300', '400'].includes(e) ? '2' : ['600', '800', '1000', '1500', 'mile'].includes(e) ? '1' : '0';
   const REACH = 3.4; // predict at most this many times the distance beyond the runner's shortest or longest race
 
   function predict(known, d) {
@@ -59,7 +61,7 @@
 .calc{display:flex;flex-direction:column;gap:6px}.crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.crow.mine{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
 .crow label{font-weight:700;font-size:16px;width:56px;flex:0 0 auto;margin:0}.crow .tmp{flex:0 0 auto;width:auto;gap:2px}.crow .tmp select{flex:0 0 auto;width:58px;min-height:34px;height:34px;padding:2px 4px;font-size:15px}.crow .tmp .tmx{position:static;flex:0 0 auto;margin-left:6px;min-height:0;top:auto}
 .crow .res{margin-left:auto;text-align:right}.crow .est{font:700 22px/1 'Barlow Condensed',sans-serif;color:var(--ink)}.crow .est small{font:500 12px system-ui,sans-serif;color:var(--mute);margin-left:5px}.crow .est.na{font:500 13px/1.3 system-ui,sans-serif;color:var(--mute);display:block;max-width:200px}.crow .est.bad{color:var(--red2)}.crow .yt{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
-.mh{margin:16px 0 6px;font-size:16px}.sbs{display:flex;flex-wrap:wrap;gap:6px}.sbs span{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}.sbs b{color:var(--gold);margin-right:4px}
+.csec{margin:22px 0 14px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);text-align:center}.mh{margin:16px 0 6px;font-size:16px}.sbs{display:flex;flex-wrap:wrap;gap:6px}.sbs span{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}.sbs b{color:var(--gold);margin-right:4px}
 .mform{display:flex;flex-direction:column;gap:6px;margin:10px 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mform label{font-weight:600;font-size:14px;margin-top:4px}.mform input,.mform textarea,.mform select{box-sizing:border-box;width:100%}.mform textarea{font:inherit;color:var(--ink);background:#0f0d0c;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mform .tmp{max-width:300px}
 .mlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mres{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mres p{margin:4px 0;line-height:1.4}.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .mev{font-size:16px}.mtime{font:700 24px/1 'Barlow Condensed',sans-serif;margin-left:6px}.bdg{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#2c2522;color:var(--ink);vertical-align:3px}.bdg.pb{background:var(--gold);color:#1b1200}
@@ -83,7 +85,12 @@ body{padding-bottom:64px}`;
   document.body.appendChild(bar);
 
   let cur = 0, mine = null; // mine: times typed on this page (event -> text); starts from the runner's best times
-  function bests() { const p = window.TK.S.p || {}, o = {}; EV.forEach(([e]) => { if (p['pb' + e] && isFinite(parseT(p['pb' + e]))) o[e] = String(p['pb' + e]); }); return o; }
+  function bests() {
+    const p = window.TK.S.p || {}, o = {}; EV.forEach(([e]) => { if (p['pb' + e] && isFinite(parseT(p['pb' + e]))) o[e] = String(p['pb' + e]); });
+    // Casual runners' best times (1 mile is stored as 1600)
+    if (p.lvl === 'fit') (p.fpb || []).forEach(x => { const e = String(x.d) === '1600' ? 'mile' : String(x.d); if (x.t && EV.some(v => v[0] === e) && isFinite(parseT(x.t))) o[e] = String(x.t); });
+    return o;
+  }
 
   function drawCalc() {
     if (!mine) mine = bests();
@@ -93,17 +100,21 @@ body{padding-bottom:64px}`;
     const known = all.filter(k => !odd(k)), bad = all.filter(odd);
     const n = known.length;
     const rows = EV.map(([e, d]) => {
+      const road = ROAD(d);
       const has = known.find(k => k.e === e), wrong = bad.find(k => k.e === e);
       let out = '';
       if (wrong) out = `<span class="est bad">Check this time</span>`;
       else if (!has) {
         if (n) { const p = predict(known, d); out = p ? `<span class="est">≈ ${fmtT(p.t)}</span>` : '<span class="est na">Impossible to determine</span>'; }
       }
-      return { e, has, out };
+      return { e, has, out, road };
     });
     right.innerHTML = `<div class="spw cal"><span class="prem">Premium</span><h2>Event calculator</h2>
 <p class="ctip">The more events you put in, the more accurate the results will be.</p>
-${rows.map(r => `<div class="cr"><label for="cx${r.e}_s">${lbl(r.e)}</label>${tmPick(`data-cx="${r.e}"`, mine[r.e] || '', spec(r.e), 'cx' + r.e, r.e)}<div class="res">${r.out}</div></div>`).join('')}</div>`;
+<h3 class="csec">Track: 60 m to 3000 m</h3>
+${rows.filter(r => !r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec(r.e) === 'h' ? 'h' : 's'}">${lbl(r.e)}</label>${tmPick(`data-cx="${r.e}"`, mine[r.e] || '', spec(r.e), 'cx' + r.e, r.e)}<div class="res">${r.out}</div></div>`).join('')}
+<h3 class="csec">Longer: 5K to 50K</h3>
+${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec(r.e) === 'h' ? 'h' : 's'}">${lbl(r.e)}</label>${tmPick(`data-cx="${r.e}"`, mine[r.e] || '', spec(r.e), 'cx' + r.e, r.e)}<div class="res">${r.out}</div></div>`).join('')}</div>`;
   }
   right.addEventListener('change', e => {
     const h = e.target.closest('input[data-cx]'); if (!h) return;
@@ -209,6 +220,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
   }
 
   left.addEventListener('click', e => {
+    if (casual()) return;
     if (e.target.closest('[data-madd]')) { editing = true; drawMeets(); const f = left.querySelector('#mform'); if (f) f.scrollIntoView({ block: 'start' }); return; }
     if (e.target.closest('[data-mcancel]')) { editing = false; drawMeets(); return; }
     const d = e.target.closest('[data-mdel]');
@@ -237,13 +249,98 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
     const is = issueOf(m);
     TK.say(m.pb ? `New PB in the ${TK.lblE(ev)}! 🏅` + (is ? ' Your plan now works on ' + FOCUS_INFO[is.k].plan + '.' : '') : is ? 'Saved. Your plan now works on ' + FOCUS_INFO[is.k].plan + '.' : 'Race saved.', 3000);
   });
+
+  /* ---------- best times (Casual mode uses the same left page) ----------
+     Casual runners don't race, but they still chase faster times. Their best times live in S.p.fpb ({d,t,w,date,src}),
+     the same list the plan reads. TK.autoPB fills them, and race-mode PBs, from Strava runs and runs logged in the app. */
+  const casual = () => (TK.S.p || {}).lvl === 'fit';
+  const FD = [['400', '400 m', 400], ['800', '800 m', 800], ['1500', '1500 m', 1500], ['1600', '1 mile', 1609], ['3000', '3 km', 3000], ['5000', '5K', 5000], ['10000', '10K', 10000], ['21097', 'Half marathon', 21097], ['42195', 'Marathon', 42195]];
+  const fdName = d => (FD.find(x => x[0] === String(d)) || [0, d + ' m'])[1];
+  const fdDist = d => (FD.find(x => x[0] === String(d)) || [0, 0, +d || 0])[2];
+  const fpb = () => (Array.isArray(TK.S.p.fpb) ? TK.S.p.fpb : (TK.S.p.fpb = []));
+  // whole seconds for longer runs (1:05, 24:30, 1:52:10)
+  const hms = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  const near = (m, d) => Math.abs(m - d) / d <= (d <= 800 ? 0.05 : 0.03);
+  const label = () => { const c = casual(), t = c ? 'Best times' : 'Meet results'; const b = bar.querySelector('[data-sp="-1"]'); if (b && b.textContent !== t) b.textContent = t; left.setAttribute('aria-label', t); };
+
+  /* runs: [{date, m (metres), s (seconds), whole (1 = the whole run, 0 = a Strava best effort inside a longer run), src}] */
+  TK.autoPB = (runs, quiet) => {
+    const S = TK.S, p = S.p, seen = S.pbSeen || (S.pbSeen = []), got = [];
+    for (const r of runs || []) {
+      const m = +r.m, s = +r.s; if (!(m > 0 && s > 0) || m / s > 10.6) continue; // faster than a world record: a GPS slip
+      const key = r.date + '|' + Math.round(m) + '|' + Math.round(s); if (seen.includes(key)) continue; seen.push(key);
+      const from = r.src === 'Strava' ? 'From your Strava run' : 'From a run you logged';
+      if (casual()) {
+        // Strava's best efforts are GPS splits: trusted from 1 km up. The whole run counts at any distance.
+        const f = FD.find(x => r.whole ? near(m, x[2]) : Math.abs(m - x[2]) / x[2] <= 0.01 && x[2] >= 1000); if (!f) continue;
+        const L = fpb(), i = L.findIndex(x => String(x.d) === f[0]), old = i >= 0 ? parseT(L[i].t) : NaN, t = s * f[2] / m;
+        if (isFinite(old) && old <= t) continue;
+        const e = { d: f[0], t: hms(t), w: 'now', date: r.date, src: from };
+        if (i >= 0) L[i] = e; else L.push(e);
+        got.push(f[1] + ' ' + e.t);
+      } else {
+        if (!r.whole) continue;
+        const ev = Object.keys(TK.EVS).find(e => near(m, TK.EVS[e][0])); if (!ev) continue;
+        const t = s * TK.EVS[ev][0] / m, old = parseT(p['pb' + ev]);
+        if (isFinite(old) && old <= t + 0.005) continue;
+        const tt = t < 60 ? t.toFixed(2) : fmtT(t);
+        p['pb' + ev] = tt;
+        meets().push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: r.date, ev, t: tt, io: p.indoor ? 'in' : 'out', name: from, splits: '', good: '', bad: '', pb: 1, auto: 1 });
+        got.push(TK.lblE(ev) + ' ' + tt);
+      }
+    }
+    if (seen.length > 400) seen.splice(0, seen.length - 400);
+    if (got.length) { TK.save(); if (cur === -1) drawLeft(); if (!quiet) TK.say('New best: ' + got.join(', ') + ' 🏅', 3000); }
+    return got.length;
+  };
+
+  let bEdit = false, bDel = -1;
+  function drawBests() {
+    const L = fpb().map((x, i) => ({ ...x, i })).filter(x => x.t).sort((a, b) => fdDist(a.d) - fdDist(b.d));
+    const yr = today().slice(0, 4), wn = { now: 'This year', recent: '1–3 years ago', old: 'Longer ago' };
+    left.innerHTML = `<div class="spw"><span class="prem">Premium</span><h2>Best times</h2>
+<p class="lead">Your fastest times. Runs from Strava or runs you log in TrackKick update them on their own, and you can add your own.</p>
+${bEdit ? `<form class="mform" id="bform">
+<div class="mgrid"><div><label for="bd">Distance</label><select id="bd" name="d">${FD.map(([v, l]) => `<option value="${v}"${v === '5000' ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+<div><label for="bdate">Date</label><input type="date" id="bdate" name="date" value="${today()}" max="${today()}" required></div></div>
+<label for="bt_h">Time</label>${tmPick('data-bt name="t"', '', 'h', 'bt', '')}
+<div class="nav"><button type="submit" class="pri">Save time</button><button type="button" data-bcancel>Cancel</button></div></form>`
+      : '<div class="nav"><button type="button" class="pri" data-badd>+ Add a time</button></div>'}
+<div class="mlist">${L.length ? L.map(x => `<article class="mres"><div class="mtop"><div><b class="mev">${esc(fdName(x.d))}</b> <span class="mtime">${esc(x.t)}</span>${x.date && x.date.slice(0, 4) === yr ? '<span class="bdg pb">🏅 PB</span>' : ''}</div><button type="button" class="linkb" data-bdel="${x.i}">${bDel === x.i ? 'Tap again to delete' : 'Delete'}</button></div>
+<p class="mmeta">${x.date ? esc(nice(x.date)) : esc(wn[x.w] || '')}${x.src ? ' · ' + esc(x.src) : ''}</p></article>`).join('') : '<p class="lead">No best times yet. Log a run at a set distance (like 1 mile or 5K), connect Strava, or add one above.</p>'}</div></div>`;
+  }
+  function drawLeft() { label(); if (casual()) drawBests(); else drawMeets(); }
+
+  left.addEventListener('click', e => {
+    if (!casual()) return;
+    if (e.target.closest('[data-badd]')) { bEdit = true; drawBests(); return; }
+    if (e.target.closest('[data-bcancel]')) { bEdit = false; drawBests(); return; }
+    const d = e.target.closest('[data-bdel]');
+    if (d) {
+      const i = +d.dataset.bdel;
+      if (bDel !== i) { bDel = i; drawBests(); setTimeout(() => { if (bDel === i) { bDel = -1; if (cur === -1 && casual()) drawBests(); } }, 4000); return; }
+      bDel = -1; fpb().splice(i, 1); TK.save(); drawBests(); TK.render(); TK.say('Time deleted.', 3000);
+    }
+  });
+  left.addEventListener('submit', e => {
+    if (e.target.id !== 'bform') return;
+    e.preventDefault();
+    const fd = new FormData(e.target), t = String(left.querySelector('input[data-bt]').value || ''), tt = parseT(t), d = String(fd.get('d')), date = String(fd.get('date') || today());
+    if (!isFinite(tt) || tt <= 0) { TK.say('Pick your time first.', 3000); return; }
+    const L = fpb(), i = L.findIndex(x => String(x.d) === d), old = i >= 0 ? parseT(L[i].t) : NaN;
+    const y = +today().slice(0, 4) - +date.slice(0, 4), e2 = { d, t: hms(tt), w: y < 1 ? 'now' : y <= 3 ? 'recent' : 'old', date };
+    if (isFinite(old) && old <= tt && i >= 0 && L[i].w === 'now') { bEdit = false; drawBests(); TK.say(`Saved. Your best ${fdName(d)} is still ${L[i].t}.`, 3000); return; }
+    if (i >= 0) L[i] = e2; else L.push(e2);
+    TK.save(); bEdit = false; drawBests(); TK.render();
+    TK.say(isFinite(old) && tt < old ? `New best ${fdName(d)}: ${e2.t} 🏅` : 'Time saved.', 3000);
+  });
   TK.render();
 
   function go(n) {
     n = Math.max(-1, Math.min(1, n)); if (n === cur) return; cur = n;
     left.classList.toggle('on', n === -1); right.classList.toggle('on', n === 1);
     if (n === 1) { mine = null; drawCalc(); right.scrollTop = 0; }
-    if (n === -1) { drawMeets(); left.scrollTop = 0; }
+    if (n === -1) { drawLeft(); left.scrollTop = 0; }
     bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.sp === n));
     document.documentElement.style.overflow = n ? 'hidden' : '';
   }
@@ -274,5 +371,6 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
     if (!known.length || !EV.some(e => e[1] === d)) return NaN;
     const r = predict(known, d); return r ? r.t : NaN;
   };
-  window.TK.pages = { go, predict: (times, d) => predict(EV.filter(([e]) => times[e]).map(([e, dd, r]) => ({ e, d: dd, r, t: parseT(times[e]) })), d) };
+  window.TK.pages = { go, label: () => { const was = left.getAttribute('aria-label'); label(); if (cur === -1 && was !== left.getAttribute('aria-label')) drawLeft(); }, predict: (times, d) => predict(EV.filter(([e]) => times[e]).map(([e, dd, r]) => ({ e, d: dd, r, t: parseT(times[e]) })), d) };
+  label();
 })();

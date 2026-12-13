@@ -1152,7 +1152,7 @@ function render(){
   S.fixed.sort((a,b)=>+a.day-+b.day);
   $('habitfx').hidden=!Object.values(S.logs).some(l=>l&&l.src);
   $('fixed').innerHTML=S.fixed.length?S.fixed.map(f=>`<div class="fx" data-id="${esc(f.id)}"><select class="dy" aria-label="Day" data-k="day">${DAYS.map((n,i)=>`<option value="${i}"${+f.day===i?' selected':''}>${n}</option>`).join('')}</select><input class="ti${f.title?'':' auto'}" aria-label="Name" data-k="title" title="Type your own name, or clear it to get an automatic one" value="${esc(titleOf(f))}"><button class="rm" aria-label="Remove" data-rm="${esc(f.id)}">×</button><select class="k" aria-label="Effort, 1 to 5" data-k="eff">${EFF.map((o,n)=>`<option value="${n+1}"${effOf(f)===n+1?' selected':''}>${o}</option>`).join('')}</select><input class="dt" aria-label="Description" data-k="name" placeholder="Description, e.g. 3x10 4x20 with bands" value="${esc(f.name||'')}"><select class="fo" aria-label="Type of workout" data-k="focus">${(()=>{const au=focusOf({...f,focus:''});return [['',au.length?au.map(c=>FOCUS.find(x=>x[0]===c)[1]).join(' + '):'Type of workout'],...FOCUS.map(x=>[x[0],x[1]]),['none','Other']].map(o=>`<option value="${o[0]}"${(f.focus||'')===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')})()}</select><input class="rc" aria-label="Recovery hours from your watch" data-k="rec" inputmode="numeric" placeholder="Rec. hrs (${REC[effOf(f)]})" value="${esc(f.rec??'')}"></div>`).join(''):'';
-  document.body.classList.toggle('indoor',!!S.p.indoor);$('indoor').textContent=S.p.indoor?'Outdoor':'Indoor';$('indoor').setAttribute('aria-label',S.p.indoor?'Switch to outdoor track':'Switch to indoor track');
+  document.body.classList.toggle('indoor',!!S.p.indoor);if(window.TK&&TK.pages&&TK.pages.label)TK.pages.label();$('indoor').textContent=S.p.indoor?'Outdoor':'Indoor';$('indoor').setAttribute('aria-label',S.p.indoor?'Switch to outdoor track':'Switch to indoor track');
   $('seg').innerHTML=S.p.events.map(e=>`<button data-ev="${e}" aria-pressed="${e===ev}">${lblE(e)}</button>`).join('');
   $('chips').innerHTML=Object.keys(EVS).map(e=>`<button data-chip="${e}" aria-pressed="${S.p.events.includes(e)}">${lblE(e)}</button>`).join('');
   const fe=document.activeElement&&document.activeElement.id;
@@ -1474,6 +1474,10 @@ $('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;cons
   const k=f.dataset.f;
   const o0=S.logs[k]||{};
   S.logs[k]={...(o0.gym?{gym:o0.gym}:{}),...(o0.src?{src:o0.src,mixed:1}:{}),...(o0.desc?{desc:o0.desc}:{}),...Object.fromEntries(['rpe','se','erec','pk','lx','sid'].filter(q=>o0[q]).map(q=>[q,o0[q]])),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:(v=>DU()==='mi'&&+v>0?String(+(v*MI).toFixed(2)):v)(String(fd.get('km')||'').trim()),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
+  {const l=S.logs[k],m=(parseFloat(l.km)||0)*1000,tm=String(l.times||'').split(/[,;\/]+/).map(x=>parseT(x.trim())).filter(x=>isFinite(x)&&x>0),mn=String(l.min||'');
+   /* a logged run at a set distance can be a new best: one rep time is the run's time; "4:30" in minutes is exact; whole minutes only count from 3 km up */
+   const s=tm.length===1?tm[0]:mn.includes(':')?parseT(mn):m>=2900&&parseFloat(mn)>0?parseFloat(mn)*60:NaN;
+   if(m>0&&isFinite(s)&&window.TK&&TK.autoPB)TK.autoPB([{date:k,m,s,whole:1,src:'log'}])}
   openLog=null;changed=true;save({log:k});render()});
 /* recommended running days: experience sets the base, a bigger jump from PB to goal and longer events need more */
 const recDays=(lv,m,pbS,gS)=>{let n={new:3,some:4,exp:5}[lv||'exp'];const pb=parseT(pbS),g=parseT(gS);let gp=NaN;
