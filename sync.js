@@ -44,10 +44,13 @@
       runs.sort((p, q) => String(p.at || p.date).localeCompare(String(q.at || q.date)));
       // Any day with a new run is rebuilt from all of that day's runs.
       const fresh = new Set(runs.filter(a => a.date && a.date >= cut && !seen.has(a.id)).map(a => a.date));
+      const pbr = [];
       for (const a of runs) {
         if (!fresh.has(a.date)) continue;
         const x = by[a.date] || (by[a.date] = { m: 0, s: 0, hrw: 0, hrs: 0, n: [], ds: [], laps: [], ids: [], rpe: 0, se: 0, pk: 0, lx: [] });
         x.ids.push(a.id); x.m += a.m || 0; x.s += a.s || 0;
+        // Best times: the whole run, plus Strava's best efforts inside it (fastest 1 km, mile, 5K...)
+        pbr.push({ date: a.date, m: a.m, s: a.s, whole: 1, src: 'Strava' }, ...(a.be || []).map(b => ({ date: a.date, m: b.m, s: b.s, whole: 0, src: 'Strava' })));
         if (a.hr && a.s) { x.hrw += a.hr * a.s; x.hrs += a.s; }
         if (a.name) x.n.push(a.name);
         if (a.desc && a.desc.trim()) x.ds.push(a.desc.trim());
@@ -61,6 +64,7 @@
         const top = Math.max(0, ...reps.map(l => l.m)); reps = reps.filter(l => l.m >= top * 0.6);
         if (reps.length >= 2 && reps.length < L.length) x.laps.push(...reps.map(l => fmt(l.s)));
       }
+      if (pbr.length && TK.autoPB) TK.autoPB(pbr);
       const ks = Object.keys(by);
       for (const k of ks) {
         const x = by[k];

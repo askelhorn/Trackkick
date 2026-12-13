@@ -134,6 +134,8 @@ function slim(a) {
     rpe: a.perceived_exertion || 0, se: a.suffer_score || 0,
     m: Math.round(a.distance || 0), s: a.moving_time || a.elapsed_time || 0, hr: a.average_heartrate ? Math.round(a.average_heartrate) : 0,
     mx: a.max_heartrate ? Math.round(a.max_heartrate) : 0,
+    // Strava's best efforts (fastest 400 m, 1 km, mile, 5K... inside the run) for best times
+    be: (a.best_efforts || []).map(b => ({ m: Math.round(b.distance || 0), s: b.elapsed_time || b.moving_time || 0 })).filter(b => b.m && b.s),
     laps: (a.laps || []).map(l => ({ m: Math.round(l.distance || 0), s: l.elapsed_time || l.moving_time || 0, mx: l.max_heartrate ? Math.round(l.max_heartrate) : 0 }))
   };
 }
