@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797119912">
+<meta name="tk-build" content="1797120192">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -137,7 +137,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .modet{display:flex;border:1.5px solid #ffffff88;border-radius:10px;overflow:hidden}.modet button{min-height:34px;padding:0 10px;font-size:13px;border:0;border-radius:0}.modet button[aria-pressed=true]{background:#fff;color:var(--red)}
 body.fit .raceonly{display:none!important}body:not(.fit) .fitonly{display:none!important}body.fit .top>.focus,body.fit .top>.trk,body.fit #phase{display:none!important}
 .fitcard{grid-area:r;align-self:center;display:flex;flex-direction:column;gap:12px;align-items:stretch;background:#0000002e;border:1px solid #ffffff40;border-radius:16px;padding:14px 16px;color:#fff}
-@media(min-width:801px){.fitcard{margin-top:34px}}.fhwrap{position:relative}.crop{position:fixed;inset:0;z-index:70;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px}.crop-in{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;align-items:center;max-width:320px;width:100%}.crop-in h3{margin:0;font-size:18px}
+@media(min-width:801px){.fitcard{margin-top:34px}body.fit .top{grid-template-columns:minmax(0,1fr);grid-template-areas:'l' 'r'}body.fit .top>.fitcard{justify-self:center;width:min(100%,640px);margin-top:4px}}.fhwrap{position:relative}.crop{position:fixed;inset:0;z-index:70;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px}.crop-in{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;align-items:center;max-width:320px;width:100%}.crop-in h3{margin:0;font-size:18px}
 .crop-v{position:relative;width:260px;height:260px;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;background:#222}.crop-v img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}.crop-m{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #000000a0;pointer-events:none}.crop-z{display:flex;gap:10px;align-items:center;width:100%;font-size:14px}.crop-z input{flex:1;accent-color:var(--red);min-height:0;padding:0;border:0}.facebtn{position:absolute;top:6px;left:0;min-height:32px;padding:0 10px;font-size:13px;border-radius:999px;background:#00000040;border:1.5px solid #ffffffaa;color:#fff}.fithero{cursor:pointer;display:block;width:min(100%,250px);height:auto;margin:0 auto 4px}
 .minirun{position:absolute;top:4px;right:4px;width:clamp(58px,16%,92px);aspect-ratio:1;padding:4px;border-radius:50%;background:#0003;border:1.5px solid #fff6;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer}
 .minirun svg{width:100%;height:auto;display:block}
@@ -690,8 +690,11 @@ function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.tr
   const txt=fixW(names.join(' ')+' '+(l.desc||''));
   /* effort: what the runner rated, then Strava's 1-10 effort; otherwise the highest of: heart-rate spikes, the workout's words and rep volume, and the effort set for their usual run that day. Heart rate can stay low in short sprints, so it never pulls a workout down. */
   const fx=day==null?[]:S.fixed.filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
-  const se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||Math.max(se,effGuess(txt),fe,se?0:hrEff(l)),k=kOf(e);
-  const t=main.length?main.join(' + '):txt.trim()?autoTitle({name:txt}):(+l.km>0||+l.min>0?'Your run':'Your workout');
+  /* with heart rate, a plain run name ("Saturday run") says nothing about effort, so only real workout words count; heart rate in zone 2 or lower is easy */
+  /* laps much quicker than the run's average pace (found on import) are signs of intervals, even when heart rate stays in zone 2 */
+  const nRep=String(l.times||'').split(/[ ,]+/).filter(x=>isFinite(parseT(x))).length;
+  const hasHR=parseFloat(l.hr)>40||+l.pk>60,se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||Math.max(se,effGuess(txt,hasHR),fe,se?0:hrEff(l),hasHR?2:0,nRep>=3?3:0),k=kOf(e);
+  const t=main.length?main.join(' + '):txt.trim()?autoTitle({name:txt,eff:e}):(+l.km>0||+l.min>0?'Your run':'Your workout');
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
   const pace=km>0&&mn>0&&mn/km<15?' ('+fmt(mn*60/km).replace(/\.\d$/,'')+' /km)':'';
   const st=[(km>0?km+' km':'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
@@ -1325,10 +1328,10 @@ function repVol(t){let s=String(t||'').toLowerCase().replace(/×/g,'x'),v=0;cons
   s=s.replace(/(\d+)\s*x\s*(\d+)\s*x\s*(\d+)/g,(m,a,b,c)=>{if(ok(a*b,+c))v+=a*b*c;return ' '});
   s=s.replace(/(\d+)\s*\(\s*(\d+)\b/g,(m,a,b)=>{if(ok(+a,+b))v+=a*b;return ' '});
   s.replace(/(\d+)\s*x\s*(\d+)\s*m?\b/g,(m,a,b)=>{if(ok(+a,+b))v+=a*b;return ''});return v}
-function effGuess(name){const t=fixW(name).toLowerCase();if(/meet|race day|invitational|champs/.test(t))return 5;
+function effGuess(name,strict){const t=fixW(name).toLowerCase();if(/meet|race day|invitational|champs/.test(t))return 5;
   const v=repVol(t);if(v>=1500)return 4;
   const f=focusOf({name,title:''});if(f.some(x=>['se','race','int'].includes(x)))return 4;if(/hard|all out|max|\d+ ?x ?[3-9]00|lactic/.test(t))return 4;
-  if(f.some(x=>['tempo','hill','starts','speed'].includes(x)))return 3;if(v<600&&(/easy|recovery|jog|long|shake|mobility|drills|light/.test(t)||f.includes('long')))return 2;return 3}
+  if(f.some(x=>['tempo','hill','starts','speed'].includes(x)))return 3;if(v<600&&(/easy|recovery|jog|long|shake|mobility|drills|light/.test(t)||f.includes('long')))return 2;return strict?0:3}
 $('pastefx').onclick=()=>{const b=$('pastebox');b.hidden=!b.hidden;$('pastefx').setAttribute('aria-expanded',String(!b.hidden));if(!b.hidden)$('pastetxt').focus()};
 $('pastego').onclick=()=>{const got=parseSchedule($('pastetxt').value).filter(r=>r.day>=0);
   if(!got.length){say('No days found. Start each line with a day, like "Mon: block starts". Or add runs by hand.');return}
