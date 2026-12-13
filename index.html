@@ -130,7 +130,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .banner[hidden]{display:none}.tmp{display:flex;align-items:center;gap:3px}.tmp select{flex:1 1 0;min-width:0;padding-left:6px;padding-right:2px}.tmp i{font-style:normal;font-weight:700;opacity:.7}.setsec{position:fixed;inset:0;z-index:58;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 12px 16px;overflow:auto}.setsec[hidden]{display:none!important}.setin{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:6px 18px 20px;width:min(640px,100%);box-sizing:border-box}.seth{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-6px;background:var(--bg);padding:8px 0;z-index:1}.seth h2{margin:0}
 .setbtn{position:fixed;z-index:57;min-height:36px;padding:0 12px;border-radius:999px;font-size:14px;background:#141210d9;color:#fff;border:1.5px solid #ffffff66;box-shadow:0 2px 10px #0006}.setbtn.p-tl{top:max(10px,env(safe-area-inset-top));left:10px}.setbtn.p-tr{top:calc(max(10px,env(safe-area-inset-top)) + 46px);right:10px}.setbtn.p-bl{bottom:max(12px,env(safe-area-inset-bottom));left:10px}.setbtn.p-br{bottom:max(12px,env(safe-area-inset-bottom));right:10px}.setbtn.p-top{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px}.setbtn.p-bottom{position:static;display:block;margin:0 auto 28px;box-shadow:none}@media(max-width:600px){.setbtn span{display:none}.setbtn{width:40px;padding:0;font-size:17px}.setbtn.p-bottom{width:auto;padding:0 14px}.setbtn.p-bottom span{display:inline}}
 .tmp{justify-content:flex-start;width:fit-content;max-width:100%}.tmp select{flex:0 1 auto!important;width:auto!important;min-width:56px}
-.fpb .tmp .tmx{display:none!important}.tmp.tbig{display:inline-flex;align-items:flex-end}.tbn{box-sizing:content-box;min-width:0;min-height:0;height:auto;padding:0 4px 2px;margin:0;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--mute) 45%,transparent);border-radius:0;background:none;color:var(--ink);font:700 34px/1.1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.01em;caret-color:var(--gold)}.tbn::placeholder{color:color-mix(in srgb,var(--mute) 55%,transparent);opacity:1}.tbn:focus{outline:0;border-bottom-color:var(--gold);background:none}.tmp{position:relative}.tmp .tmx{position:absolute;right:0;top:-27px;min-height:24px;width:auto;padding:0 2px;border:0;background:none;font-size:13px;font-weight:600;color:var(--mute);text-decoration:underline}/* notices float over the page at the top, so nothing below jumps when they come and go */
+.fpb .tmp .tmx{display:none!important}.evpair{align-items:start}.evc{display:flex;flex-direction:column;gap:6px;min-width:0}.evc>div{display:flex;flex-direction:column;gap:10px;margin-top:6px}.evc>div>div{display:flex;flex-direction:column;gap:2px}#evmore{margin-top:10px}#evmore:empty{display:none}.tmp.tbig{display:inline-flex;align-items:flex-end}.tbn{box-sizing:content-box;min-width:0;min-height:0;height:auto;padding:0 4px 2px;margin:0;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--mute) 45%,transparent);border-radius:0;background:none;color:var(--ink);font:700 34px/1.1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.01em;caret-color:var(--gold)}.tbn::placeholder{color:color-mix(in srgb,var(--mute) 55%,transparent);opacity:1}.tbn:focus{outline:0;border-bottom-color:var(--gold);background:none}input.tbn,.grid2 input.tbn,.mform input.tbn{height:auto;min-height:0;box-sizing:content-box;display:inline-block}input.tbn.dt{text-align:left;padding-left:2px}.tmp{position:relative}.tmp .tmx{position:absolute;left:100%;right:auto;top:50%;transform:translateY(-50%);margin-left:10px;white-space:nowrap;min-height:24px;width:auto;padding:0 2px;border:0;background:none;font-size:13px;font-weight:600;color:var(--mute);text-decoration:underline}/* notices float over the page at the top, so nothing below jumps when they come and go */
 #banner{position:fixed;top:12px;left:12px;right:12px;max-width:520px;margin:0 auto;z-index:60;box-shadow:0 6px 24px #0008;background:color-mix(in srgb,var(--gold) 22%,#141210)}.banner.bad{background:#5a1712;border-color:#e5484d;color:#ffd7d5}.banner span{color:var(--mute)}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
 .save{font-size:14px;color:var(--mute)}
@@ -205,15 +205,15 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
       <p class="hint raceonly">Tap the events you run. Leave a best time blank if you haven't raced it yet.</p>
       <div class="fitonly" id="fitpbs"></div>
       <div class="chips raceonly" id="chips"></div>
-      <div class="grid2 raceonly" id="evrows"></div>
-      <div class="grid2" style="margin-top:12px">
-        <div class="raceonly"><label for="main">Main event</label><select id="main"></select></div>
-        <div class="raceonly"><label for="meet">Next meet</label><input id="meet" type="date"></div>
-        <div class="raceonly"><label for="second">Second event</label><select id="second"></select></div>
-        <div><label for="lvl">Running for</label><select id="lvl"><option value="race">Racing</option><option value="fit">Fitness and fun</option></select></div>
-        <div id="lrw" class="raceonly" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select></div>
+      <div class="raceonly" id="evrows">
+        <div class="grid2 evpair"><div class="evc"><label for="main">Main event</label><select id="main"></select><div id="evmain"></div></div><div class="evc"><label for="second">Second event</label><select id="second"></select><div id="evsec"></div></div></div>
+        <div class="grid2" id="evmore"></div>
       </div>
-      <p class="note">Type times like 56.2 or 2:14.8. Heart rate is optional; with it, TrackKick checks your easy runs really were easy. <span class="save" id="save">Saved on this phone.</span></p>
+      <div class="grid2" style="margin-top:12px">
+        <div class="raceonly"><label for="meet">Next meet</label><input id="meet" type="date"></div>
+        <div id="lrw" class="raceonly"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm"><option value="">Auto, based on your event</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select></div>
+      </div>
+      <p class="note">Tap a time and type the digits, like 5620 for 56.20. Heart rate is optional; with it, TrackKick checks your easy runs really were easy. <span class="save" id="save">Saved on this phone.</span></p>
       <div class="pastemv" id="mvset"><label for="mvin">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
       <div class="nav"><button id="bk">Download backup</button><label class="btnl" for="rs" style="border-color:var(--line)">Restore backup</label><input type="file" id="rs" accept=".json" hidden></div>
       <p class="pbs">Run data from Strava: <b>Powered by Strava</b>. TrackKick is not made or backed by Strava. <a href="privacy" style="color:inherit">Privacy</a></p>
@@ -231,6 +231,7 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
     <header class="seth"><h2 id="seth">Settings</h2><button type="button" class="sh-x" data-setx aria-label="Close settings">×</button></header>
     <div class="grid2">
         <h4 style="grid-column:1/-1;margin:0 0 -4px">Training</h4>
+        <div style="grid-column:1/-1"><label for="lvl">Running for</label><select id="lvl"><option value="race">Racing</option><option value="fit">Fitness and fun</option></select></div>
         <div><label for="exp">Experience</label><select id="exp"><option value="new">New to running</option><option value="some">Some (under a year)</option><option value="exp">A lot (a year or more)</option></select></div>
         <div><label for="days">Running days a week</label><select id="days"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
         <p class="hint" id="dayrec" style="grid-column:1/-1;margin:0"></p>
@@ -303,7 +304,24 @@ document.addEventListener('input',e=>{const x=e.target;if(!x.matches||!x.matches
   if(x.dataset.fresh){delete x.dataset.fresh;if(e.inputType==='insertText'&&e.data)x.value=e.data}
   const out=tmDig(x.value,hid.dataset.tpk);x.value=out;tmFit(x);hid.value=out;{const c=w.querySelector('[data-tmx]');if(c)c.hidden=!out}tmSend(w,'input')});
 document.addEventListener('change',e=>{const x=e.target;if(x.matches&&x.matches('[data-tbn]')){e.stopPropagation();tmCommit(x.closest('.tmp'))}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-tbn]')){e.preventDefault();e.target.blur()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-tbn],input.dt')){e.preventDefault();e.target.blur()}});
+/* Dates look and work like the times: a big plain number you type the digits on, year first (2 0 2 6 1 2 1 9 -> 2026-12-19).
+   Every date box (type="date" in the page or added later) is switched over; its value stays YYYY-MM-DD, so the code reading it is unchanged. */
+const dtDig=g=>{g=String(g).replace(/\D/g,'').slice(0,8);return g.slice(0,4)+(g.length>4?'-'+g.slice(4,6):'')+(g.length>6?'-'+g.slice(6):'')};
+const dtOk=(v,x)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const [y,m,d]=v.split('-').map(Number),D=new Date(y,m-1,d);return D.getFullYear()===y&&D.getMonth()===m-1&&D.getDate()===d&&y>1990&&y<2100&&!(x.dataset.max&&v>x.dataset.max)};
+function dtUp(root){(root||document).querySelectorAll('input[type=date]').forEach(x=>{const mx=x.getAttribute('max');x.type='text';x.classList.add('tbn','dt');if(mx)x.dataset.max=mx;x.removeAttribute('max');
+  x.inputMode='numeric';x.autocomplete='off';x.placeholder='YYYY-MM-DD';x.dataset.last=x.value;x.style.width='10.6ch';x.setAttribute('aria-label',(x.getAttribute('aria-label')||'Date')+', type year, month, day')})}
+dtUp();new MutationObserver(()=>{if(document.querySelector('input[type=date]'))dtUp()}).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('focusin',e=>{const x=e.target;if(x.matches&&x.matches('input.dt')){x.dataset.fresh='1';x.dataset.last=x.value}});
+document.addEventListener('input',e=>{const x=e.target;if(!x.matches||!x.matches('input.dt'))return;
+  if(x.dataset.fresh){delete x.dataset.fresh;if(e.inputType==='insertText'&&e.data)x.value=e.data}x.value=dtDig(x.value)},true);
+// a half-typed or impossible date (or one past the latest allowed) goes back to what it was
+document.addEventListener('change',e=>{const x=e.target;if(!x.matches||!x.matches('input.dt'))return;
+  if(x.value===''&&!x.required){x.dataset.last='';return}
+  if(!dtOk(x.value,x)){e.stopPropagation();const fut=x.dataset.max&&/^\d{4}-\d{2}-\d{2}$/.test(x.value)&&x.value>x.dataset.max;x.value=x.dataset.last||'';say(fut?'That date is still to come. Pick today or earlier.':'Type the date as year, month, day, for example 2026 12 19.',3000);return}
+  x.dataset.last=x.value},true);
+// the browser also checks the form on submit: a text box can't be past its latest date
+document.addEventListener('submit',e=>{const bad=[...e.target.querySelectorAll('input.dt')].find(x=>x.value&&!dtOk(x.value,x));if(bad){e.preventDefault();e.stopImmediatePropagation();bad.value=bad.dataset.last||'';bad.focus()}},true);
 const fmt=t=>{if(!isFinite(t))return '–';if(t<60)return t.toFixed(1);const m=Math.floor(t/60);let s=(t-m*60).toFixed(1);if(s.length<4)s='0'+s;return m+':'+s};
 const today=new Date();today.setHours(0,0,0,0);
 const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x};
@@ -1295,7 +1313,10 @@ function render(){
   $('seg').innerHTML=S.p.events.map(e=>`<button data-ev="${e}" aria-pressed="${e===ev}">${lblE(e)}</button>`).join('');
   $('chips').innerHTML=Object.keys(EVS).map(e=>`<button data-chip="${e}" aria-pressed="${S.p.events.includes(e)}">${lblE(e)}</button>`).join('');
   const fe=document.activeElement&&document.activeElement.id;
-  $('evrows').innerHTML=S.p.events.map(e=>`<div><label for="pb${e}_s">${lblE(e)} best</label>${tmPick(`data-p="pb${e}"`,S.p['pb'+e],tmSpec(e),'pb'+e,e)}</div><div><label for="g${e}_s">${lblE(e)} goal</label>${tmPick(`data-p="g${e}"`,S.p['g'+e],tmSpec(e),'g'+e,e)}</div>`).join('');
+  // Each event's best and goal sit under it, top to bottom: Main event | Second event side by side, any other events below
+  const bg=e=>`<div><label for="pb${e}_s">${lblE(e)} best</label>${tmPick(`data-p="pb${e}"`,S.p['pb'+e],tmSpec(e),'pb'+e,e)}</div><div><label for="g${e}_s">${lblE(e)} goal</label>${tmPick(`data-p="g${e}"`,S.p['g'+e],tmSpec(e),'g'+e,e)}</div>`;
+  $('evmain').innerHTML=S.p.events.includes(S.p.main)?bg(S.p.main):'';$('evsec').innerHTML=S.p.second&&S.p.events.includes(S.p.second)?bg(S.p.second):'';
+  $('evmore').innerHTML=S.p.events.filter(e=>e!==S.p.main&&e!==S.p.second).map(bg).join('');
   if(fe&&$(fe)&&fe.match(/^(pb|g)\w+_[hmsf]$/))$(fe).focus();
   $('main').innerHTML=S.p.events.map(e=>`<option value="${e}"${e===S.p.main?' selected':''}>${lblE(e)}</option>`).join('');
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
