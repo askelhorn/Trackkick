@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797120381">
+<meta name="tk-build" content="1797120463">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -808,7 +808,8 @@ function plan(ws,skip){
   const SPG=grp(M)==='sprint';
   const nL=AB==='kid'?0:Math.max(0,Math.min((T.lift||{})[ph]||0,(LV==='new'||AB==='teen'||AB==='senior'?1:LV==='some'?2:9)+(SPG&&AB!=='senior'?1:0))-(COV.has('lift')?1:0));
   if(nL){const isHard=i=>i>=0&&i<7&&days[i].items.some(x=>x.k==='hard'||x.k==='race');
-    const rank=d=>{if(DONE[d.i]||isHard(d.i)||d.items.some(x=>x.ty==='long'&&LKM)||d.items.some(x=>x.sick))return -1;if(d.items.some(x=>x.k==='rest'))return SPG&&!(mi>=0&&d.i>=mi-2)&&!isHard(d.i+1)&&!(d.i===6&&isHard(0))?.5:-1;if(mi>=0&&d.i>=mi-2)return -1;
+    /* gym goes on running days only (never a rest day). A logged easy run keeps its gym session, so logging a run doesn't push the gym to another day. */
+    const rank=d=>{if((DONE[d.i]&&DONE[d.i].eff>=4)||isHard(d.i)||d.items.some(x=>x.ty==='long'&&LKM)||d.items.some(x=>x.sick))return -1;if(!d.items.some(x=>x.k!=='rest'&&x.k!=='lift'))return -1;if(mi>=0&&d.i>=mi-2)return -1;
       if(isHard(d.i+1)||(d.i===6&&isHard(0)))return -1;return d.items.some(x=>x.k==='med')?2:isHard(d.i-1)?1.5:1};
     const cands=days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i),picks=[];
     /* running days first, spaced out; a rest day only when that still leaves a day between gym sessions */
