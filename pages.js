@@ -264,7 +264,7 @@ ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(
 ${bestsHTML(sb, yr)}
 ${editing === true ? formHTML(null)
       : `<div class="nav"><button type="button" class="pri" data-madd>+ Add a race</button><button type="button" class="mio" data-mio aria-label="${TK.S.p.indoor ? 'Switch to outdoor track' : 'Switch to indoor track'}">${TK.S.p.indoor ? 'Outdoor' : 'Indoor'}</button></div>`}
-<div class="mlist">${L.length ? L.map(m => {
+${steer && ioOf(steer) !== io && issueOf(steer) ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[issueOf(steer).k].plan)} before your next meet, from your newest race (${steer.io === 'in' ? 'indoor' : 'outdoor'} ${esc(TK.lblE(steer.ev))}, ${esc(nice(steer.date))}).</p>` : ''}<div class="mlist">${L.length ? L.map(m => {
         if (editing === m.id) return formHTML(m);
         const is = issueOf(m), y = m.date.slice(0, 4), k = m.ev + '|' + ioOf(m), isPB = sb.pb[k] && sb.pb[k].id === m.id, isSB = sb.sb[k] && sb.sb[k].id === m.id;
         return `<article class="mres"><div class="mtop"><div><b class="mev">${esc(TK.lblE(m.ev))}</b> <span class="mtime">${esc(fmtT(parseT(m.t)))}</span>${isPB ? '<span class="bdg pb">🏅 PB</span>' : isSB ? '<span class="bdg">SB</span>' : ''}</div><span class="macts"><button type="button" class="linkb" data-medit="${esc(m.id)}">Edit</button><button type="button" class="linkb" data-mdel="${esc(m.id)}">${delArm === m.id ? 'Tap again to delete' : 'Delete'}</button></span></div>
