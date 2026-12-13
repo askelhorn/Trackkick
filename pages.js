@@ -53,7 +53,7 @@
 .sp .lead{color:var(--mute);margin:6px 0 14px;line-height:1.45}.sp .soon{display:grid;place-items:center;text-align:center;min-height:60vh}.sp .soon b{font:700 44px/1 'Barlow Condensed',sans-serif;color:var(--gold)}
 .calc{display:flex;flex-direction:column;gap:8px}.crow{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.crow.mine{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
 .crow .ct{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.crow label{font-weight:700;font-size:17px}.crow .tmp{position:relative;width:100%;max-width:280px;margin-left:auto}.crow .tmp .tmx{position:static;flex:0 0 auto;margin-left:6px}
-.crow .est{font:700 24px/1 'Barlow Condensed',sans-serif;color:var(--ink);text-align:right}.crow .est small{font:500 12px system-ui,sans-serif;color:var(--mute);margin-left:6px}.crow .est.na{font:500 13px/1.3 system-ui,sans-serif;color:var(--mute);max-width:65%}.crow .yt{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
+.crow .est{font:700 24px/1 'Barlow Condensed',sans-serif;color:var(--ink);text-align:right}.crow .est small{font:500 12px system-ui,sans-serif;color:var(--mute);margin-left:6px}.crow .est.na{font:500 13px/1.3 system-ui,sans-serif;color:var(--mute);max-width:65%}.crow .est.bad{color:var(--red2)}.crow .yt{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
 .ctip{margin:4px 0 12px;padding:10px 12px;border-left:3px solid #5bc0de;color:var(--ink);background:rgba(91,192,222,.08);border-radius:0 10px 10px 0;line-height:1.45}
 .spbar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:59;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(24,20,18,.92);border:1px solid var(--line);backdrop-filter:blur(6px)}
 .spbar button{min-height:0;padding:7px 12px;border:0;border-radius:999px;background:none;color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}.spbar button.on{background:var(--red);color:#fff}
@@ -78,12 +78,16 @@ body{padding-bottom:64px}`;
 
   function drawCalc() {
     if (!mine) mine = bests();
-    const known = EV.filter(([e]) => mine[e] && isFinite(parseT(mine[e])) && parseT(mine[e]) > 0).map(([e, d, r]) => ({ e, d, r, t: parseT(mine[e]) }));
+    const all = EV.filter(([e]) => mine[e] && isFinite(parseT(mine[e])) && parseT(mine[e]) > 0).map(([e, d, r]) => ({ e, d, r, t: parseT(mine[e]) }));
+    // A time faster than a world record (over about 10.6 m/s) or slower than 4x the reference is left out: it would throw every estimate off.
+    const odd = k => k.d / k.t > 10.6 || k.t / k.r > 4;
+    const known = all.filter(k => !odd(k)), bad = all.filter(odd);
     const n = known.length;
     const rows = EV.map(([e, d]) => {
-      const has = known.find(k => k.e === e);
+      const has = known.find(k => k.e === e), wrong = bad.find(k => k.e === e);
       let out = '';
-      if (!has) {
+      if (wrong) out = `<span class="est na bad">Check this time: ${d / wrong.t > 10.6 ? 'faster than a world record' : 'very slow'}. It isn't used.</span>`;
+      else if (!has) {
         if (!n) out = '<span class="est na">Add a time to see an estimate</span>';
         else { const p = predict(known, d); out = p ? `<span class="est">≈ ${fmtT(p.t)}<small>${p.between ? 'estimate' : 'rough'}</small></span>` : '<span class="est na">Impossible to determine: too far from your events</span>'; }
       }
