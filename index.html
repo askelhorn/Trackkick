@@ -161,6 +161,13 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
 @media(min-width:801px){body.runbig .top{grid-template-columns:minmax(0,.8fr) minmax(0,1.45fr)}body.runbig .top>.focus{zoom:.85}}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
 .fitico{flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:24px}
 .fpb{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;gap:6px;margin:0 0 10px}.fpb .tmp{grid-column:1/-1;order:5}.fpb button{padding:0}
+.glance{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}.glance h3{margin:0 0 10px;font-size:18px}.glg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px 18px}.glg b{display:block;font:700 34px/1 'Barlow Condensed',sans-serif;color:var(--gold)}.glg span{font-size:13px;color:var(--mute)}.gltd{margin:14px 0 0;color:var(--mute)}.gltd b{color:var(--ink)}
+.fx{display:grid!important;grid-template-columns:70px minmax(0,1fr) 112px 92px 30px!important;gap:2px 12px!important;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:8px 0 10px!important;margin:0!important}
+.fx select,.fx input{background:transparent!important;border:0!important;border-bottom:1px solid transparent!important;border-radius:0!important;padding:4px 2px!important;min-height:34px;box-shadow:none!important}
+.fx select:hover,.fx input:hover,.fx select:focus,.fx input:focus{border-bottom-color:var(--gold)!important;outline:0}
+.fx .dy{grid-area:1/1!important;font-weight:700}.fx .ti{grid-area:1/2!important;font-size:17px}.fx .k{grid-area:1/3!important}.fx .rc{grid-area:1/4!important}.fx .rm{grid-area:1/5!important;color:var(--mute);background:none!important;border:0!important}
+.fx .dt{grid-area:2/1/3/3!important;font-size:13px;color:var(--mute)}.fx .fo{grid-area:2/3/3/6!important;font-size:13px;color:var(--mute)}
+@media(max-width:560px){.fx{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr) 30px!important}.fx .ti{grid-area:1/2/2/4!important}.fx .rm{grid-area:1/4!important}.fx .k{grid-area:2/1/3/3!important}.fx .rc{grid-area:2/3/3/5!important}.fx .dt{grid-area:3/1/4/5!important}.fx .fo{grid-area:4/1/5/5!important}}
 </style>
 </head>
 <body>
@@ -223,6 +230,7 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
       <div id="fixed"></div>
       <div class="nav" style="margin:0"><button id="addfx">+ Add a run by hand</button><button id="pastefx" aria-expanded="false">Paste a schedule</button><button id="habitfx" hidden>Fill from my Strava runs</button></div>
       <div id="pastebox" class="lg" hidden style="margin-top:10px"><label for="pastetxt">Paste your coach's schedule or group-chat message</label><textarea id="pastetxt" rows="5" placeholder="Mon: block starts and flys&#10;Tue: tempo 8 x 200&#10;Thu: 3 x 300 hard&#10;Sat: 10k long run"></textarea><p class="hint" style="margin:0">TrackKick finds the days and the type of workout. Days you paste replace what's there; other days stay. Check the effort after.</p><div class="nav" style="margin:0"><button class="pri" id="pastego" type="button">Fill in my runs</button></div></div>
+      <div class="glance" id="glance"></div>
     </div>
   </section>
   <section class="setsec" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="seth">
@@ -1349,6 +1357,15 @@ function render(){
    WTIPS=lines}
   if(S.p.lvl==='fit')WTIPS=[];fitView();
   DAYMAP={};days.forEach(d=>DAYMAP[d.key]=d);
+  /* week at a glance: fills the left column beside the runs list */
+  {const run=x=>x.k!=='rest'&&x.k!=='lift'&&!x.sick&&!x.mob,tk=keyOf(today),wkKeys=days.map(d=>d.key);
+   const runD=days.filter(d=>d.items.some(run)).length,gym=days.filter(d=>d.items.some(x=>x.k==='lift')).length,rest=7-days.filter(d=>d.items.some(x=>run(x)||x.k==='lift')).length;
+   const hard=days.filter(d=>d.items.some(x=>x.k==='hard'||x.k==='race')).length;
+   const lg=wkKeys.map(k=>S.logs[k]).filter(l=>l&&hasRunLog(l)),km=lg.reduce((a,l)=>a+(parseFloat(l.km)||0),0);
+   const T=[[runD,runD===1?'running day':'running days'],[hard,hard===1?'hard day':'hard days'],[gym,gym===1?'gym day':'gym days'],[rest,rest===1?'rest day':'rest days'],km>0?[dist(km),'logged so far ('+lg.length+(lg.length===1?' run)':' runs)')]:[lg.length,lg.length===1?'run logged':'runs logged']];
+   if(S.p.lvl!=='fit'&&S.p.meet&&S.p.meet>=tk){const n=Math.round((parseKey(S.p.meet)-parseKey(tk))/864e5);T.push([n===0?'Today':n,n===0?'next meet':n===1?'day to your next meet':'days to your next meet'])}
+   const td=days.find(d=>d.key===tk),tx=td&&(td.items.find(x=>x.k!=='rest'&&!x.mob)||td.items[0]);
+   $('glance').innerHTML=`<h3>${days[0].key<=tk&&tk<=days[6].key?'This week':'That week'} at a glance</h3><div class="glg">${T.map(t=>`<div><b>${esc(String(t[0]))}</b><span>${esc(t[1])}</span></div>`).join('')}</div>${tx?`<p class="gltd">Today: <b>${esc(tx.t||'')}</b></p>`:''}`}
   const place={};days.forEach(d=>d.items.forEach(x=>{if(!x.mine&&x.k==='hard')place[x.t]=d.i}));
   const msg=[];
   if(changed&&lastPlace&&lastOff===off){for(const t in place)if(lastPlace[t]!==undefined&&lastPlace[t]!==place[t])msg.push(t+' moved to '+FULL[place[t]]+'.');for(const t in place)if(lastPlace[t]===undefined)msg.push(t+' added on '+FULL[place[t]]+'.');for(const t in lastPlace)if(place[t]===undefined)msg.push(t+' taken out to keep the week manageable.')}
