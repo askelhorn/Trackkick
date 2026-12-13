@@ -253,5 +253,15 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
   }, { passive: true });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && cur) go(0); });
 
+  /* What the runner's own best times support for event E (free, used by the plan for training paces):
+     their best in E if they have one, otherwise the calculator's estimate from their other best times. */
+  window.TK.realistic = E => {
+    const p = window.TK.S.p || {}, own = parseT(p['pb' + E]), d = (window.TK.EVS[E] || [0])[0];
+    if (isFinite(own) && own > 0 && d / own <= 10.6) return own;
+    const known = EV.filter(([e]) => e !== E && isFinite(parseT(p['pb' + e])) && parseT(p['pb' + e]) > 0)
+      .map(([e, dd, r]) => ({ e, d: dd, r, t: parseT(p['pb' + e]) })).filter(k => k.d / k.t <= 10.6 && k.t / k.r <= 4);
+    if (!known.length || !EV.some(e => e[1] === d)) return NaN;
+    const r = predict(known, d); return r ? r.t : NaN;
+  };
   window.TK.pages = { go, predict: (times, d) => predict(EV.filter(([e]) => times[e]).map(([e, dd, r]) => ({ e, d: dd, r, t: parseT(times[e]) })), d) };
 })();
