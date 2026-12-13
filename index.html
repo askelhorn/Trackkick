@@ -24,7 +24,8 @@
    TYPE Barlow Condensed (stadium scoreboard) + Barlow
    LAYOUT band with title and track on top; week as lane rows; your runs and times side by side below; stacks on phone */
 :root{color-scheme:dark;--bg:#0f0d0c;--ink:#f4efeb;--mute:#aaa19a;--line:#2c2522;--card:#181412;--red:#b93a26;--red2:#e0634a;--grass:#2b7148;--gold:#e5a50a;--easy:#5fbf86}
-:root[data-theme]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f2ee;--ink:#1d1916;--mute:#6a615a;--line:#ddd3cb;--card:#ffffff;--gold:#a87400;--easy:#2f8a55;--red2:#c0432d}
+:root[data-theme=light] .rest h3{color:#17806f}:root[data-theme=light] .mvbox{background:#1d1a24;color:#f4efeb}:root[data-theme=light] .mvbox figcaption{color:#f4efeb}:root[data-theme=light] .mvhow{color:#c9c0b8}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -127,7 +128,7 @@ input,select{box-sizing:border-box;min-width:0;max-width:100%}input[type=date]{-
 .fx button{padding:0}.fx .dy{grid-area:1/1}.fx .ti{grid-area:1/2/2/4}.fx .rm{grid-area:1/4;border:0}.fx .dt{grid-area:2/1/3/5}.fx .k{grid-area:3/1/4/3}.fx .rc{grid-area:3/3/4/5}.fx .fo{grid-area:4/1/5/5}
 .hrw{font-size:14px;color:var(--red2);margin-top:6px}
 .banner{background:color-mix(in srgb,var(--gold) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);border-radius:12px;padding:12px 14px;margin:0 0 14px}
-.banner[hidden]{display:none}.tmp{display:flex;align-items:center;gap:3px}.tmp select{flex:1 1 0;min-width:0;padding-left:6px;padding-right:2px}.tmp i{font-style:normal;font-weight:700;opacity:.7}.setsec{position:fixed;inset:0;z-index:58;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 12px 16px;overflow:auto}.setsec[hidden]{display:none!important}.setin{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:6px 18px 20px;width:min(640px,100%);box-sizing:border-box}.seth{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-6px;background:var(--bg);padding:8px 0;z-index:1}.seth h2{margin:0}
+.banner[hidden]{display:none}.tmp{display:flex;align-items:center;gap:3px}.tmp select{flex:1 1 0;min-width:0;padding-left:6px;padding-right:2px}.tmp i{font-style:normal;font-weight:700;opacity:.7}.setsec{position:fixed;inset:0;z-index:58;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 12px 16px;overflow:auto}.setsec[hidden]{display:none!important}.setin{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:10px 26px 28px;width:min(780px,100%);font-size:17px;box-sizing:border-box}.seth{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-6px;background:var(--bg);padding:8px 0;z-index:1}.seth h2{margin:0}
 .setbtn{position:fixed;z-index:57;min-height:36px;padding:0 12px;border-radius:999px;font-size:14px;background:#141210d9;color:#fff;border:1.5px solid #ffffff66;box-shadow:0 2px 10px #0006}.setbtn.p-tl{top:max(10px,env(safe-area-inset-top));left:10px}.setbtn.p-tr{top:calc(max(10px,env(safe-area-inset-top)) + 46px);right:10px}.setbtn.p-bl{bottom:max(12px,env(safe-area-inset-bottom));left:10px}.setbtn.p-br{bottom:max(12px,env(safe-area-inset-bottom));right:10px}.setbtn.p-top{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px}.setbtn.p-bottom{position:static;display:block;margin:0 auto 28px;box-shadow:none}@media(max-width:600px){.setbtn span{display:none}.setbtn{width:40px;padding:0;font-size:17px}.setbtn.p-bottom{width:auto;padding:0 14px}.setbtn.p-bottom span{display:inline}}
 .tmp{justify-content:flex-start;width:fit-content;max-width:100%}.tmp select{flex:0 1 auto!important;width:auto!important;min-width:56px}
 .fpb .tmp .tmx{display:none!important}.evpair{align-items:start}.tag.opt{background:none;border:1px solid var(--line);color:var(--mute)}select.bsel{-webkit-appearance:none;appearance:none;field-sizing:content;width:auto;max-width:100%;height:auto;min-height:0;padding:0 26px 2px 4px;margin:0;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--mute) 45%,transparent);border-radius:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 4px center;color:var(--ink);font:700 34px/1.1 'Barlow Condensed',sans-serif;cursor:pointer}select.bsel:focus{outline:0;border-bottom-color:var(--gold)}select.bsel option{font:16px system-ui,sans-serif;background:var(--card);color:var(--ink)}select.bsel.sm{font-size:24px}.grid2 select.bsel{height:auto;min-height:0}.evc{display:flex;flex-direction:column;gap:6px;min-width:0}.evc>div{display:flex;flex-direction:column;gap:10px;margin-top:6px}.evc>div>div{display:flex;flex-direction:column;gap:2px}#evmore{margin-top:10px}#evmore:empty{display:none}.tmp.tbig{display:inline-flex;align-items:flex-end}.tbn{box-sizing:content-box;min-width:0;min-height:0;height:auto;padding:0 4px 2px;margin:0;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--mute) 45%,transparent);border-radius:0;background:none;color:var(--ink);font:700 34px/1.1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.01em;caret-color:var(--gold)}.tbn::placeholder{color:color-mix(in srgb,var(--mute) 55%,transparent);opacity:1}.tbn:focus{outline:0;border-bottom-color:var(--gold);background:none}input.tbn,.grid2 input.tbn,.mform input.tbn{height:auto;min-height:0;box-sizing:content-box;display:inline-block}input.tbn.dt{text-align:left;padding-left:2px}.tmp{position:relative}.tmp .tmx{position:absolute;left:100%;right:auto;top:50%;transform:translateY(-50%);margin-left:10px;white-space:nowrap;min-height:24px;width:auto;padding:0 2px;border:0;background:none;font-size:13px;font-weight:600;color:var(--mute);text-decoration:underline}/* notices float over the page at the top, so nothing below jumps when they come and go */
@@ -168,7 +169,10 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
 .fx .dy{grid-area:1/1!important;font-weight:700}.fx .ti{grid-area:1/2!important;font-size:17px}.fx .k{grid-area:1/3!important}.fx .rc{grid-area:1/4!important}.fx .rm{grid-area:1/5!important;color:var(--mute);background:none!important;border:0!important}
 .fx .dt{grid-area:2/1/3/3!important;font-size:13px;color:var(--mute)}.fx .fo{grid-area:2/3/3/6!important;font-size:13px;color:var(--mute)}
 @media(max-width:560px){.fx{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr) 30px!important}.fx .ti{grid-area:1/2/2/4!important}.fx .rm{grid-area:1/4!important}.fx .k{grid-area:2/1/3/3!important}.fx .rc{grid-area:2/3/3/5!important}.fx .dt{grid-area:3/1/4/5!important}.fx .fo{grid-area:4/1/5/5!important}}
+@media(max-width:560px){.setsec{padding-left:6px;padding-right:6px}.setin{padding:8px 16px 24px}}
 </style>
+<script>/* light or dark: Settings > Look (auto follows the device) */(function(){var t='auto';try{t=(JSON.parse(localStorage.getItem('trackweek.v1')||'{}').p||{}).theme||'auto'}catch(e){}
+var m=window.matchMedia&&matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=t==='light'||t==='auto'&&m&&m.matches?'light':'dark'})()</script>
 </head>
 <body>
 <header class="band top">
@@ -242,6 +246,8 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
         <div><label for="exp">Experience</label><select id="exp"><option value="new">New to running</option><option value="some">Some (under a year)</option><option value="exp">A lot (a year or more)</option></select></div>
         <div><label for="days">Running days a week</label><select id="days"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div>
         <p class="hint" id="dayrec" style="grid-column:1/-1;margin:0"></p>
+        <h4 style="grid-column:1/-1;margin:8px 0 -4px">Look</h4>
+        <div style="grid-column:1/-1"><label for="theme">Dark or light mode</label><select id="theme"><option value="auto">Match my device</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
         <h4 style="grid-column:1/-1;margin:8px 0 -4px">Units</h4>
         <div><label for="wu">Weights</label><select id="wu"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div>
         <div><label for="du">Distance</label><select id="du"><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select></div>
@@ -932,6 +938,9 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('[data-tight]');if(!
 sheet.addEventListener('click',e=>{const b=e.target.closest('[data-gw]');if(!b||!GWD)return;const x=GWD.items[+b.dataset.gw];if(x)gwStart(x)});
 /* Settings: a small button that stays in a corner (the runner picks which), opening a panel */
 const setOpen=o=>{const p=$('settings');p.hidden=!o;$('setbtn').setAttribute('aria-expanded',String(o));document.body.style.overflow=o?'hidden':'';if(o)p.querySelector('.sh-x').focus()};
+const THM=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
+const setTheme=()=>{const t=S.p.theme||'auto',l=t==='light'||t==='auto'&&THM&&THM.matches;document.documentElement.dataset.theme=l?'light':'dark';if($('theme'))$('theme').value=t};
+if(THM&&THM.addEventListener)THM.addEventListener('change',()=>setTheme());
 const setPlace=()=>{const b=$('setbtn'),v=['tl','tr','bl','br','top','bottom'].includes(S.p.setpos)?S.p.setpos:'tl';b.className='setbtn p-'+v;if(v==='bottom'){if(b.parentNode!==$('setfoot'))$('setfoot').append(b)}else if(b.parentNode!==document.body)document.body.append(b);$('setpos').value=v};
 document.addEventListener('click',e=>{if(e.target.closest('#setbtn'))return setOpen(true);if(e.target.closest('[data-setx]')||e.target.id==='settings')return setOpen(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden)setOpen(false)});
@@ -1438,7 +1447,7 @@ function render(){
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
   ['meet','maxhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});$('maxhrl').textContent=S.p.maxAuto?'Max HR (from your Strava runs, change it if you know yours)':'Max HR (optional)';
   $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('sickb').classList.toggle('pri',!!S.sickNow);
-  $('wu').value=WU();$('du').value=DU();setPlace();$('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';
+  $('wu').value=WU();$('du').value=DU();setPlace();setTheme();$('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';
   {const mine=Array.isArray(S.p.eq)?S.p.eq:EQ.map(x=>x[0]),team=Array.isArray(S.p.teq)?S.p.teq:[];
    const box=(a)=>EQ.map(([k,l])=>`<label><input type="checkbox" data-eq="${k}"${a.includes(k)?' checked':''}> ${esc(l)}</label>`).join('');
    const sum=a=>a.length?a.length===EQ.length?'All':a.length+' selected':'None';
@@ -1678,7 +1687,7 @@ $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)retur
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
-['meet','maxhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+['meet','maxhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
