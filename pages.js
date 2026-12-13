@@ -138,7 +138,7 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
   /* ---------- meet results ----------
      Every race the runner enters (S.meets): event, time, optional splits, and what went well or badly.
      A time faster than the saved best becomes the new best (PB badge); the fastest of the year gets SB.
-     The newest race's problem (pacing, start, finish) steers one hard session until the next meet (TK.meetFocus, used by plan(); see steerRace). */
+     Problems from the last few months' races (pacing, start, finish) steer one hard session until the next meet (TK.meetFocus, used by plan(); see steer). */
   const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const TK = window.TK;
   const meets = () => (Array.isArray(TK.S.meets) ? TK.S.meets : (TK.S.meets = []));
@@ -197,22 +197,27 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
     finish: { ty: 'se', re: /150|120|250|300|350|500|600|lactic|speed end/i, plan: 'speed endurance to hold your speed to the line', tip: 'Keep your arms driving and your form tall in the last 100 m.' },
     bend: { ty: 'race', re: /bend/i, plan: 'bend running', tip: 'Lean into the bend from your ankles and keep your inside arm close.' }
   };
-  /* Which race steers the plan: the newest race with a problem, from the runner's latest races only.
-     "Latest" = within about 6 months of their newest race, so old races (e.g. last season) count only when there is nothing newer,
-     and a newer race's problem replaces an old one (blocks last year, pacing this year -> pacing). A newer race with nothing to work on means no extra focus. */
-  function steerRace(end) {
+  /* Which races steer the plan: every race from the last 3 months (indoor and outdoor together) that has a problem.
+     Older races count only when there are none in the last 3 months: then the races from the 3 months before the newest race.
+     A newer problem replaces an old one (blocks last year, pacing this year -> pacing).
+     The plan works on the problem most of those races share (ties go to the newest race). */
+  function steer(end) {
     const L = meets().filter(x => x.date <= end).sort((a, b) => a.date < b.date ? 1 : -1);
     if (!L.length) return null;
-    const from = addDays(L[0].date, -183);
-    return L.filter(x => x.date >= from).find(x => issueOf(x)) || null;
+    const recent = L.filter(x => x.date >= addDays(end, -91)), pool = recent.length ? recent : L.filter(x => x.date >= addDays(L[0].date, -91));
+    const R = pool.map(m => ({ m, is: issueOf(m) })).filter(x => x.is);
+    if (!R.length) return null;
+    const n = {}; R.forEach(x => n[x.is.k] = (n[x.is.k] || 0) + 1);
+    const k = R.reduce((b, x) => n[x.is.k] > n[b] ? x.is.k : b, R[0].is.k);
+    return { k, races: R.filter(x => x.is.k === k) };
   }
   TK.meetFocus = wsKey => {
     if (locked()) return null; // Premium: races steer the plan only for subscribers
-    const m = steerRace(addDays(wsKey, 6));
-    if (!m) return null;
-    const is = issueOf(m); if (!is) return null;
-    const f = FOCUS_INFO[is.k], ev = TK.lblE(m.ev);
-    return { ev: m.ev, ty: f.ty, re: f.re, note: `Your last ${ev}${is.why ? ' ' + is.why : m.bad ? ` (“${String(m.bad).slice(0, 60)}”)` : ''}: this week has ${f.plan}. ${f.tip}` };
+    const s = steer(addDays(wsKey, 6));
+    if (!s) return null;
+    const f = FOCUS_INFO[s.k], top = s.races[0], m = top.m;
+    const who = s.races.length > 1 ? `Your last ${s.races.length} races (${s.races.map(x => TK.lblE(x.m.ev)).join(', ')})` : `Your last ${TK.lblE(m.ev)}${top.is.why ? ' ' + top.is.why : m.bad ? ` (“${String(m.bad).slice(0, 60)}”)` : ''}`;
+    return { ev: m.ev, ty: f.ty, re: f.re, note: `${who}: this week has ${f.plan}. ${f.tip}` };
   };
 
   // Indoor and outdoor bests are kept apart. PB = the fastest race ever in that event on that kind of track;
@@ -258,19 +263,19 @@ ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(
     // Races follow the Indoor/Outdoor switch at the top, like the bests above them.
     const io = TK.S.p.indoor ? 'in' : 'out', all = meets();
     const L = all.filter(m => ioOf(m) === io || editing === m.id).sort((a, b) => a.date < b.date ? 1 : -1), sb = badges(), yr = today().slice(0, 4);
-    const evs = Object.keys(TK.EVS), main = TK.S.p.main || '400', steer = locked() ? null : steerRace(today());
+    const evs = Object.keys(TK.EVS), main = TK.S.p.main || '400', st = locked() ? null : steer(today()), stIds = new Set(st ? st.races.map(x => x.m.id) : []);
     left.innerHTML = `<div class="spw"><span class="prem">Premium</span><h2>Meet results</h2>
 <p class="lead">Every race in one place. Say what went well and what didn't, and your plan works on it before your next meet.</p>
 ${bestsHTML(sb, yr)}
 ${editing === true ? formHTML(null)
       : `<div class="nav"><button type="button" class="pri" data-madd>+ Add a race</button><button type="button" class="mio" data-mio aria-label="${TK.S.p.indoor ? 'Switch to outdoor track' : 'Switch to indoor track'}">${TK.S.p.indoor ? 'Outdoor' : 'Indoor'}</button></div>`}
-${steer && ioOf(steer) !== io && issueOf(steer) ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[issueOf(steer).k].plan)} before your next meet, from your newest race (${steer.io === 'in' ? 'indoor' : 'outdoor'} ${esc(TK.lblE(steer.ev))}, ${esc(nice(steer.date))}).</p>` : ''}<div class="mlist">${L.length ? L.map(m => {
+<div class="mlist">${L.length ? L.map(m => {
         if (editing === m.id) return formHTML(m);
         const is = issueOf(m), y = m.date.slice(0, 4), k = m.ev + '|' + ioOf(m), isPB = sb.pb[k] && sb.pb[k].id === m.id, isSB = sb.sb[k] && sb.sb[k].id === m.id;
         return `<article class="mres"><div class="mtop"><div><b class="mev">${esc(TK.lblE(m.ev))}</b> <span class="mtime">${esc(fmtT(parseT(m.t)))}</span>${isPB ? '<span class="bdg pb">🏅 PB</span>' : isSB ? '<span class="bdg">SB</span>' : ''}</div><span class="macts"><button type="button" class="linkb" data-medit="${esc(m.id)}">Edit</button><button type="button" class="linkb" data-mdel="${esc(m.id)}">${delArm === m.id ? 'Tap again to delete' : 'Delete'}</button></span></div>
 <p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${m.name ? ' · ' + esc(m.name) : ''}${splitsOf(m.splits).length ? ' · splits ' + esc(splitsOf(m.splits).map(fmtT).join(', ')) : estSplits(m).length ? ' · estimated splits ≈ ' + esc(estSplits(m).map(x => x < 60 ? x.toFixed(1) : fmtT(Math.round(x * 10) / 10)).join(', ')) : ''}</p>
 ${m.good ? `<p><span class="mlab ok">Went well</span> ${esc(m.good)}</p>` : ''}${m.bad ? `<p><span class="mlab no">To work on</span> ${esc(m.bad)}</p>` : ''}
-${is && steer && steer.id === m.id ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next meet.</p>` : ''}</article>`;
+${is && stIds.has(m.id) ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next meet.</p>` : ''}</article>`;
       }).join('') : all.length ? `<p class="lead">No ${io === 'in' ? 'indoor' : 'outdoor'} races yet. Tap ${io === 'in' ? 'Outdoor' : 'Indoor'} to see your ${io === 'in' ? 'outdoor' : 'indoor'} races.</p>` : '<p class="lead">No races yet. Add your first one above.</p>'}</div></div>`;
   }
 
