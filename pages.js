@@ -63,7 +63,7 @@
 .crow .res{margin-left:auto;text-align:right}.crow .est{font:700 22px/1 'Barlow Condensed',sans-serif;color:var(--ink)}.crow .est small{font:500 12px system-ui,sans-serif;color:var(--mute);margin-left:5px}.crow .est.na{font:500 13px/1.3 system-ui,sans-serif;color:var(--mute);display:block;max-width:200px}.crow .est.bad{color:var(--red2)}.crow .yt{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
 .csec{margin:30px 0 16px;padding-bottom:8px;border-bottom:2px solid var(--gold);font:700 30px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:var(--ink);text-align:center}.mh{margin:18px 0 10px;font-size:16px;text-align:center}.sbs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.sbs span{display:flex;flex-direction:column;align-items:center;min-width:96px;padding:10px 16px 12px;border-radius:16px;border:1px solid rgba(240,180,41,.45);background:linear-gradient(180deg,rgba(240,180,41,.12),var(--card));text-align:center}.sbs i{font-style:normal;font-size:26px;line-height:1}.sbs b{color:var(--gold);font-size:14px;margin:4px 0 2px;text-transform:uppercase;letter-spacing:.04em}.sbs em{font:700 30px/1 'Barlow Condensed',sans-serif;font-style:normal;color:var(--ink)}
 .mform{display:flex;flex-direction:column;gap:6px;margin:10px 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mform label{font-weight:600;font-size:14px;margin-top:4px}.mform input,.mform textarea,.mform select{box-sizing:border-box;width:100%}.mform textarea{font:inherit;color:var(--ink);background:#0f0d0c;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mform .tmp{max-width:300px}
-.mlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mres{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mres p{margin:4px 0;line-height:1.4}.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}.mres{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.mres p{margin:4px 0;line-height:1.4}.macts{display:flex;gap:12px;flex:0 0 auto}.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .mev{font-size:16px}.mtime{font:700 24px/1 'Barlow Condensed',sans-serif;margin-left:6px}.bdg{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#2c2522;color:var(--ink);vertical-align:3px}.bdg.pb{background:var(--gold);color:#1b1200}
 .mmeta{color:var(--mute);font-size:13px}.mlab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}.mlab.ok{color:var(--easy)}.mlab.no{color:var(--red2)}.mfoc{font-size:13px;color:#8fd3e6}
 .ctip{margin:4px 0 12px;padding:10px 12px;border-left:3px solid #5bc0de;color:var(--ink);background:rgba(91,192,222,.08);border-radius:0 10px 10px 0;line-height:1.45}
@@ -147,6 +147,17 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
   };
   // Splits are per lap: 200 m indoors, 400 m outdoors (a 400 or shorter outdoors is split per 200, since it is one lap)
   const segOf = (d, io) => io === 'in' || d <= 400 ? 200 : 400;
+  /* No splits entered: a typical split pattern for the final time. 400 m: 2nd 200 about 10% slower than the 1st;
+     longer races: quickest first lap (the start), even middle laps, a slightly slower last lap. A part lap comes first (1500 m = 300 + 400s). */
+  function estSplits(m) {
+    const d = dist(m.ev), T = parseT(m.t); if (d < 400 || !isFinite(T) || T <= 0) return [];
+    const seg = segOf(d, m.io), r = d % seg, L = [];
+    if (r) L.push(r); for (let i = 0; i < Math.floor(d / seg); i++) L.push(seg);
+    if (L.length < 2) return [];
+    const w = L.map((l, i) => l * (L.length === 2 ? (i ? 1.05 : .95) : i === 0 ? .97 : i === L.length - 1 ? 1.02 : 1));
+    const sum = w.reduce((a, b) => a + b, 0);
+    return w.map(x => T * x / sum);
+  }
   function spHint(ev, io) {
     const d = dist(ev), seg = segOf(d, io), n = Math.ceil(d / seg);
     if (d <= 200) return 'optional';
@@ -193,6 +204,18 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
   }
 
   let editing = false, delArm = '';
+  function formHTML(E) {
+    const main = TK.S.p.main || '400', evs = Object.keys(TK.EVS), ev0 = E ? E.ev : main, io0 = E ? (E.io || 'out') : (TK.S.p.indoor ? 'in' : 'out');
+    return `<form class="mform" id="mform"${E ? ` data-eid="${esc(E.id)}"` : ''}>
+<div class="mgrid"><div><label for="mdate">Date</label><input type="date" id="mdate" name="date" value="${E ? E.date : today()}" max="${today()}" required></div>
+<div><label for="mev">Event</label><select id="mev" name="ev">${evs.map(e => `<option value="${e}"${e === ev0 ? ' selected' : ''}>${esc(TK.lblE(e))}</option>`).join('')}</select></div></div>
+<label for="mname">Meet (optional)</label><input id="mname" name="name" maxlength="60" placeholder="e.g. Truro Indoor Open" value="${esc(E ? E.name : '')}">
+<label for="mt_s">Time</label><div id="mtw">${tmPick('data-mt name="t"', E ? E.t : '', TK.tmSpec(ev0), 'mt', ev0)}</div>
+<label for="msp">Splits (optional, ${io0 === 'in' ? 'indoor 200 m' : 'outdoor 400 m'} track; leave blank and we estimate them)</label><input id="msp" name="splits" maxlength="60" placeholder="${esc(spHint(ev0, io0))}" value="${esc(E ? E.splits : '')}">
+<label for="mgood">What went well</label><textarea id="mgood" name="good" rows="2" maxlength="300" placeholder="e.g. strong start, good bend">${esc(E ? E.good : '')}</textarea>
+<label for="mbad">What didn't go well</label><textarea id="mbad" name="bad" rows="2" maxlength="300" placeholder="e.g. slow out of the blocks, faded in the last 100">${esc(E ? E.bad : '')}</textarea>
+<div class="nav"><button type="submit" class="pri">${E ? 'Save changes' : 'Save race'}</button><button type="button" data-mcancel>Cancel</button></div></form>`;
+  }
   function drawMeets() {
     const L = [...meets()].sort((a, b) => a.date < b.date ? 1 : -1), sb = badges(), yr = today().slice(0, 4);
     const evs = Object.keys(TK.EVS), main = TK.S.p.main || '400';
@@ -200,20 +223,13 @@ ${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec
     left.innerHTML = `<div class="spw"><span class="prem">Premium</span><h2>Meet results</h2>
 <p class="lead">Every race in one place. Say what went well and what didn't, and your plan works on it before your next meet.</p>
 ${sbs.length ? `<h3 class="mh">${yr} season bests</h3><div class="sbs">${sbs.map(x => `<span><i aria-hidden="true">🏅</i><b>${esc(TK.lblE(x.ev))}</b><em>${esc(fmtT(x.t))}</em></span>`).join('')}</div>` : ''}
-${editing ? `<form class="mform" id="mform">
-<div class="mgrid"><div><label for="mdate">Date</label><input type="date" id="mdate" name="date" value="${today()}" max="${today()}" required></div>
-<div><label for="mev">Event</label><select id="mev" name="ev">${evs.map(e => `<option value="${e}"${e === main ? ' selected' : ''}>${esc(TK.lblE(e))}</option>`).join('')}</select></div></div>
-<label for="mname">Meet (optional)</label><input id="mname" name="name" maxlength="60" placeholder="e.g. Truro Indoor Open">
-<label for="mt_s">Time</label><div id="mtw">${tmPick('data-mt name="t"', '', TK.tmSpec(main), 'mt', main)}</div>
-<label for="msp">Splits (optional, ${TK.S.p.indoor ? 'indoor 200 m' : 'outdoor 400 m'} track)</label><input id="msp" name="splits" maxlength="60" placeholder="${esc(spHint(main, TK.S.p.indoor ? 'in' : 'out'))}">
-<label for="mgood">What went well</label><textarea id="mgood" name="good" rows="2" maxlength="300" placeholder="e.g. strong start, good bend"></textarea>
-<label for="mbad">What didn't go well</label><textarea id="mbad" name="bad" rows="2" maxlength="300" placeholder="e.g. slow out of the blocks, faded in the last 100"></textarea>
-<div class="nav"><button type="submit" class="pri">Save race</button><button type="button" data-mcancel>Cancel</button></div></form>`
+${editing === true ? formHTML(null)
       : '<div class="nav"><button type="button" class="pri" data-madd>+ Add a race</button></div>'}
 <div class="mlist">${L.length ? L.map(m => {
+        if (editing === m.id) return formHTML(m);
         const is = issueOf(m), y = m.date.slice(0, 4), isSB = sb[m.ev + '|' + y] && sb[m.ev + '|' + y].id === m.id;
-        return `<article class="mres"><div class="mtop"><div><b class="mev">${esc(TK.lblE(m.ev))}</b> <span class="mtime">${esc(fmtT(parseT(m.t)))}</span>${m.pb ? '<span class="bdg pb">🏅 PB</span>' : isSB ? '<span class="bdg">SB</span>' : ''}</div><button type="button" class="linkb" data-mdel="${esc(m.id)}">${delArm === m.id ? 'Tap again to delete' : 'Delete'}</button></div>
-<p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${m.name ? ' · ' + esc(m.name) : ''}${splitsOf(m.splits).length ? ' · splits ' + esc(splitsOf(m.splits).map(fmtT).join(', ')) : ''}</p>
+        return `<article class="mres"><div class="mtop"><div><b class="mev">${esc(TK.lblE(m.ev))}</b> <span class="mtime">${esc(fmtT(parseT(m.t)))}</span>${m.pb ? '<span class="bdg pb">🏅 PB</span>' : isSB ? '<span class="bdg">SB</span>' : ''}</div><span class="macts"><button type="button" class="linkb" data-medit="${esc(m.id)}">Edit</button><button type="button" class="linkb" data-mdel="${esc(m.id)}">${delArm === m.id ? 'Tap again to delete' : 'Delete'}</button></span></div>
+<p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${m.name ? ' · ' + esc(m.name) : ''}${splitsOf(m.splits).length ? ' · splits ' + esc(splitsOf(m.splits).map(fmtT).join(', ')) : estSplits(m).length ? ' · estimated splits ≈ ' + esc(estSplits(m).map(x => x < 60 ? x.toFixed(1) : fmtT(Math.round(x * 10) / 10)).join(', ')) : ''}</p>
 ${m.good ? `<p><span class="mlab ok">Went well</span> ${esc(m.good)}</p>` : ''}${m.bad ? `<p><span class="mlab no">To work on</span> ${esc(m.bad)}</p>` : ''}
 ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next meet.</p>` : ''}</article>`;
       }).join('') : '<p class="lead">No races yet. Add your first one above.</p>'}</div></div>`;
@@ -223,6 +239,8 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
     if (casual()) return;
     if (e.target.closest('[data-madd]')) { editing = true; drawMeets(); const f = left.querySelector('#mform'); if (f) f.scrollIntoView({ block: 'start' }); return; }
     if (e.target.closest('[data-mcancel]')) { editing = false; drawMeets(); return; }
+    const ed = e.target.closest('[data-medit]');
+    if (ed) { editing = ed.dataset.medit; drawMeets(); const f = left.querySelector('#mform'); if (f) f.scrollIntoView({ block: 'center' }); return; }
     const d = e.target.closest('[data-mdel]');
     if (d) {
       const id = d.dataset.mdel;
@@ -233,7 +251,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
   // the time picker follows the chosen event (sprints show hundredths, longer races minutes)
   left.addEventListener('change', e => {
     if (e.target.id !== 'mev') return;
-    const ev = left.querySelector('#mev').value, io = TK.S.p.indoor ? 'in' : 'out';
+    const ev = left.querySelector('#mev').value, E = typeof editing === 'string' ? meets().find(x => x.id === editing) : null, io = E ? (E.io || 'out') : TK.S.p.indoor ? 'in' : 'out';
     left.querySelector('#mtw').innerHTML = tmPick('data-mt name="t"', '', TK.tmSpec(ev), 'mt', ev);
     left.querySelector('#msp').placeholder = spHint(ev, io);
   });
@@ -242,12 +260,17 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
     e.preventDefault();
     const fd = new FormData(e.target), t = String(left.querySelector('input[data-mt]').value || ''), tt = parseT(t), ev = String(fd.get('ev'));
     if (!isFinite(tt) || tt <= 0) { TK.say('Pick your time first.', 3000); return; }
-    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: TK.S.p.indoor ? 'in' : 'out', name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim() };
+    const E = e.target.dataset.eid ? meets().find(x => x.id === e.target.dataset.eid) : null;
+    const m = { id: E ? E.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: E ? (E.io || 'out') : TK.S.p.indoor ? 'in' : 'out', name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim() };
     const p = TK.S.p, old = parseT(p['pb' + ev]);
-    if (!isFinite(old) || tt < old) { m.pb = 1; p['pb' + ev] = t; }
-    meets().push(m); TK.save(); editing = false; drawMeets(); TK.render();
+    if (E && E.pb && E.ev === ev) {
+      // this race set the PB: an edited time becomes the PB, unless another race of this event is faster
+      const others = meets().filter(x => x.id !== E.id && x.ev === ev).map(x => parseT(x.t)).filter(isFinite), bo = Math.min(Infinity, ...others);
+      if (tt <= bo) { m.pb = 1; p['pb' + ev] = t; } else p['pb' + ev] = fmtT(bo).replace(/^0:/, '');
+    } else if (!isFinite(old) || tt < old) { m.pb = 1; p['pb' + ev] = t; }
+    if (E) meets().splice(meets().indexOf(E), 1, m); else meets().push(m); TK.save(); editing = false; drawMeets(); TK.render();
     const is = issueOf(m);
-    TK.say(m.pb ? `New PB in the ${TK.lblE(ev)}! 🏅` + (is ? ' Your plan now works on ' + FOCUS_INFO[is.k].plan + '.' : '') : is ? 'Saved. Your plan now works on ' + FOCUS_INFO[is.k].plan + '.' : 'Race saved.', 3000);
+    TK.say(m.pb && !(E && E.pb) ? `New PB in the ${TK.lblE(ev)}! 🏅` + (is ? ' Your plan now works on ' + FOCUS_INFO[is.k].plan + '.' : '') : is ? 'Saved. Your plan now works on ' + FOCUS_INFO[is.k].plan + '.' : E ? 'Race updated.' : 'Race saved.', 3000);
   });
 
   /* ---------- best times (Casual mode uses the same left page) ----------
