@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797125812">
+<meta name="tk-build" content="1797126348">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +32,7 @@ h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;lette
 h1{font-size:clamp(34px,6vw,50px)}
 h2{font-size:28px;margin-bottom:12px}
 .band{padding:clamp(20px,4vw,40px) max(5vw,16px)}
-.top{padding-top:max(clamp(20px,4vw,40px),calc(env(safe-area-inset-top) + 12px));background:var(--hd);transition:background .4s;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:'l r' 'f r';gap:0 24px;align-items:start}
+.top{padding-top:max(clamp(20px,4vw,40px),calc(env(safe-area-inset-top) + 12px));background:var(--hd);transition:background .4s;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:'l r' 'f r' '. r';grid-template-rows:auto auto 1fr;gap:0 24px;align-items:start}
 .top>div:first-child{grid-area:l}.top>.focus{grid-area:f}.top>.trk{grid-area:r;align-self:center}
 .top p{margin:6px 0 0;color:#ffe9e3}
 .phase{display:inline-block;margin-top:14px;padding:6px 12px;border-radius:999px;background:#fff;color:var(--hd);font-weight:600}
