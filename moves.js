@@ -31,6 +31,8 @@ function svg(s,e){e=e||{};const q=s.split(' ').map(Number),p=pts(q,e),ks=Object.
     else if(t==='wheel'){const a=R(pr[1]);front+=`<circle cx="${f(a[0])}" cy="${f(a[1]+3)}" r="4" fill="none" stroke="#bbb" stroke-width="2"/>`}
     else if(t==='pad'){const a=R(pr[1]);front+=`<rect x="${f(a[0]-3)}" y="${f(a[1]-6)}" width="6" height="5" rx="1.5" fill="${C.band}"/>`}
     else if(t==='band'||t==='towel'){const a=R(pr[1]),b=R(pr[2]);front+=`<path d="${L(a,b)}" stroke="${t==='band'?C.band:'#c9b28f'}" stroke-width="${t==='band'?1.8:2.4}" stroke-linecap="round"/>`}
+    else if(t==='hurdle'){const a=R(pr[1]),h=pr[2]||22,x=f(a[0]);back+=`<path d="M${x} ${gy}V${f(gy-h)}M${f(a[0]-7)} ${gy}H${f(a[0]+5)}" stroke="#ddd" stroke-width="2" stroke-linecap="round"/><rect x="${f(a[0]-2.5)}" y="${f(gy-h-2)}" width="5" height="5" rx="1" fill="#fff" stroke="#e23" stroke-width="1.2"/>`}
+    else if(t==='roller'){const a=R(pr[1]),rr=pr[2]||4.5;back+=`<circle cx="${f(a[0])}" cy="${f(gy-rr)}" r="${rr}" fill="#3d7fd9" stroke="#ffffff60" stroke-width="1"/>`}
     else if(t==='post'){const a=R(pr[1]);back+=`<path d="M${f(a[0])} ${f(a[1]-8)}V${gy}" stroke="#8a7a70" stroke-width="3"/>`}
     else if(t==='arr'){const a=R(pr[1]),b=[a[0]+pr[2],a[1]+pr[3]],an=Math.atan2(b[1]-a[1],b[0]-a[0]),hl=3.6,
       h1=[b[0]-hl*Math.cos(an-.5),b[1]-hl*Math.sin(an-.5)],h2=[b[0]-hl*Math.cos(an+.5),b[1]-hl*Math.sin(an+.5)];
@@ -53,6 +55,13 @@ const ST='0 172 178 188 182 180 180 180 180',
  HANG='0 0 0 0 0 182 176 178 186',
  ALL4='90 180 180 180 180 180 270 180 270';
 const M=[
+ ['strides','Strides',/\bstrides\b/,[[ '18 225 160 75 15 80 165 205 262',{up:7,p:[['arr',['h',14,-4],12,0]]},'Build up smoothly over the first 20-30 m'],[ '10 240 200 60 20 68 172 200 268',{up:9},'Fast but relaxed: tall hips, loose shoulders'],[ '10 60 20 240 200 200 268 68 172',{up:9},'Ease off gradually, then walk back']],'About 80-90% effort, never a sprint. Walk back for full rest.'],
+ ['hurdle-walk','Hurdle walkovers',/hurdle walkover|walkovers?|hurdle mobility|hurdle drills?/,[[ ST,{p:[['hurdle',['h',16,0],22]]},'Stand tall right behind a low hurdle'],[ '0 135 135 225 225 180 180 72 125',{ft:[null,30],p:[['hurdle',['h',12,0],22]]},'Lift the front knee high and step over'],[ '0 225 225 135 135 115 268 180 180',{p:[['hurdle',['h',-12,0],22]]},'Bring the back knee up and around, like opening a gate']],'Tall posture, no leaning. Walk the line of hurdles, then switch legs.'],
+ ['ankle-wall','Knee-to-wall ankle stretch',/knee.to.wall|ankle mobility/,[[ '0 80 80 80 80 168 186 205 205',{p:[['wall',['w1',1,0]]]},'Face a wall, front foot a hand-width away'],[ '5 75 75 75 75 140 205 205 205',{p:[['wall',['w1',1,0]]]},'Push the knee forward toward the wall, heel stays down']],'10 slow pushes each side. Move the foot back as it gets easier.'],
+ ['ankle-circle','Ankle circles',/ankle circles?|ankle rolls?/,[[ ST,{},'Stand tall, hand on a wall if you like'],[ '0 135 135 225 225 180 180 130 180',{p:[['circ','f2',5]]},'Lift one foot and draw slow circles, 10 each way']],'Big, slow circles. Then the other foot.'],
+ ['inchworm','Inchworms',/inchworm/,[[ '135 180 180 180 180 192 192 192 192',{p:[['arr',['w1',8,0],10,0]]},'Bend down, hands on the floor (knees can bend)'],[ '75 180 180 180 180 255 255 255 255',{ft:[190,190]},'Walk your hands out to a push-up position'],[ '128 180 180 180 180 205 205 205 205',{p:[['arr',['f1',4,-4],10,0]]},'Walk your feet up to your hands, then stand']]],
+ ['walk-lunge','Walking lunges',/walking lunges?/,[[ LUNGE,{},'Long step into a lunge'],[ '0 180 180 180 180 170 182 205 250',{p:[['arr',['h',8,-2],12,0]]},'Push up and bring the back leg through'],[ '0 160 120 200 230 200 272 100 182',{},'Step into the next lunge on the other leg']]],
+ ['foam-roll','Foam rolling',/foam.?roll/,[[ '83 180 90 180 90 270 270 270 270',{ft:[180,180],p:[['roller',['h',-11,0]]]},'Roller under the front of your thighs, forearms down'],[ '83 180 90 180 90 270 270 270 270',{ft:[180,180],dx:-5,p:[['roller',['h',-4,0]],['arr',['k1',-4,-9],12,0]]},'Roll slowly from hip to just above the knee']],'Slow rolls for 30-60 s per area. Ease off on any sharp or bony spot.'],
  ['back-squat','Back squat',/back squat/,[[ '0 220 20 220 20 180 180 180 180',{p:[['plateb',['n',-2,1],6.5]]},'Bar on your upper back, feet shoulder-width'],[SQB,{p:[['plateb',['n',-2,1],6.5]]},'Sit down to just below parallel, chest up'],['0 220 20 220 20 180 180 180 180',{p:[['plateb',['n',-2,1],6.5],['arr',['h',12,6],0,-14]]},'Drive up through your whole foot']]],
  ['front-squat','Front squat',/front squat/,[[ '0 90 300 90 300 180 180 180 180',{p:[['plate','w1',5]]},'Bar on the front of your shoulders, elbows high'],['15 105 315 105 315 100 205 100 205',{p:[['plate','w1',5]]},'Stay upright and squat deep'],['0 90 300 90 300 180 180 180 180',{p:[['plate','w1',5],['arr',['h',-14,6],0,-14]]},'Stand up tall']]],
  ['goblet-squat','Goblet squat',/goblet/,[[ '0 165 15 165 15 180 180 180 180',{p:[['db','w1']]},'Hold a dumbbell at your chest'],['20 185 35 185 35 98 205 98 205',{p:[['db','w1']]},'Sit between your heels, elbows inside your knees'],['0 165 15 165 15 180 180 180 180',{p:[['db','w1'],['arr',['h',-14,6],0,-14]]},'Stand tall']]],
@@ -119,6 +128,7 @@ const M=[
  ['neck-side','Side neck stretch',/side neck|neck stretch/,[[ '0 30 250 180 180 160 180 200 180',{hd:28,ft:[90,270]},'Hand over your head, tilt ear to shoulder'],['0 180 180 330 110 160 180 200 180',{hd:-28,ft:[90,270]},'Gently, then the other side']]],
  ['doorway','Doorway chest stretch',/doorway|chest stretch/,[[ '0 270 0 180 180 180 180 180 180',{p:[['wall',['e1',-1,0]]]},'Forearm on a door frame, elbow at shoulder height'],['12 260 350 180 180 160 190 200 190',{p:[['wall',['e1',-1,0]]]},'Step through until you feel it across your chest']]],
  ['cross-body','Cross-body shoulder stretch',/cross-body|cross body/,[[ '0 260 270 200 280 160 180 200 180',{ft:[90,270]},'Bring one arm across your chest'],['0 268 268 200 300 160 180 200 180',{ft:[90,270]},'Pull it in gently with the other arm']]],
+ ['shoulder-roll','Shoulder rolls',/shoulder rolls?/,[[ ST,{p:[['circ',['n',0,-2],5]]},'Stand tall, arms relaxed'],[ '0 172 178 188 182 180 180 180 180',{hd:-6,p:[['circ',['n',0,-2],5]]},'Lift your shoulders to your ears, roll them back and down']],'Slow circles, 10 back then 10 forward.'],
  ['arm-circle','Arm circles',/arm circle/,[[ '0 135 135 225 225 165 180 195 180',{ft:[90,270],p:[['circ','w1',4]]},'Arms out, small circles'],['0 135 135 225 225 165 180 195 180',{ft:[90,270],p:[['circ','w1',9]]},'Then big circles, both ways']]],
  ['pendulum','Pendulum swings',/pendulum/,[[ '72 180 180 120 160 172 180 188 180',{p:[['box',['w2',0,0],18]]},'Lean on a table, let the arm hang'],['72 160 160 120 160 172 180 188 180',{p:[['box',['w2',0,0],18],['circ',['w1',0,0],5]]},'Let it swing in small circles']]],
  ['wrist','Wrist flexor stretch',/wrist flexor|wrist stretch/,[[ '0 90 90 180 180 180 180 180 180',{},'Arm out, palm up'],['0 90 90 120 75 180 180 180 180',{p:[['arr',['w1',4,-6],-4,4]]},'Pull your fingers back gently']]],
@@ -134,12 +144,19 @@ const M=[
  ['heel-slide','Heel slides',/heel slide/,[[ '270 90 90 90 90 90 90 90 90',{ft:[0,0]},'Lie on your back, legs straight'],['270 90 90 90 90 40 150 90 90',{ft:[0,0]},'Slide one heel toward you, then back']]],
  ['calf-stretch','Wall calf stretch',/calf stretch|calves/,[[ '25 65 85 65 85 165 195 220 220',{p:[['wall',['w1',2,0]]]},'Hands on a wall, back leg straight, heel down'],['22 65 85 65 85 165 195 205 230',{p:[['wall',['w1',2,0]]]},'Bend the back knee for the lower calf']]],
  ['arch-roll','Arch roll on a ball',/arch on a ball|roll your arch/,[[ '10 150 120 150 120 92 165 92 180',{p:[['chair','h'],['ball',['t1',-3,2],2.8]]},'Sit with a small ball under your foot'],['10 150 120 150 120 85 160 92 180',{p:[['chair','h'],['ball',['f1',0,4],2.8]]},'Roll it from heel to toes, 1 min']]],
+ ['skip','Skipping',/\bskipping\b|\bskips\b/,[[ '0 230 190 60 20 110 182 180 180',{up:5,ft:[90,140]},'Hop on one foot and lift the other knee'],[ '0 60 20 230 190 180 180 110 182',{up:5,ft:[140,90]},'Switch legs with a light, bouncy rhythm']],'Stay on the balls of your feet, arms swinging opposite.'],
  ['squat','Squats',/\bsquats?\b/,[[ ST,{},'Feet shoulder-width'],['25 90 90 90 90 98 205 98 205',{},'Sit back and down, arms forward'],[ST,{p:[['arr',['h',-14,6],0,-14]]},'Stand up tall']]],
 ];
 const BY={};M.forEach(m=>BY[m[0]]=m);
 const lc=s=>String(s).toLowerCase();
 /* all exercises named in a line of text, in order, without overlaps */
-function find(t){const s=lc(t),out=[],used=[];M.forEach(m=>{const g=new RegExp(m[2].source,'g');let r;while((r=g.exec(s))){const a=r.index,b=a+r[0].length;
+/* plain words that stand for a group of moves */
+const AL=[[/ankle mobility/,['ankle-wall','ankle-circle']],[/hurdle mobility/,['hurdle-walk','hip-circle']],
+ [/dynamic (?:stretch|warm)\w*/,['leg-swing','walk-lunge','inchworm']],[/\bdrills\b/,['a-skip','b-skip','high-knees','butt-kicks']],
+ [/\bmobility\b/,['leg-swing','hip-circle','ankle-circle']],[/(?:light |easy )?stretch(?:ing|es)\b/,['quad-stretch','ham-towel','calf-stretch','hip-flexor']]];
+function find(t){const s=lc(t),out=[],used=[];AL.forEach(al=>{const g=new RegExp(al[0].source,'g');let r;while((r=g.exec(s))){const a=r.index,b=a+r[0].length;
+  if(!used.some(u=>a<u[1]&&b>u[0])&&!/never stretch|no stretching/.test(s)){used.push([a,b]);al[1].forEach((k,i)=>out.push([a+i/10,k]))}}});
+  M.forEach(m=>{const g=new RegExp(m[2].source,'g');let r;while((r=g.exec(s))){const a=r.index,b=a+r[0].length;
   if(!used.some(u=>a<u[1]&&b>u[0])){used.push([a,b]);out.push([a,m[0]])}if(!r[0].length)g.lastIndex++}});
   return out.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).filter((k,i,a)=>a.indexOf(k)===i)}
 const one=t=>find(t)[0]||'';

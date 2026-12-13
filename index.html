@@ -94,7 +94,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .exl{padding-left:22px;margin:4px 0}.exl li{margin:8px 0}.exl b{display:block}.exl .rs{display:block;font-style:normal;font-size:14px;color:var(--ink);opacity:.85}.exl span{display:block;color:var(--mute);font-size:15px;line-height:1.45}
 .viz:empty{display:none}
 .exb{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:8px;text-align:left;background:none;border:0;padding:4px 0;min-height:36px;color:var(--ink);font:inherit;cursor:pointer}.exb b{display:inline}.exb i{font-style:normal;font-size:13px;font-weight:600;color:var(--gold);white-space:nowrap}.exb[aria-expanded="true"] i{opacity:.7}
-.mvch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.mvc{min-height:32px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--gold);color:var(--gold);background:none}.mvc[aria-expanded="true"]{background:var(--gold);color:#1a1205}
+.tgt{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.tgt button{min-height:36px;padding:4px 14px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}.tgt button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}.mvch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.mvc{min-height:32px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--gold);color:var(--gold);background:none}.mvc[aria-expanded="true"]{background:var(--gold);color:#1a1205}
 .mvslot:empty{display:none}.mvbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin:6px 0}.mvfr{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.mvfr figure{margin:0;text-align:center}.mvf{width:100%;max-width:170px;height:auto;display:block;margin:0 auto}.mvfr figcaption{font-size:13px;line-height:1.3;color:var(--ink);margin-top:2px}.mvfr figcaption b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--gold);color:#1a1205;font-size:11px;margin-right:2px}.mvhow{font-size:14px;color:var(--mute);margin:6px 2px 0!important}
 .gwgo{display:block;width:100%;margin:6px 0 4px;min-height:46px;border-radius:12px;font:700 18px Barlow,sans-serif;background:var(--easy);color:#08140c;border:0}
 .gw{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);overflow:auto;display:flex;justify-content:center}.gw[hidden]{display:none!important}.gwin{width:min(560px,100%);padding:max(12px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;position:relative}
@@ -214,7 +214,6 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
         <div id="lrw" class="raceonly"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm" class="bsel sm"><option value="">Auto</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select></div>
       </div>
       <p class="note">Tap a time and type the digits, like 5620 for 56.20. <span class="save" id="save">Saved on this phone.</span></p>
-      <div class="pastemv" id="mvset"><label for="mvin">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
       <div class="nav"><button id="bk">Download backup</button><label class="btnl" for="rs" style="border-color:var(--line)">Restore backup</label><input type="file" id="rs" accept=".json" hidden></div>
       <p class="pbs">Run data from Strava: <b>Powered by Strava</b>. TrackKick is not made or backed by Strava. <a href="privacy" style="color:inherit">Privacy</a></p>
     </div>
@@ -247,6 +246,7 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
         <h4 style="grid-column:1/-1;margin:8px 0 -4px">Settings button</h4>
         <div style="grid-column:1/-1"><label for="setpos">Where the Settings button sits</label><select id="setpos"><option value="tl">Top left corner</option><option value="tr">Top right corner</option><option value="bl">Bottom left corner</option><option value="br">Bottom right corner</option><option value="top">Top of the page (scrolls away)</option><option value="bottom">Bottom of the page</option></select></div>
     </div>
+      <div class="pastemv" id="mvset" style="margin-top:16px"><label for="mvin">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
    </div>
   </section>
   <div class="setfoot" id="setfoot"></div>
@@ -665,6 +665,15 @@ const optSet=(l,n)=>{if(l.length<=4)return l;const st=((((n||0)*4)%l.length)+l.l
 /* ---------- workout details (tap a day) ----------
    Each section has a .viz slot (data-viz="<type or exercise>") that stays hidden until pictures or videos are added. */
 /* rest days should feel like a reward, not a gap */
+/* rest-day mobility: a short routine that changes through the week, shown with pictures. Feeling tight? picks stretches for one area. */
+const RESTMOB=[['Hips and hamstrings',['Leg swings: 10 front-to-back each leg','Hip circles: 8 each way, each leg','Kneeling hip flexor stretch: 30 s each side','Lying hamstring stretch with a towel: 30 s each leg','Wall calf stretch: 30 s each leg']],
+ ['Back and hips',['Cat-cow: 10 slow reps','Child\'s pose: 30 s','Figure-4 glute stretch: 30 s each side','Butterfly stretch: 30 s','Knee-to-wall ankle stretch: 10 each side']],
+ ['Lower legs and feet',['Ankle circles: 10 each way, each foot','Knee-to-wall ankle stretch: 10 each side','Standing quad stretch: 30 s each leg','Inchworms: 5 slow reps','Foam rolling: 30-60 s each on calves, thighs and glutes (skip if you have no roller)']]];
+const RESTMOBK=['Animal stretches',['Cat-cow: 5 slow reps','Butterfly stretch: 20 s','Child\'s pose: 20 s']],
+ RESTMOBO=['Easy mobility',['Ankle circles: 10 each way, each foot','Cat-cow: 8 slow reps','Wall calf stretch: 30 s each leg','Single-leg balance: 20 s each leg, hand near a wall']];
+const restMob=i=>{const a=+S.p.age;return a&&a<12?RESTMOBK:a>=60?RESTMOBO:RESTMOB[i%3]};
+const TIGHT=[['neck','Neck'],['shoulder','Shoulders'],['back','Back'],['hip','Hips'],['thigh','Thighs'],['shin','Calves'],['foot','Feet']];
+const exList=l=>`<ol class="exl">${l.map(e=>{const mk=mvOne(e);return `<li>${mk?`<button type="button" class="exb" data-mv="${mk}" aria-expanded="false"><b>${esc(e)}</b><i>See how ▾</i></button><div class="mvslot"></div>`:`<b>${esc(e)}</b>`}</li>`}).join('')}</ol>`;
 const RESTMSG=['Recharge day. Your legs get faster while you rest.','Feet up. Today the training soaks in.','Enjoy it: rest is where the work turns into speed.','Day off, well earned.'];
 const WHY={speed:'Raises your top speed and acceleration. Quality over quantity: take full rest so every rep is fast.',
  se:'Teaches you to hold speed while tired. This is what decides the last 100m of a race.',
@@ -777,8 +786,11 @@ function detailHTML(d){
       const gp=S.p.gap||'';
       const gap=x.evs.length>1?sec('Between events',`<label for="gapsel">Time between your events</label><select id="gapsel" data-gap>${[['','Choose…'],...Object.keys(GAPS).map(k=>[k,GAPS[k][0]])].map(o=>`<option value="${o[0]}"${o[0]===gp?' selected':''}>${esc(o[1])}</option>`).join('')}</select>${gp&&GAPS[gp]?`<p>${esc(GAPS[gp][1])}</p>`:''}`):'';
       return `<article><h3>Meet day</h3><div class="viz" data-viz="meet-day"></div>${sec('Why',`<p>${esc(WHY.race_day)}</p>`)}${sec('Warm-up',ul(WARM.hard))}${sec(x.evs.length>1?'Your events':'Your event',`<ul class="evov">${ov}</ul>`)}${gap}${sec('Cool-down',ul(COOL.hard))}</article>`}
-    if(x.inj)return `<article><h3>${esc(x.t)}${x.mob?' <span class="tag">injury</span>':''}</h3>${x.mob&&x.list?gwBtn(ix):''}<p>${esc(x.d)}</p>${x.list?(x.mob?`<ol class="exl">${x.list.map(e=>{const mk=mvOne(e);return `<li>${mk?`<button type="button" class="exb" data-mv="${mk}" aria-expanded="false"><b>${esc(e)}</b><i>See how ▾</i></button><div class="mvslot"></div>`:`<b>${esc(e)}</b>`}</li>`}).join('')}</ol>`:ul(x.list)):''}${x.pz?`<p class="pz">${esc(x.pz)}</p>`:''}</article>`;
-    if(x.k==='rest')return `<article><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`;
+    if(x.inj)return `<article><h3>${esc(x.t)}${x.mob?' <span class="tag">injury</span>':''}</h3>${x.mob&&x.list?gwBtn(ix):''}<p>${esc(x.d)}</p>${x.list?(x.mob?exList(x.list):ul(x.list)):''}${x.pz?`<p class="pz">${esc(x.pz)}</p>`:''}</article>`;
+    if(x.k==='rest'){const hurt=d.items.some(y=>y.mob&&y.inj),r=restMob(d.i);if(!hurt)x.list=r[1];else delete x.list;
+      const mob=hurt?`<p>Do the stretches for your injury below instead of a mobility routine.</p>`:`${gwBtn(ix)}<p class="mb">${esc(r[0])}, about 10 minutes. Optional, but it keeps you loose for your next run.</p>${exList(r[1])}`;
+      const tight=`<p class="mb">Feeling tight or tense somewhere? Tap the spot for stretches:</p><div class="tgt">${TIGHT.map(t=>`<button type="button" data-tight="${t[0]}" aria-pressed="false">${t[1]}</button>`).join('')}</div><div class="tgtl"></div>`;
+      return `<article><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>${sec('Mobility',mob+tight)}${sec('Why',`<p>${esc(WHY.rest)}</p>`)}</article>`}
     return `<article><h3>${esc(x.t)}${x.order?` <span class="tag">${esc(x.order)} your run</span>`:''}</h3>${gwBtn(ix)}<div class="viz" data-viz="${slug(x.base||x.t)}"></div>
       ${sec('Why',(FIT&&WHYF[ty]||WHY[ty])?`<p>${esc(FIT&&WHYF[ty]||WHY[ty])}</p>`:'')}${sec('Warm-up',ul(FIT&&WARMF[lvl]||WARM[lvl]))}${sec(x.lift?'Exercises':'Main set',main)}${sec('Cool-down',ul(COOL[lvl]))}${sec('Coaching tip',(FIT&&TIPF[ty]||TIP[ty])?`<p>${esc(FIT&&TIPF[ty]||TIP[ty])}</p>`:'')}</article>`}).join('');
   return `<header><h2>${FULL[d.i]} <small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small></h2><button class="sh-x" data-close aria-label="Close">×</button></header>${parts}`;
@@ -809,7 +821,7 @@ let GWD=null;
 const gwBtn=ix=>`<button type="button" class="gwgo" data-gw="${ix}">▶ Start workout</button>`;
 const secOf=t=>{const m=String(t||'').match(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*\d+)?\s*(min|s)\b/);return m?Math.round(+m[1]*(m[2]==='min'?60:1)):0};
 function gwSteps(x){const FIT=S.p.lvl==='fit',lvl=x.k==='lift'?'lift':x.k==='hard'?'hard':x.k==='med'?'med':'easy',st=[];
-  const warm=x.inj?null:(FIT&&WARMF[lvl]||WARM[lvl]),cool=x.inj?null:COOL[lvl];
+  const warm=x.inj||x.k==='rest'?null:(FIT&&WARMF[lvl]||WARM[lvl]),cool=x.inj||x.k==='rest'?null:COOL[lvl];
   if(warm&&warm.length)st.push({k:'info',t:'Warm-up',l:warm});
   const rest=(s,next,txt)=>{if(s>0||txt)st.push({k:'rest',s,next,txt})};
   const set=o=>st.push(Object.assign({k:'set'},o));
@@ -822,7 +834,7 @@ function gwSteps(x){const FIT=S.p.lvl==='fit',lvl=x.k==='lift'?'lift':x.k==='har
       const last=r===R&&i===ex.length-1&&k===e.sets;if(last)continue;
       const nx=k<e.sets?`${e.n}, set ${k+1} of ${e.sets}`:cm&&i===ex.length-1?`Round ${r+1}: ${ex[0].n}`:(ex[i+1]||ex[0]).n;
       rest(cm?(i===ex.length-1?rr:15):e.r,nx)}})}
-  else if(x.inj&&x.list){x.list.forEach((e,i)=>{const [nm,sp='']=e.split(/:\s*/),hold=/\d+\s*s\b/.test(sp)?secOf(sp):0,tm=+(sp.match(/(\d+) times/)||[0,1])[1],each=/each (leg|side|arm|foot|way)/.test(sp)&&hold;
+  else if((x.inj||x.k==='rest')&&x.list){x.list.forEach((e,i)=>{const [nm,sp='']=e.split(/:\s*/),hold=/\d+\s*s\b/.test(sp)?secOf(sp):0,tm=+(sp.match(/(\d+) times/)||[0,1])[1],each=/each (leg|side|arm|foot|way)/.test(sp)&&hold;
     for(let k=1;k<=tm;k++){const o={n:nm,lab:tm>1?`${k} of ${tm}`:'',spec:sp,mv:mvOne(e),hold};if(each){set(Object.assign({},o,{side:'First side'}));rest(5,nm,'Switch sides');set(Object.assign({},o,{side:'Other side'}))}else set(o);
       if(!(i===x.list.length-1&&k===tm))rest(10,k<tm?nm:x.list[i+1].split(':')[0])}})}
   else if(x.d){const tg=x.tg&&x.tg.some(t=>isFinite(t[1]))?x.tg.filter(t=>isFinite(t[1])).map(tgL).map(t=>t[0]+': '+fmt(t[1])).join(' · '):'';
@@ -906,6 +918,9 @@ setInterval(()=>{if(!GW||!GW.run||GW.paused)return;const r=(GW.end-Date.now())/1
   if(r<=0){GW.run=false;GW.left=0;beep(990,400);try{navigator.vibrate&&navigator.vibrate([200,80,200])}catch(_){}const s=GW.st[GW.i];if(s.k==='rest'||s.k==='set'&&s.hold)gwNext()}},250);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&GW)gwStop()});
 window.TKgw={steps:gwSteps,start:gwStart,W};
+sheet.addEventListener('click',e=>{const b=e.target.closest('[data-tight]');if(!b)return;const w=b.parentNode,sl=w.nextElementSibling,on=b.getAttribute('aria-pressed')==='true';
+  w.querySelectorAll('[data-tight]').forEach(z=>z.setAttribute('aria-pressed','false'));if(on){sl.innerHTML='';return}b.setAttribute('aria-pressed','true');
+  sl.innerHTML=`<p class="mb">Stretches for tight ${esc(b.textContent.toLowerCase())}. Ease into each one and never stretch into pain. If it hurts rather than feels tight, tap Injured? on your runner instead.</p>`+exList(INJS[b.dataset.tight][0])});
 sheet.addEventListener('click',e=>{const b=e.target.closest('[data-gw]');if(!b||!GWD)return;const x=GWD.items[+b.dataset.gw];if(x)gwStart(x)});
 /* Settings: a small button that stays in a corner (the runner picks which), opening a panel */
 const setOpen=o=>{const p=$('settings');p.hidden=!o;$('setbtn').setAttribute('aria-expanded',String(o));document.body.style.overflow=o?'hidden':'';if(o)p.querySelector('.sh-x').focus()};
@@ -933,7 +948,7 @@ function qs(E,ty,ph,n,lvl,gr,sw){const c={r:ph==='race',s:ph==='sharpen'},G0=par
   return o}
 function sess(type,ph,v,n){
   switch(type){
-  case 'rest': {const m=RESTMSG[Math.floor(Date.now()/864e5)%RESTMSG.length];return {k:'rest',t:'Rest day 😊',d:m+' A walk or some easy mobility is fine.'}}
+  case 'rest': {const m=RESTMSG[Math.floor(Date.now()/864e5)%RESTMSG.length];return {k:'rest',t:'Rest day 😊',d:m+' A walk is fine too.'}}
   case 'shake': return {k:'easy',t:'Shakeout',d:'15 min easy, 3 strides, early night'};
   case 'race': {const evs=[S.p.main,S.p.second].filter(Boolean);return {k:'race',t:'Meet day',evs,d:(evs.length>1?'Racing '+evs.map(lblE).join(' and ')+'. ':'')+'Warm up 30–40 min before your first event. Tap for your race plan.',tg:evs.map(m=>[lblE(m)+' goal',parseT(S.p['g'+m])])}}
   }
