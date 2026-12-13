@@ -52,6 +52,10 @@
 .sp h2{font:700 30px/1.1 'Barlow Condensed',sans-serif;margin:6px 0 4px}.sp .prem{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1b1200;background:var(--gold);border-radius:999px;padding:3px 10px}
 .sp .lead{color:var(--mute);margin:6px 0 14px;line-height:1.45}
 .spw{max-width:600px;margin:0 auto}
+.cal{text-align:center;max-width:360px}.cal .ctip{border:0;background:none;padding:0;margin:4px 0 18px;color:var(--mute);font-size:14px;border-radius:0}
+.cr{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 0 16px}.cr label{font-weight:700;font-size:15px;margin:0}
+.cr .tmp{flex:0 0 auto;width:auto;gap:2px;justify-content:center}.cr .tmp select{flex:0 0 auto;width:58px;min-height:34px;height:34px;padding:2px 4px;font-size:15px}.cr .tmp{position:relative}.cr .tmp .tmx{position:absolute;left:100%;top:50%;right:auto;transform:translateY(-50%);margin-left:8px;min-height:0}
+.cr .res{min-height:0}.cr .est{font:600 15px/1.2 system-ui,sans-serif;color:var(--ink)}.cr .est.na{color:var(--mute);font-size:13px}.cr .est.bad{color:var(--red2);font-size:13px}
 .calc{display:flex;flex-direction:column;gap:6px}.crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.crow.mine{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
 .crow label{font-weight:700;font-size:16px;width:56px;flex:0 0 auto;margin:0}.crow .tmp{flex:0 0 auto;width:auto;gap:2px}.crow .tmp select{flex:0 0 auto;width:58px;min-height:34px;height:34px;padding:2px 4px;font-size:15px}.crow .tmp .tmx{position:static;flex:0 0 auto;margin-left:6px;min-height:0;top:auto}
 .crow .res{margin-left:auto;text-align:right}.crow .est{font:700 22px/1 'Barlow Condensed',sans-serif;color:var(--ink)}.crow .est small{font:500 12px system-ui,sans-serif;color:var(--mute);margin-left:5px}.crow .est.na{font:500 13px/1.3 system-ui,sans-serif;color:var(--mute);display:block;max-width:200px}.crow .est.bad{color:var(--red2)}.crow .yt{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
@@ -91,19 +95,15 @@ body{padding-bottom:64px}`;
     const rows = EV.map(([e, d]) => {
       const has = known.find(k => k.e === e), wrong = bad.find(k => k.e === e);
       let out = '';
-      if (wrong) out = `<span class="est na bad">Check this time: ${d / wrong.t > 10.6 ? 'faster than a world record' : 'very slow'}. It isn't used.</span>`;
+      if (wrong) out = `<span class="est bad">Check this time</span>`;
       else if (!has) {
-        if (!n) out = '<span class="est na">Add a time to see an estimate</span>';
-        else { const p = predict(known, d); out = p ? `<span class="est">≈ ${fmtT(p.t)}<small>${p.between ? 'estimate' : 'rough'}</small></span>` : '<span class="est na">Impossible to determine: too far from your events</span>'; }
+        if (n) { const p = predict(known, d); out = p ? `<span class="est">≈ ${fmtT(p.t)}</span>` : '<span class="est na">Impossible to determine</span>'; }
       }
       return { e, has, out };
     });
-    right.innerHTML = `<div class="spw"><span class="prem">Premium</span><h2>Event calculator</h2>
-<p class="lead">Put in times you have run. TrackKick estimates what they mean for your other events.</p>
+    right.innerHTML = `<div class="spw cal"><span class="prem">Premium</span><h2>Event calculator</h2>
 <p class="ctip">The more events you put in, the more accurate the results will be.</p>
-<div class="calc">
-${rows.map(r => `<div class="crow${r.has ? ' mine' : ''}"><label for="cx${r.e}_s">${lbl(r.e)}</label>${tmPick(`data-cx="${r.e}"`, mine[r.e] || '', spec(r.e), 'cx' + r.e, r.e)}<div class="res">${r.has ? '<span class="yt">Your time</span>' : r.out}</div></div>`).join('')}
-<p class="lead" style="font-size:13px">Estimates use common coaching conversions (for example 800 m ≈ (400 m + 5 s) × 2) and Riegel's formula for longer races, adjusted to your own results. Training, pacing and conditions all change real race times.</p></div></div>`;
+${rows.map(r => `<div class="cr"><label for="cx${r.e}_s">${lbl(r.e)}</label>${tmPick(`data-cx="${r.e}"`, mine[r.e] || '', spec(r.e), 'cx' + r.e, r.e)}<div class="res">${r.out}</div></div>`).join('')}</div>`;
   }
   right.addEventListener('change', e => {
     const h = e.target.closest('input[data-cx]'); if (!h) return;
