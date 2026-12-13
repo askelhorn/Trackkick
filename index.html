@@ -1254,7 +1254,7 @@ function findArr(x,d=0){if(d>4||x==null)return null;if(typeof x==='string'){try{
   if(typeof x==='object'){for(const k in x){const r=findArr(x[k],d+1);if(r)return r}}return null}
 function mergeLog(key,a){const l={...(S.logs[key]||{})};
   if(!l.km&&a.km)l.km=a.km;if(!l.min&&a.min)l.min=a.min;if(!l.hr&&a.hr)l.hr=a.hr;if(!l.note&&a.note)l.note=a.note;l.src=a.src;l.saved=l.saved||Date.now();S.logs[key]=l;save({log:key})}
-window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$,
+window.TK={get S(){return S},mergeLog,render,say,save,keyOf,fmt,$,tmPick,parseT,
   /* account.js: put a whole saved plan in place (from the TrackKick account) */
   setS(d){S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}};
 /* moving to trackkick.ca: the old app copies a link holding this phone's plan (and its Strava connection) in the part after #, which is never sent to any server.
@@ -1555,6 +1555,7 @@ if(!S.p.onb)showOnb();
 </script>
 <script src="sync.js"></script>
 <script src="account.js"></script>
+<script src="pages.js"></script>
 <script>
 // Phones resume the app without reloading it, so check for a newer version each time it comes back.
 (()=>{const mine=document.querySelector('meta[name=tk-build]').content;let busy=false;
