@@ -62,7 +62,7 @@
 .cal{text-align:center;max-width:360px}.cal .ctip{border:0;background:none;padding:0;margin:4px 0 18px;color:var(--mute);font-size:14px;border-radius:0}
 .cr{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 14px;padding:14px 12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.cr label{font:700 22px/1.1 'Barlow Condensed',sans-serif;color:var(--ink);margin:0}.cr .res{min-height:18px}
 .cr .tmp{flex:0 0 auto;width:auto;gap:2px;justify-content:center}.cr .tmp select{flex:0 0 auto;width:58px;min-height:34px;height:34px;padding:2px 4px;font-size:15px}.cr .tmp{position:relative}.cr .tmp .tmx{position:absolute;left:100%;top:50%;right:auto;transform:translateY(-50%);margin-left:8px;min-height:0}
-.cr .res{min-height:0}.cr .est{font:600 15px/1.2 system-ui,sans-serif;color:var(--ink)}.cr .est.na{color:var(--mute);font-size:13px}.cr .est.bad{color:var(--red2);font-size:13px}
+.cr .res{min-height:0}.cbig{background:none;border:0;border-bottom:1.5px solid color-mix(in srgb,var(--mute) 45%,transparent);border-radius:0;padding:0 6px 2px;min-height:0;font:700 46px/1.05 'Barlow Condensed',sans-serif;color:var(--ink);letter-spacing:.01em;cursor:pointer;font-variant-numeric:tabular-nums}.cbig:hover,.cbig:focus-visible{border-bottom-color:var(--gold);outline:0}.cbig.none{color:color-mix(in srgb,var(--mute) 55%,transparent)}.cr .cdone{font-size:14px;padding:2px 0}.cr .est{font:600 15px/1.2 system-ui,sans-serif;color:var(--ink)}.cr .est.na{color:var(--mute);font-size:13px}.cr .est.bad{color:var(--red2);font-size:13px}
 .calc{display:flex;flex-direction:column;gap:6px}.crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.crow.mine{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
 .crow label{font-weight:700;font-size:16px;width:56px;flex:0 0 auto;margin:0}.crow .tmp{flex:0 0 auto;width:auto;gap:2px}.crow .tmp select{flex:0 0 auto;width:58px;min-height:34px;height:34px;padding:2px 4px;font-size:15px}.crow .tmp .tmx{position:static;flex:0 0 auto;margin-left:6px;min-height:0;top:auto}
 .crow .res{margin-left:auto;text-align:right}.crow .est{font:700 22px/1 'Barlow Condensed',sans-serif;color:var(--ink)}.cr .est small{display:block;margin-top:3px;font:500 12px system-ui,sans-serif;color:var(--mute);text-align:center}.crow .est small{font:500 12px system-ui,sans-serif;color:var(--mute);margin-left:5px}.crow .est.na{font:500 13px/1.3 system-ui,sans-serif;color:var(--mute);display:block;max-width:200px}.crow .est.bad{color:var(--red2)}.crow .yt{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
@@ -97,6 +97,23 @@ body{padding-bottom:64px}`;
     return o;
   }
 
+  // A time already put in shows as a big plain number (no boxes, no unused hour or decimal slots). Tap it to change it.
+  let cEdit = null;
+  const bigT = v => { const t = parseT(v); if (!isFinite(t)) return String(v); let x = String(v).trim().replace(/^0+:(?=\d)/, '').replace(/^0(?=\d:)/, ''); return x || String(v); };
+  // Empty events show greyed digits in the shape of a time for that event, e.g. 00.00 for a 400 m or shorter, 0:00 for an 800, 0:00:00 for a half marathon
+  const ghost = e => { const sp = spec(e), d = sp === 'h' ? 0 : +sp || 0, f = d ? '.' + '0'.repeat(d) : ''; return sp === 'h' ? '0:00:00' : +e <= 400 ? '00' + f : '0:00' + f; };
+  function crow(r) {
+    const v = mine[r.e] || '', ed = cEdit === r.e, id = `cx${r.e}_${spec(r.e) === 'h' ? 'h' : 's'}`;
+    return `<div class="cr${ed ? ' ed' : ''}" data-crow="${r.e}"><label${ed ? ` for="${id}"` : ''}>${lbl(r.e)}</label>${ed
+      ? tmPick(`data-cx="${r.e}"`, v, spec(r.e), 'cx' + r.e, r.e) + '<button type="button" class="linkb cdone" data-cdone>Done</button>'
+      : `<button type="button" class="cbig${v ? '' : ' none'}" data-cedit="${r.e}" aria-label="${lbl(r.e)}: ${v ? bigT(v) + '. Tap to change' : 'no time yet. Tap to put one in'}">${v ? bigT(v) : ghost(r.e)}</button>`}<div class="res">${r.out}</div></div>`;
+  }
+  right.addEventListener('click', e => {
+    const b = e.target.closest('[data-cedit]');
+    if (b) { cEdit = b.dataset.cedit; const y = right.scrollTop; drawCalc(); right.scrollTop = y; const s0 = right.querySelector(`[data-crow="${cEdit}"] select`); if (s0) s0.focus(); return; }
+    if (cEdit && (e.target.closest('[data-cdone]') || !e.target.closest('.cr.ed'))) { cEdit = null; const y = right.scrollTop; drawCalc(); right.scrollTop = y; }
+  });
+
   function drawCalc() {
     // times typed here are saved with the plan (S.calc), so they come back after a reload and on any signed-in device; a cleared box stays cleared
     { const c = (window.TK.S.calc && window.TK.S.calc.t) || {}; mine = { ...bests(), ...c }; for (const k in mine) if (!mine[k]) delete mine[k]; }
@@ -122,12 +139,14 @@ body{padding-bottom:64px}`;
     right.innerHTML = `<div class="spw cal"><span class="prem">Premium</span><h2>Event calculator</h2>
 <p class="ctip">The more events you put in, the more accurate the results will be.</p>
 <h3 class="csec">Track: 60 m to 3000 m</h3>
-${rows.filter(r => !r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec(r.e) === 'h' ? 'h' : 's'}">${lbl(r.e)}</label>${tmPick(`data-cx="${r.e}"`, mine[r.e] || '', spec(r.e), 'cx' + r.e, r.e)}<div class="res">${r.out}</div></div>`).join('')}
+${rows.filter(r => !r.road).map(r => `${crow(r)}`).join('')}
 <h3 class="csec">Longer: 5K to 50K</h3>
-${rows.filter(r => r.road).map(r => `<div class="cr"><label for="cx${r.e}_${spec(r.e) === 'h' ? 'h' : 's'}">${lbl(r.e)}</label>${tmPick(`data-cx="${r.e}"`, mine[r.e] || '', spec(r.e), 'cx' + r.e, r.e)}<div class="res">${r.out}</div></div>`).join('')}</div>`;
+${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
   }
   right.addEventListener('change', e => {
     const h = e.target.closest('input[data-cx]'); if (!h) return;
+    // keep this row open while the runner picks the rest of the time
+    cEdit = h.dataset.cx;
     const S = window.TK.S; S.calc = { t: { ...((S.calc && S.calc.t) || {}), [h.dataset.cx]: h.value || '' }, at: Date.now() }; window.TK.save();
     const y = right.scrollTop; drawCalc(); right.scrollTop = y;
   });
