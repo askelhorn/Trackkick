@@ -49,6 +49,8 @@
     // a personal best never goes backwards because the other device hadn't seen it yet
     const secs = t => { const a = String(t || '').split(':').map(Number); return a.length && a.every(isFinite) && String(t).trim() ? a.reduce((s, v) => s * 60 + v, 0) : NaN; };
     for (const k of Object.keys({ ...bp, ...mp })) if (/^pb/.test(k) && k !== 'pbSeen') { const x = secs(bp[k]), y = secs(mp[k]); if (isFinite(x) && (!isFinite(y) || x < y)) out.p[k] = bp[k]; }
+    // calculator times: the set saved last wins
+    if (base.calc || mine.calc) out.calc = ((base.calc && base.calc.at) || 0) > ((mine.calc && mine.calc.at) || 0) ? base.calc : mine.calc;
     if (base.pbSeen || mine.pbSeen) out.pbSeen = [...new Set([...(base.pbSeen || []), ...(mine.pbSeen || [])])].slice(-400);
     return out;
   }
