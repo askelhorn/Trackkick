@@ -297,7 +297,7 @@ ${is ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next mee
     for (const r of runs || []) {
       const m = +r.m, s = +r.s; if (!(m > 0 && s > 0) || m / s > 10.6) continue; // faster than a world record: a GPS slip
       const key = r.date + '|' + Math.round(m) + '|' + Math.round(s); if (seen.includes(key)) continue; seen.push(key);
-      const from = r.src === 'Strava' ? 'From your Strava run' : 'From a run you logged';
+      const from = r.src === 'Strava' ? 'From your Strava run' : r.src === 'Garmin' ? 'From your Garmin run' : 'From a run you logged';
       if (casual()) {
         // Strava's best efforts are GPS splits: trusted from 1 km up. The whole run counts at any distance.
         const f = FD.find(x => r.whole ? near(m, x[2]) : Math.abs(m - x[2]) / x[2] <= 0.01 && x[2] >= 1000); if (!f) continue;
