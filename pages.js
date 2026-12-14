@@ -129,9 +129,12 @@ ${rows.filter(r => !r.road).map(r => `${crow(r)}`).join('')}
 <h3 class="csec">Longer: 5K to 50K</h3>
 ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
   }
+  // Save on every digit (not only when the runner taps ✓ or leaves the box), so a time is never lost by swiping away mid-typing.
+  const keepCx = h => { const S = window.TK.S; S.calc = { t: { ...((S.calc && S.calc.t) || {}), [h.dataset.cx]: h.value || '' }, at: Date.now() }; window.TK.save(); };
+  right.addEventListener('input', e => { const h = e.target.closest('input[data-cx]'); if (h) keepCx(h); });
   right.addEventListener('change', e => {
     const h = e.target.closest('input[data-cx]'); if (!h) return;
-    const S = window.TK.S; S.calc = { t: { ...((S.calc && S.calc.t) || {}), [h.dataset.cx]: h.value || '' }, at: Date.now() }; window.TK.save();
+    keepCx(h);
     const y = right.scrollTop; drawCalc(); right.scrollTop = y;
   });
 
@@ -413,7 +416,9 @@ ${bEdit ? `<form class="mform" id="bform">
       const t = acctTok(), r = await fetch(SV + '/pay/status', { headers: t ? { Authorization: 'Bearer ' + t } : {} });
       if (!r.ok) return;
       const was = locked(); PR = await r.json(); try { localStorage.setItem(KPR, JSON.stringify(PR)); } catch (e) {}
-      if (cur) redraw(); if (was !== locked()) TK.render();
+      // don't redraw a page under the runner's fingers while they're typing a time on it (only if Premium turned on or off)
+      const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.sp');
+      if (cur && (!typing || was !== locked())) redraw(); if (was !== locked()) TK.render();
     } catch (e) {}
   }
   async function payApi(path, body) {
@@ -459,7 +464,10 @@ ${PR.signedIn ? '' : '<p class="phint">You sign in first, so Premium works on al
   window.addEventListener('storage', e => { if (e.key === 'trackkick.acct') premRefresh(); });
 
   function go(n) {
-    n = Math.max(-1, Math.min(1, n)); if (n === cur) return; cur = n;
+    n = Math.max(-1, Math.min(1, n)); if (n === cur) return;
+    // finish any time being typed first, so it is kept
+    { const a = document.activeElement; if (a && a.matches && a.matches('[data-tbn]') && a.closest('.sp')) a.blur(); }
+    cur = n;
     left.classList.toggle('on', n === -1); right.classList.toggle('on', n === 1);
     if (n === 1) { mine = null; redraw(); right.scrollTop = 0; }
     if (n === -1) { redraw(); left.scrollTop = 0; }
