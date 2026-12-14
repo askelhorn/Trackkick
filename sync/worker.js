@@ -10,6 +10,10 @@ const KEEP = 120; // runs kept per athlete
 
 export default {
   async fetch(req, env, ctx) {
+    // keys pasted into GitHub secrets can carry a stray space or newline; Garmin's consent page then fails with
+    // "We could not give this application the permissions you requested", so use them trimmed
+    env = Object.assign(Object.create(Object.getPrototypeOf(env)), env);
+    for (const k of ['GARMIN_CLIENT_ID', 'GARMIN_CLIENT_SECRET', 'STRAVA_CLIENT_ID', 'STRAVA_CLIENT_SECRET']) if (typeof env[k] === 'string') env[k] = env[k].trim();
     const url = new URL(req.url);
     // The app lives on APP_URL; the old GitHub Pages address still works while runners move over.
     const ok = [new URL(env.APP_URL).origin, 'https://askelhorn.github.io'], ro = req.headers.get('Origin') || '';
@@ -475,7 +479,7 @@ function gLaps(d) {
 
 async function garmin(req, env, ctx, url, p, json) {
   const on = !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET);
-  if (p === '/garmin/status') return json({ on });
+  if (p === '/garmin/status') return json({ on, idOk: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(env.GARMIN_CLIENT_ID || '') });
   if (p === '/garmin/push' && req.method === 'POST') {
     const body = await req.json().catch(() => ({}));
     ctx.waitUntil((async () => {
