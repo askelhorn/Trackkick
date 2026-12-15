@@ -220,7 +220,7 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
     if (!s) return null;
     const f = FOCUS_INFO[s.k], top = s.races[0], m = top.m;
     const who = s.races.length > 1 ? `Your last ${s.races.length} races (${s.races.map(x => TK.lblE(x.m.ev)).join(', ')})` : `Your last ${TK.lblE(m.ev)}${top.is.why ? ' ' + top.is.why : m.bad ? ` (“${String(m.bad).slice(0, 60)}”)` : ''}`;
-    return { ev: m.ev, ty: f.ty, re: f.re, note: `${who}: this week has ${f.plan}. ${f.tip}` };
+    return { ev: m.ev, ty: f.ty, re: f.re, who, plan: f.plan, tip: f.tip, note: `${who}: this week has ${f.plan}. ${f.tip}` };
   };
 
   // Indoor and outdoor bests are kept apart. PB = the fastest race ever in that event on that kind of track;

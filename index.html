@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797169274">
+<meta name="tk-build" content="1797169275">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -221,7 +221,7 @@ var m=window.matchMedia&&matchMedia('(prefers-color-scheme: light)');document.do
         <div class="grid2" id="evmore"></div>
       </div>
       <div class="grid2" style="margin-top:12px">
-        <div class="raceonly"><label for="meet">Next meet</label><input id="meet" type="date"></div>
+        <div class="raceonly"><label for="meet">Next meet</label><input id="meet" type="date"><div id="mevw" hidden><label style="margin-top:8px">Racing at this meet</label><div class="chips" id="mevc" style="margin-bottom:0"></div></div></div>
         <div id="lrw" class="raceonly"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm" class="bsel sm"><option value="">Auto</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select></div>
       </div>
       <p class="note">Tap a time and type the digits, like 5620 for 56.20. <span class="save" id="save">Saved on this phone.</span></p>
@@ -967,7 +967,7 @@ function sess(type,ph,v,n){
   switch(type){
   case 'rest': {const m=RESTMSG[Math.floor(Date.now()/864e5)%RESTMSG.length];return {k:'rest',t:'Rest day 😊',d:m+' A walk is fine too.'}}
   case 'shake': return {k:'easy',t:'Shakeout',d:'15 min easy, 3 strides, early night'};
-  case 'race': {const evs=[S.p.main,S.p.second].filter(Boolean);return {k:'race',t:'Meet day',evs,d:(evs.length>1?'Racing '+evs.map(lblE).join(' and ')+'. ':'')+'Warm up 30–40 min before your first event. Tap for your race plan.',tg:evs.map(m=>[lblE(m)+' goal',parseT(S.p['g'+m])])}}
+  case 'race': {const evs=meetEvs();return {k:'race',t:'Meet day',evs,d:(evs.length>1?'Racing '+evs.map(lblE).join(' and ')+'. ':'')+'Warm up 30–40 min before your first event. Tap for your race plan.',tg:evs.map(m=>[lblE(m)+' goal',parseT(S.p['g'+m])])}}
   }
 }
 const RULES=[[/race|meet|champ/,'Race'],[/tempo|threshold/,'Tempo run'],[/fartlek/,'Fartlek'],[/hill/,'Hill repeats'],[/block|start|acceler|sprint|flying|speed/,'Sprint session'],[/\d+\s*[x×]|interval|repeat|rep/,'Interval session'],[/long/,'Long run'],[/gym|weight|lift|med ?ball|core|plyo|band|drill/,'Strength and drills'],[/recover|easy|jog|shakeout|fun|friends/,'Easy run'],[/xc|cross.?country|trail/,'Trail run']];
@@ -976,6 +976,8 @@ function autoTitle(f){const t=fixW(f.name).toLowerCase();let base=(RULES.find(r=
   if(/team|club|practice|lions|coach/.test(t)&&!/^Race/.test(base))base='Team '+base.charAt(0).toLowerCase()+base.slice(1);
   return base}
 const REC={1:0,2:12,3:30,4:48,5:72};
+/* the events the runner is racing at the next meet (picked under Next meet); main and second event until they pick */
+const meetEvs=()=>{const a=Array.isArray(S.p.mev)?S.p.mev.filter(e=>S.p.events.includes(e)):[];return a.length?a.sort((x,y)=>EVS[x][0]-EVS[y][0]):[S.p.main,S.p.second].filter(Boolean)};
 const effOf=f=>f.eff?+f.eff:({easy:2,strength:3,hard:4,race:5}[f.kind]||3);
 const recOf=f=>{const r=parseFloat(f.rec);return isFinite(r)&&r>=0?r:REC[effOf(f)]};
 const kOf=e=>e>=4?'hard':e===3?'med':'easy';
@@ -1058,11 +1060,12 @@ function plan(ws,skip){MPREF=null;
   AVOID=[...COV].filter(c=>AVRX[c]).length?new RegExp([...COV].filter(c=>AVRX[c]).map(c=>AVRX[c].source).join('|'),'i'):null;
   const covNote=new Set();
   const adj=(E,ty)=>{if(!COV.has(ty))return ty;const gr=grp(E),code=GC[gr];const alt=(FALL[ty]||[]).find(t=>!COV.has(t)&&W.some(x=>x.ty===t&&x.g.split(' ').includes(code)));if(alt){covNote.add(covBy[ty]);return alt}return ty};
-  const want0=mi>=0?(mi>=3?[[M,T.race[0]]]:[]):[[M,T[ph][0]],S2&&!(grp0(M)==='sprint'&&DIST(S2)>400)?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
+  const ME=meetEvs(),MM=ME.includes(M)?M:ME[0]||M,TM=grp(MM)==='sprint'&&(MM==='100'||MM==='60')?TPL.s100:TPL[grp(MM)];
+  const want0=mi>=0?(mi>=3?[[MM,TM.race[0]]]:[]):[[M,T[ph][0]],S2&&!(grp0(M)==='sprint'&&DIST(S2)>400)?[S2,TPL[grp(S2)][ph][1]]:[M,T[ph][1]]];
   const want=want0.map(([E,ty])=>[E,adj(E,ty)]);
   /* the runner's last race (meet results page): a pacing, start or finish problem steers one hard session before the next meet */
   const MF=S.p.lvl!=='fit'&&AGEB()!=='kid'&&window.TK&&TK.meetFocus?TK.meetFocus(keyOf(ws)):null;
-  if(MF){if(want.length){const has=E=>W.some(x=>x.ty===MF.ty&&x.g.split(' ').includes(GC[grp(E)])),j=want.findIndex(x=>x[0]===MF.ev&&has(x[0])),j2=want.findIndex(x=>has(x[0])),k=j>=0?j:j2>=0?j2:want.length-1;if(mi<0&&MF.ty&&!COV.has(MF.ty))want[k]=[want[k][0],MF.ty];MPREF=MF.re}notes.push(MF.note)}
+  if(MF){if(want.length){const has=E=>W.some(x=>x.ty===MF.ty&&x.g.split(' ').includes(GC[grp(E)])),j=want.findIndex(x=>x[0]===MF.ev&&has(x[0])),j2=want.findIndex(x=>has(x[0])),k=j>=0?j:j2>=0?j2:want.length-1;if(mi<0&&MF.ty&&!COV.has(MF.ty))want[k]=[want[k][0],MF.ty];MPREF=MF.re}}
   if(COV.has('starts')&&want0.some(w=>w[1]==='speed'))covNote.add(covBy.starts);
   if(covNote.size)notes.push('Planned around what '+[...covNote].join(' and ')+' already covers.');
   const AB=AGEB(),LV=S.p.exp||'exp',CAP=Math.min(AB==='kid'?4:AB==='senior'?5:AB==='mast'?6:7,Math.max(2,+S.p.days||7));
@@ -1098,6 +1101,8 @@ function plan(ws,skip){MPREF=null;
     ev.push({pos:best-7,eff:se,rec:sr,name:'last '+nm,ghost:1},{pos:best+7,eff:se,rec:sr,name:nm,ghost:1});
   });
   if(capSk.length)notes.push('Skipped '+capSk.join(' and ')+' to fit your '+CAP+' running days.');
+  /* only say the week has the session the last races call for when it really does */
+  if(MF)notes.push(MF.who&&!days.some(d=>d.items.some(x=>!x.mine&&!x.done&&x.struck==null&&MF.re&&MF.re.test(x.t||'')))?MF.who+': this week is full'+(mi>=0?' with your runs and the meet':' with your runs')+', so '+MF.plan+' waits for a later week. '+MF.tip:MF.note);
   const longDay=!LKM&&T.long&&!COV.has('long')&&cnt()<CAP?[6,5].find(i=>free(i)&&!(mi>=0&&i>=mi-1)&&left(i).h<24):undefined;
   if(longDay!==undefined)days[longDay].items.push(swd(qs(M,T.long,ph,WK,'easy',AB==='teen'?'teen':'',swN(longDay))));
   /* one medium day (tempo for sprinters to 800s, hills for 1500 up), kept clear of the hard days */
@@ -1446,6 +1451,7 @@ function render(){
   $('fixed').innerHTML=S.fixed.length?S.fixed.map(f=>`<div class="fx" data-id="${esc(f.id)}"><select class="dy" aria-label="Day" data-k="day">${DAYS.map((n,i)=>`<option value="${i}"${+f.day===i?' selected':''}>${n}</option>`).join('')}</select><input class="ti${f.title?'':' auto'}" aria-label="Name" data-k="title" title="Type your own name, or clear it to get an automatic one" value="${esc(titleOf(f))}"><button class="rm" aria-label="Remove" data-rm="${esc(f.id)}">×</button><select class="k" aria-label="Effort, 1 to 5" data-k="eff">${EFF.map((o,n)=>`<option value="${n+1}"${effOf(f)===n+1?' selected':''}>${o}</option>`).join('')}</select><input class="dt" aria-label="Description" data-k="name" placeholder="Description, e.g. 3x10 4x20 with bands" value="${esc(f.name||'')}"><select class="fo" aria-label="Type of workout" data-k="focus">${(()=>{const au=focusOf({...f,focus:''});return [['',au.length?au.map(c=>FOCUS.find(x=>x[0]===c)[1]).join(' + '):'Type of workout'],...FOCUS.map(x=>[x[0],x[1]]),['none','Other']].map(o=>`<option value="${o[0]}"${(f.focus||'')===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')})()}</select><input class="rc" aria-label="Recovery hours from your watch" data-k="rec" inputmode="numeric" placeholder="Rec. hrs (${REC[effOf(f)]})" value="${esc(f.rec??'')}"></div>`).join(''):'';
   document.body.classList.toggle('indoor',!!S.p.indoor);if(window.TK&&TK.pages&&TK.pages.label)TK.pages.label();$('indoor').textContent=S.p.indoor?'Outdoor':'Indoor';$('indoor').setAttribute('aria-label',S.p.indoor?'Switch to outdoor track':'Switch to indoor track');
   $('seg').innerHTML=S.p.events.map(e=>`<button data-ev="${e}" aria-pressed="${e===ev}">${lblE(e)}</button>`).join('');
+  {const me=meetEvs();$('mevw').hidden=!(S.p.meet&&S.p.events.length>1);$('mevc').innerHTML=S.p.events.slice().sort((x,y)=>EVS[x][0]-EVS[y][0]).map(e=>`<button type="button" data-mev="${e}" aria-pressed="${me.includes(e)}">${lblE(e)}</button>`).join('')}
   $('chips').innerHTML=Object.keys(EVS).map(e=>`<button data-chip="${e}" aria-pressed="${S.p.events.includes(e)}">${lblE(e)}</button>`).join('');
   const fe=document.activeElement&&document.activeElement.id;
   // Each event's best and goal sit under it, top to bottom: Main event | Second event side by side, any other events below
@@ -1680,6 +1686,7 @@ $('indoor').onclick=()=>{S.p.indoor=!S.p.indoor;save();render()};
 $('seg').addEventListener('click',e=>{const v=e.target.dataset.ev;if(!v)return;ev=v;render()});
 ['eqchips','teqchips'].forEach(id=>$(id).addEventListener('change',e=>{const b=e.target.closest('[data-eq]');if(!b)return;const w=$(id).dataset.which,k=b.dataset.eq;
   if(!Array.isArray(S.p[w]))S.p[w]=w==='eq'?EQ.map(x=>x[0]):[];const a=S.p[w].filter(x=>x!==k);if(b.checked)a.push(k);S.p[w]=a;changed=true;save();render()}));
+$('mevc').addEventListener('click',e=>{const c=e.target.dataset.mev;if(!c)return;const a=meetEvs(),i=a.indexOf(c);if(i<0)a.push(c);else if(a.length>1)a.splice(i,1);else{say('Pick at least one event for the meet.');return}S.p.mev=a;changed=true;save();render()});
 $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)return;const a=S.p.events;
   if(a.includes(c)){if(a.length===1)return;S.p.events=a.filter(x=>x!==c)}else S.p.events=Object.keys(EVS).filter(x=>a.includes(x)||x===c);
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
@@ -1697,7 +1704,7 @@ $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)retur
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
-['meet','maxhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+['meet','maxhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='meet')delete S.p.mev;if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
