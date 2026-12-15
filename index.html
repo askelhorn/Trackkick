@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797169273">
+<meta name="tk-build" content="1797169274">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -106,7 +106,7 @@ body{--hd:var(--red);--tk:#d9573f;--tke:#8f2a1a;--inf:var(--grass)}body.indoor{-
 .gwdone{display:block;width:100%;min-height:58px;margin:14px 0 6px;border-radius:14px;font:700 22px Barlow,sans-serif;background:var(--easy);color:#08140c;border:0}.gwlink{background:none;border:0;color:var(--mute);font-weight:600;min-height:44px;padding:0 12px}
 .gwrow{display:flex;gap:10px;margin-top:12px}.gwrow button{flex:1;min-height:52px;border-radius:14px;font-weight:700;font-size:17px}.gwbig{font-size:64px;margin-top:30px}
 .gwpz{position:absolute;inset:70px 0 0;background:#0f0d0cd9;display:grid;place-items:center;font:700 26px "Barlow Condensed",sans-serif;cursor:pointer}
-.it.lift{border-color:#9b8cff}.it.miss{opacity:.5}.it.miss h3{text-decoration:line-through}.mb{color:var(--mute)}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:#5ec8b8;background:linear-gradient(90deg,rgba(94,200,184,.13),rgba(94,200,184,0) 70%);border-radius:0 10px 10px 0;padding-top:6px;padding-bottom:6px}.it.rest h3{color:#8fe3d6}.it.rest.sick{border-color:var(--line);background:none}.it.rest.sick h3{color:inherit}.it.race{border-color:#ffd21f;box-shadow:-4px 0 12px -4px #ffd21fb3}
+.it.lift{border-color:#9b8cff}.it.miss{opacity:.5}.it.miss h3{text-decoration:line-through}.it.off{border-color:#e5484d}.it.struck h3,.it.struck>p{text-decoration:line-through;text-decoration-color:#e5484d;text-decoration-thickness:2px;opacity:.55}.it.struck .pz{color:#e5484d}.mb{color:var(--mute)}.ex{margin:4px 0 0;padding-left:18px;color:var(--mute);line-height:1.45}.ex li{margin:1px 0}.ex{list-style:none;padding:0 6px 0 0}.ex li{display:flex;align-items:baseline;gap:10px;text-align:left}.ex .en{flex:1;min-width:0}.ex .rs{flex:none;white-space:nowrap;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}.swp.sm{width:32px;min-height:32px;height:32px;font-size:16px;margin:0 0 0 8px;vertical-align:middle}.it.rest{border-color:#5ec8b8;background:linear-gradient(90deg,rgba(94,200,184,.13),rgba(94,200,184,0) 70%);border-radius:0 10px 10px 0;padding-top:6px;padding-bottom:6px}.it.rest h3{color:#8fe3d6}.it.rest.sick{border-color:var(--line);background:none}.it.rest.sick h3{color:inherit}.it.race{border-color:#ffd21f;box-shadow:-4px 0 12px -4px #ffd21fb3}
 .it h3{font-size:22px}.ex .wt{color:var(--ink);font-weight:700}
 .tag{font:600 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
 .it p{margin:4px 0 0;color:var(--mute)}
@@ -1013,7 +1013,7 @@ function plan(ws,skip){MPREF=null;
   const days=DAYS.map((n,i)=>{const d=addD(ws,i);return {i,n,d,key:keyOf(d),items:[]}});
   const ev=[];/* {pos,eff,rec,name} */
   for(const f of S.fixed){const e=effOf(f),r=recOf(f);
-    for(const w of [-7,0,7])ev.push({pos:+f.day+w,eff:e,rec:r,show:f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec)),name:FULL[f.day]+"'s "+titleOf(f).toLowerCase()});
+    for(const w of [-7,0,7])ev.push({pos:+f.day+w,fx:1,eff:e,rec:r,show:f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec)),name:FULL[f.day]+"'s "+titleOf(f).toLowerCase()});
     const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1,fx:f,sw:dd.key>=keyOf(today)?1:0})}
   /* a run that is done (typed in, or imported from Strava or a watch file) becomes that day's workout instead of the suggestion, and the rest of the week plans around it */
   const DONE={};
@@ -1030,6 +1030,16 @@ function plan(ws,skip){MPREF=null;
   const WK=Math.round(ws/(7*864e5)),v=WK%2===0?0:1;
   const free=i=>days[i].items.length===0;
   if(mi>=0){days[mi].items.push(sess('race',ph,v));ev.push({pos:mi,eff:5,rec:72,name:'the meet'});if(mi>0&&free(mi-1))days[mi-1].items.push(sess('shake',ph,v))}
+  /* the day before, of and after a meet: the runner's usual hard run (or long run) is crossed out and an easy shakeout goes in its place. On the meet day itself every usual run is crossed out: the race is the workout. */
+  if(meet){const off=p=>{const o=Math.round((addD(ws,p)-meet)/864e5);return o>=-1&&o<=1?o:null};
+    const hit=(x,o)=>x.mine&&!x.done&&(o===0||(x.eff||0)>=3||/long/i.test(x.t||''));
+    for(let j=ev.length-1;j>=0;j--){const e=ev[j],o=e.fx?off(e.pos):null;if(o!==null&&(o===0||e.eff>=3||/long/i.test(e.name)))ev.splice(j,1)}
+    days.forEach(d=>{const o=off(d.i);if(o===null||DONE[d.i])return;let any=false;
+      d.items.forEach(x=>{if(!hit(x,o))return;any=true;x.struck=o;x.k='off';x.sw=0;
+        x.pz=o<0?'Day before your meet: save your legs. Do the shakeout instead.':o>0?'Day after your meet: your legs are still recovering. Do the easy jog instead, or rest.':'Meet day: your race is the workout today.'});
+      if(!any)return;
+      if(o<0&&!d.items.some(x=>x.t==='Shakeout'))d.items.push(sess('shake',ph,v));
+      if(o>0)d.items.push({k:'easy',t:'Recovery jog',d:'10–20 min very easy, then some light stretching. Or take the day off.'})})}
   const left=i=>{let m=0,who=null;for(const e of ev){if(e.pos<i&&e.eff>=3){const r=e.rec-(i-e.pos)*24;if(r>m){m=r;who=e}}}return {h:m,who}};
   const load=()=>ev.filter(e=>e.pos>=0&&e.pos<7).reduce((a,e)=>a+(e.eff>=4?1:e.eff===3?.5:0),0);
   const warns={},notes=[];
@@ -1038,7 +1048,7 @@ function plan(ws,skip){MPREF=null;
   /* 100m runners: more pure speed than 200m runners, who need more speed endurance */
   const T=grp(M)==='sprint'&&(M==='100'||M==='60')?TPL.s100:TPL[grp(M)],swN=i=>(S.swaps&&S.swaps[days[i].key])||0,swd=x=>(x.sw=1,x);
   /* today and later: ↻ on a usual run cycles through other workouts of a similar effort, then back to the usual run */
-  days.forEach(d=>{const j=d.items.findIndex(x=>x.fx);if(j<0||DONE[d.i])return;const n=swN(d.i);if(!n)return;const u=d.items[j],e=u.eff,code=GC[grp(M)];
+  days.forEach(d=>{const j=d.items.findIndex(x=>x.fx);if(j<0||DONE[d.i]||d.items[j].struck!=null)return;const n=swN(d.i);if(!n)return;const u=d.items[j],e=u.eff,code=GC[grp(M)];
     const raw=e>=4?[...T.build||[],...T.sharpen||[],'race','se','int','speed']:e===3?[T.med,'tempo','hill','speed']:[T.easy,'long',T.med];
     const alts=[...new Set(raw.filter(Boolean))].filter(t=>W.some(x=>x.ty===t&&x.g.split(' ').includes(code)));const m=n%(alts.length+1);if(!m)return;
     const lvl=e>=4?'hard':e===3?'med':'easy',x=qs(M,alts[m-1],ph,WK+Math.floor(n/(alts.length+1)),lvl);
@@ -1288,7 +1298,7 @@ function injForm(){const f=$('injf'),D=INJD,IJ=S.inj;
    <div class="nav" style="margin:0"><button type="button" class="pri" id="injsave"${D.part&&D.lvl&&(!PAIR.has(D.part)||D.side)?'':' disabled'}>${IJ?'Update':'Change my plan'}</button>${IJ?'<button type="button" id="injok">It\'s better</button>':''}<button type="button" id="injx">Cancel</button></div>`}
 /* ---------- render ---------- */
 /* five difficulty colours, matching the 1-5 effort scale */
-const lvOf=x=>{if(x.k==='rest'||x.k==='lift'||x.k==='race'||x.sick)return 0;if(x.mine)return x.eff||{easy:2,med:3,hard:4}[x.k]||0;
+const lvOf=x=>{if(x.k==='rest'||x.k==='lift'||x.k==='race'||x.k==='off'||x.sick)return 0;if(x.mine)return x.eff||{easy:2,med:3,hard:4}[x.k]||0;
   if(x.k==='easy')return x.ty==='light'||x.t==='Shakeout'||/recovery|mobility|bike|pool/i.test(x.t)?1:2;if(x.k==='med')return 3;if(x.k==='hard')return x.sharp?4:5;return 0};
 const $=id=>document.getElementById(id);
 let WTIPS=[];
@@ -1408,7 +1418,7 @@ function render(){
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
     const pl=(d.planned||[]).length?`<div class="plnd"><small>Planned for this day</small>${d.planned.map(x=>`<div class="it ${x.k} pl"><h3>${esc(x.t)}<span class="tag">planned</span></h3>${x.d&&!x.lift?`<p>${esc(x.d)}</p>`:''}</div>`).join('')}</div>`:'';
-    const lg0=lg,its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}${x.sick?' sick':''}"><h3>${esc(x.t)}${x.done||x.lift&&lg0&&lg0.gym?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.opt&&!x.done&&!x.mine?`<span class="tag opt" title="Tap ↻ on the day for the next one">option ${x.opt[0]} of ${x.opt[1]}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e),wt=gymW(lg,e);return `<li><span class="en">${esc(e)}${wt?` · <b class="wt">${esc(wt)}</b>`:''}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>${gymSum(lg)}`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(tgL).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}${/^\d+$/.test(x.sv||'')?`<a class="svl" href="https://www.strava.com/activities/${x.sv}" target="_blank" rel="noopener">View on Strava</a>`:''}</div>`).join('');
+    const lg0=lg,its=d.items.map(x=>`<div class="it ${x.k}${x.sharp?' sharp':''}${lvOf(x)?' lv l'+lvOf(x):''}${x.missed?' miss':''}${x.sick?' sick':''}${x.struck!=null?' struck':''}"><h3>${esc(x.t)}${x.done||x.lift&&lg0&&lg0.gym?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.opt&&!x.done&&!x.mine?`<span class="tag opt" title="Tap ↻ on the day for the next one">option ${x.opt[0]} of ${x.opt[1]}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e),wt=gymW(lg,e);return `<li><span class="en">${esc(e)}${wt?` · <b class="wt">${esc(wt)}</b>`:''}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>${gymSum(lg)}`:`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(tgL).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}${/^\d+$/.test(x.sv||'')?`<a class="svl" href="https://www.strava.com/activities/${x.sv}" target="_blank" rel="noopener">View on Strava</a>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(hasRunLog(lg)&&!d.items.some(x=>x.done)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
