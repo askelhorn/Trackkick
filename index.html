@@ -799,7 +799,7 @@ function detailHTML(d){
         return `<li><b>${esc(lblE(m))}</b>${isFinite(g)?' · goal '+esc(fmt(g)):''}${isFinite(pb)?' · PB '+esc(fmt(pb)):''}<br><span class="mb">${esc(planOf(m).map(c=>c[2]).join(' → '))}</span></li>`}).join('');
       const gp=S.p.gap||'';
       const gap=x.evs.length>1?sec('Between events',`<label for="gapsel">Time between your events</label><select id="gapsel" data-gap>${[['','Choose…'],...Object.keys(GAPS).map(k=>[k,GAPS[k][0]])].map(o=>`<option value="${o[0]}"${o[0]===gp?' selected':''}>${esc(o[1])}</option>`).join('')}</select>${gp&&GAPS[gp]?`<p>${esc(GAPS[gp][1])}</p>`:''}`):'';
-      return `<article><h3>Meet day</h3><div class="viz" data-viz="meet-day"></div>${sec('Why',`<p>${esc(WHY.race_day)}</p>`)}${sec('Warm-up',ul(WARM.hard))}${sec(x.evs.length>1?'Your events':'Your event',`<ul class="evov">${ov}</ul>`)}${gap}${sec('Cool-down',ul(COOL.hard))}</article>`}
+      return `<article><h3>Meet day</h3><div class="viz" data-viz="meet-day"></div>${sec('Why',`<p>${esc(WHY.race_day)}</p>`)}${sec('Warm-up',ul(WARM.hard))}${S.p.events.length>1?sec('Racing today',`<p class="mb">Tap the events you're racing at this meet.</p><div class="chips">${S.p.events.slice().sort((a,b)=>EVS[a][0]-EVS[b][0]).map(e=>`<button type="button" data-smev="${e}" aria-pressed="${x.evs.includes(e)}">${esc(lblE(e))}</button>`).join('')}</div>`):''}${sec(x.evs.length>1?'Your events':'Your event',`<ul class="evov">${ov}</ul>`)}${gap}${sec('Cool-down',ul(COOL.hard))}</article>`}
     if(x.inj)return `<article><h3>${esc(x.t)}${x.mob?' <span class="tag">injury</span>':''}</h3>${x.mob&&x.list?gwBtn(ix):''}<p>${esc(x.d)}</p>${x.list?(x.mob?exList(x.list):ul(x.list)):''}${x.pz?`<p class="pz">${esc(x.pz)}</p>`:''}</article>`;
     if(x.k==='rest'){const hurt=d.items.some(y=>y.mob&&y.inj),r=restMob(d.i);if(!hurt)x.list=r[1];else delete x.list;
       const mob=hurt?`<p>Do the stretches for your injury below instead of a mobility routine.</p>`:`${gwBtn(ix)}<p class="mb">${esc(r[0])}, about 10 minutes. Optional, but it keeps you loose for your next run.</p>${exList(r[1])}`;
@@ -977,7 +977,7 @@ function autoTitle(f){const t=fixW(f.name).toLowerCase();let base=(RULES.find(r=
   return base}
 const REC={1:0,2:12,3:30,4:48,5:72};
 /* the events the runner is racing at the next meet (picked under Next meet); main and second event until they pick */
-const meetEvs=()=>{const a=Array.isArray(S.p.mev)?S.p.mev.filter(e=>S.p.events.includes(e)):[];return a.length?a.sort((x,y)=>EVS[x][0]-EVS[y][0]):[S.p.main,S.p.second].filter(Boolean)};
+const meetEvs=()=>{const a=Array.isArray(S.p.mev)?S.p.mev.filter(e=>S.p.events.includes(e)):[];return (a.length?a:(S.p.events.length?S.p.events.slice():[S.p.main,S.p.second].filter(Boolean))).sort((x,y)=>(EVS[x]?EVS[x][0]:0)-(EVS[y]?EVS[y][0]:0))};
 const effOf=f=>f.eff?+f.eff:({easy:2,strength:3,hard:4,race:5}[f.kind]||3);
 const recOf=f=>{const r=parseFloat(f.rec);return isFinite(r)&&r>=0?r:REC[effOf(f)]};
 const kOf=e=>e>=4?'hard':e===3?'med':'easy';
@@ -1686,7 +1686,9 @@ $('indoor').onclick=()=>{S.p.indoor=!S.p.indoor;save();render()};
 $('seg').addEventListener('click',e=>{const v=e.target.dataset.ev;if(!v)return;ev=v;render()});
 ['eqchips','teqchips'].forEach(id=>$(id).addEventListener('change',e=>{const b=e.target.closest('[data-eq]');if(!b)return;const w=$(id).dataset.which,k=b.dataset.eq;
   if(!Array.isArray(S.p[w]))S.p[w]=w==='eq'?EQ.map(x=>x[0]):[];const a=S.p[w].filter(x=>x!==k);if(b.checked)a.push(k);S.p[w]=a;changed=true;save();render()}));
-$('mevc').addEventListener('click',e=>{const c=e.target.dataset.mev;if(!c)return;const a=meetEvs(),i=a.indexOf(c);if(i<0)a.push(c);else if(a.length>1)a.splice(i,1);else{say('Pick at least one event for the meet.');return}S.p.mev=a;changed=true;save();render()});
+const togMev=c=>{const a=meetEvs(),i=a.indexOf(c);if(i<0)a.push(c);else if(a.length>1)a.splice(i,1);else{say('Pick at least one event for the meet.');return false}S.p.mev=a;changed=true;save();render();return true};
+$('mevc').addEventListener('click',e=>{const c=e.target.dataset.mev;if(c)togMev(c)});
+sheet.addEventListener('click',e=>{const b=e.target.closest('[data-smev]');if(!b||!togMev(b.dataset.smev))return;const k=Object.keys(DAYMAP).find(k=>DAYMAP[k].items.some(x=>x.k==='race'));if(k){const y=sheet.querySelector('.sh-in').scrollTop;openDetail(k);sheet.querySelector('.sh-in').scrollTop=y;sheet.querySelector(`[data-smev="${b.dataset.smev}"]`)?.focus()}});
 $('chips').addEventListener('click',e=>{const c=e.target.dataset.chip;if(!c)return;const a=S.p.events;
   if(a.includes(c)){if(a.length===1)return;S.p.events=a.filter(x=>x!==c)}else S.p.events=Object.keys(EVS).filter(x=>a.includes(x)||x===c);
   norm();if(!S.p.events.includes(ev))ev=S.p.main;changed=true;save();render()});
