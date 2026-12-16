@@ -155,6 +155,7 @@ const AL=[[/ankle mobility/,['ankle-wall','ankle-circle']],[/hurdle mobility/,['
  [/dynamic (?:stretch|warm)\w*/,['leg-swing','walk-lunge','inchworm']],[/\bdrills\b/,['a-skip','b-skip','high-knees','butt-kicks']],
  [/\bmobility\b/,['leg-swing','hip-circle','ankle-circle']],[/(?:light |easy )?stretch(?:ing|es)\b/,['quad-stretch','ham-towel','calf-stretch','hip-flexor']]];
 function find(t){const s=lc(t),out=[],used=[];AL.forEach(al=>{const g=new RegExp(al[0].source,'g');let r;while((r=g.exec(s))){const a=r.index,b=a+r[0].length;
+  if(/^\s*:/.test(s.slice(b))){used.push([a,b]);continue}
   if(!used.some(u=>a<u[1]&&b>u[0])&&!/never stretch|no stretching/.test(s)){used.push([a,b]);al[1].forEach((k,i)=>out.push([a+i/10,k]))}}});
   M.forEach(m=>{const g=new RegExp(m[2].source,'g');let r;while((r=g.exec(s))){const a=r.index,b=a+r[0].length;
   if(!used.some(u=>a<u[1]&&b>u[0])){used.push([a,b]);out.push([a,m[0]])}if(!r[0].length)g.lastIndex++}});
