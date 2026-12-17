@@ -1380,12 +1380,12 @@ function fitView(){seasonFX();const fit=S.p.lvl==='fit';document.querySelectorAl
   $('fitcard').innerHTML='<div class="fhwrap">'+runnerSVG()+'<div class="facebar"><button type="button" class="facebtn" data-face>📷 '+(S.p.face?'Change picture':'Add picture')+'</button>'+injBtn()+'</div>'+'</div>'+rows.map(r=>'<div class="fcrow"><span class="fitico" aria-hidden="true">🏃</span><p><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></p></div>').join('');
   const fp=$('fitpbs');if(!fp.contains(document.activeElement))fp.innerHTML='<h4 style="margin:0 0 6px">Your runner</h4><div class="nav" style="margin:0 0 14px"><button type="button" class="sv" data-face>'+(S.p.face?'Change photo':'Add your photo')+'</button>'+(S.p.face?'<button type="button" class="sv" data-faceoff>Remove photo</button>':'')+'</div><h4 style="margin:0 0 6px">Your best times</h4>'+fpbHTML(S.p.fpb||(S.p.fpb=[]),S.p)}
 /* day streak: days in a row of following the plan. Any logged or synced run (or gym log) counts, it doesn't have to match the planned session.
-   Rest days and very easy recovery days (foam roll, shakeouts, mobility) count as following the plan too, logged or not, so they keep the streak going.
+   Days the plan calls a rest day count as following the plan, so they keep the streak going. Easy recovery workouts are real workouts: skipping one ends it.
    Sick days and crossed-out meet-week runs don't break it either. Today only counts once it's done (or if it's a rest day). */
 function streak(){const L=S.logs||{},did=k=>{const l=L[k];return !!l&&(hasRunLog(l)||!!l.gym)},first=Object.keys(L).filter(did).sort()[0],W={};
-  /* the plan moves runs around the ones you log, so a past day is judged two ways: the week as planned before any runs were logged, and the week as it is now. A rest or easy recovery day in either keeps the streak. */
+  /* the plan moves runs around the ones you log, so a past day is judged two ways: the week as planned before any runs were logged, and the week as it is now. A rest day in either keeps the streak. */
   const pweek=ws=>{const wk=keyOf(ws);if(!W[wk]){const sv=S.logs;let a;try{S.logs={};a=plan(ws).days}finally{S.logs=sv}W[wk]=[a,plan(ws).days]}return W[wk]};
-  const runDay=pd=>!!pd&&(pd.missed||pd.items.some(x=>x.k!=='rest'&&x.k!=='lift'&&!x.sick&&!x.mob&&x.struck==null&&!x.missed&&lvOf(x)>1));
+  const runDay=pd=>!!pd&&(pd.missed||pd.items.some(x=>x.k!=='rest'&&x.k!=='lift'&&!x.sick&&!x.mob&&x.struck==null&&!x.missed));
   const mustRun=d=>{const w=pweek(monday(d)),j=(d.getDay()+6)%7;return w[1][j]&&w[1][j].missed||w.every(x=>runDay(x[j]))};
   const pday=d=>pweek(monday(d))[1][(d.getDay()+6)%7];
   const kind=i=>{const d=addD(today,-i),k=keyOf(d);if(did(k))return 'ok';if(!mustRun(d))return 'rs';return i===0?'td':'no'};
