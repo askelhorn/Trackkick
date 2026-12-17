@@ -168,7 +168,7 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
 @media(min-width:801px){body.runbig .top{grid-template-columns:minmax(0,.8fr) minmax(0,1.45fr)}body.runbig .top>.focus{zoom:.85}}.fcrow{display:flex;gap:12px;align-items:center}.fitcard p{margin:0;display:flex;flex-direction:column}.fitcard small{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}.fitcard b{font-size:17px}
 .fitico{flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:24px}
 .fpb{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;gap:6px;margin:0 0 10px}.fpb .tmp{grid-column:1/-1;order:5}.fpb button{padding:0}
-.streak{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px auto 22px;padding:12px 18px;max-width:340px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center}.streak b{font:700 30px/1 'Barlow Condensed',sans-serif;color:var(--gold)}.streak b.z{font-size:20px;color:var(--ink)}.streak small{color:var(--mute);font-size:13px}.stdots{display:flex;gap:6px}.stdots i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font:600 11px Barlow,sans-serif;font-style:normal;border:1.5px solid var(--line);color:var(--mute)}.stdots i.ok{background:var(--gold);border-color:var(--gold);color:#1d1916}.stdots i.rs{border-style:dashed}.stdots i.td{border-color:var(--gold);color:var(--ink)}
+.streak{display:flex;flex-direction:column;align-items:center;gap:8px;margin:16px 0 14px;padding:12px 18px;max-width:340px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center}.streak b{font:700 30px/1 'Barlow Condensed',sans-serif;color:var(--gold)}.streak b.z{font-size:20px;color:var(--ink)}.streak small{color:var(--mute);font-size:13px}.stdots{display:flex;gap:6px}.stdots i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font:600 11px Barlow,sans-serif;font-style:normal;border:1.5px solid var(--line);color:var(--mute)}.stdots i.ok{background:var(--gold);border-color:var(--gold);color:#1d1916}.stdots i.rs{background:#e5a50a40;border-color:#e5a50a80;color:var(--ink);font-size:13px}.stdots i.td{border-color:var(--gold);color:var(--ink)}
 .glance{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}.glance h3{margin:0 0 10px;font-size:18px}.glg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px 18px}.glg b{display:block;font:700 34px/1 'Barlow Condensed',sans-serif;color:var(--gold)}.glg span{font-size:13px;color:var(--mute)}.gltd{margin:14px 0 0;color:var(--mute)}.gltd b{color:var(--ink)}
 .fx{display:grid!important;grid-template-columns:70px minmax(0,1fr) 112px 92px 30px!important;gap:2px 12px!important;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:8px 0 10px!important;margin:0!important}
 .fx select,.fx input{background:transparent!important;border:0!important;border-bottom:1px solid transparent!important;border-radius:0!important;padding:4px 2px!important;min-height:34px;box-shadow:none!important}
@@ -232,6 +232,7 @@ var m=window.matchMedia&&matchMedia('(prefers-color-scheme: light)');document.do
         <div id="lrw" class="raceonly"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm" class="bsel sm"><option value="">Auto</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select></div>
       </div>
       <p class="note">Tap a time and type the digits, like 5620 for 56.20. <span class="save" id="save">Saved on this phone.</span></p>
+      <div class="streak" id="streak" hidden></div>
       <div class="nav"><button id="bk">Download backup</button><label class="btnl" for="rs" style="border-color:var(--line)">Restore backup</label><input type="file" id="rs" accept=".json" hidden></div>
       <p class="pbs">Run data from Strava: <b>Powered by Strava</b>. TrackKick is not made or backed by Strava. <a href="privacy" style="color:inherit">Privacy</a></p>
     </div>
@@ -270,7 +271,6 @@ var m=window.matchMedia&&matchMedia('(prefers-color-scheme: light)');document.do
       <div class="pastemv" id="mvset" style="margin-top:16px"><label for="mvin">Moving from the old TrackKick app? Paste or type your move code</label><div class="nav" style="margin:0"><input id="mvin" data-mvin placeholder="6-letter code" autocapitalize="characters" autocomplete="off"><button type="button" data-mvgo>Bring it over</button></div></div>
    </div>
   </section>
-  <div class="streak" id="streak" hidden></div>
   <div class="setfoot" id="setfoot"></div>
 </main>
 <button type="button" id="setbtn" class="setbtn" aria-controls="settings" aria-expanded="false" aria-label="Settings">⚙️<span> Settings</span></button>
@@ -1380,16 +1380,20 @@ function fitView(){seasonFX();const fit=S.p.lvl==='fit';document.querySelectorAl
   $('fitcard').innerHTML='<div class="fhwrap">'+runnerSVG()+'<div class="facebar"><button type="button" class="facebtn" data-face>📷 '+(S.p.face?'Change picture':'Add picture')+'</button>'+injBtn()+'</div>'+'</div>'+rows.map(r=>'<div class="fcrow"><span class="fitico" aria-hidden="true">🏃</span><p><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></p></div>').join('');
   const fp=$('fitpbs');if(!fp.contains(document.activeElement))fp.innerHTML='<h4 style="margin:0 0 6px">Your runner</h4><div class="nav" style="margin:0 0 14px"><button type="button" class="sv" data-face>'+(S.p.face?'Change photo':'Add your photo')+'</button>'+(S.p.face?'<button type="button" class="sv" data-faceoff>Remove photo</button>':'')+'</div><h4 style="margin:0 0 6px">Your best times</h4>'+fpbHTML(S.p.fpb||(S.p.fpb=[]),S.p)}
 /* day streak: days in a row of following the plan. Any logged or synced run (or gym log) counts, it doesn't have to match the planned session.
-   Rest days, gym-only days, sick days and crossed-out meet-week runs never break it, and today only counts once it's done. */
+   Rest days and very easy recovery days (foam roll, shakeouts, mobility) count as following the plan too, logged or not, so they keep the streak going.
+   Sick days and crossed-out meet-week runs don't break it either. Today only counts once it's done (or if it's a rest day). */
 function streak(){const L=S.logs||{},did=k=>{const l=L[k];return !!l&&(hasRunLog(l)||!!l.gym)},first=Object.keys(L).filter(did).sort()[0],W={};
-  const pday=d=>{const ws=monday(d),wk=keyOf(ws);if(!W[wk])W[wk]=plan(ws).days;return W[wk][(d.getDay()+6)%7]};
-  const runDay=pd=>!!pd&&(pd.missed||pd.items.some(x=>x.k!=='rest'&&x.k!=='lift'&&!x.sick&&!x.mob&&x.struck==null&&!x.missed));
-  const kind=i=>{const d=addD(today,-i),k=keyOf(d);if(did(k))return 'ok';if(i===0)return 'td';return runDay(pday(d))?'no':'rs'};
-  let n=0;if(first)for(let i=0;i<730;i++){const k=keyOf(addD(today,-i));if(k<first)break;const t=kind(i);if(t==='no')break;if(t==='ok')n++}
-  const dots=[];for(let i=6;i>=0;i--){const d=addD(today,-i),t=first&&keyOf(d)>=first||i===0?kind(i):'';dots.push(`<i class="${t}" title="${esc(d.toLocaleDateString(undefined,{weekday:'long'}))}${t==='ok'?': done':t==='rs'?': rest day':t==='no'?': missed':''}">${t==='ok'?'✓':esc(DAYS[(d.getDay()+6)%7].slice(0,2))}</i>`)}
+  /* the plan moves runs around the ones you log, so a past day is judged two ways: the week as planned before any runs were logged, and the week as it is now. A rest or easy recovery day in either keeps the streak. */
+  const pweek=ws=>{const wk=keyOf(ws);if(!W[wk]){const sv=S.logs;let a;try{S.logs={};a=plan(ws).days}finally{S.logs=sv}W[wk]=[a,plan(ws).days]}return W[wk]};
+  const runDay=pd=>!!pd&&(pd.missed||pd.items.some(x=>x.k!=='rest'&&x.k!=='lift'&&!x.sick&&!x.mob&&x.struck==null&&!x.missed&&lvOf(x)>1));
+  const mustRun=d=>{const w=pweek(monday(d)),j=(d.getDay()+6)%7;return w[1][j]&&w[1][j].missed||w.every(x=>runDay(x[j]))};
+  const pday=d=>pweek(monday(d))[1][(d.getDay()+6)%7];
+  const kind=i=>{const d=addD(today,-i),k=keyOf(d);if(did(k))return 'ok';if(!mustRun(d))return 'rs';return i===0?'td':'no'};
+  let n=0;if(first)for(let i=0;i<730;i++){const k=keyOf(addD(today,-i));if(k<first)break;const t=kind(i);if(t==='no')break;if(t!=='td')n++}
+  const dots=[];for(let i=6;i>=0;i--){const d=addD(today,-i),t=first&&keyOf(d)>=first||i===0?kind(i):'';dots.push(`<i class="${t}" title="${esc(d.toLocaleDateString(undefined,{weekday:'long'}))}${t==='ok'?': done':t==='rs'?': rest day':t==='no'?': missed':''}">${t==='ok'?'✓':t==='rs'?'z':esc(DAYS[(d.getDay()+6)%7].slice(0,2))}</i>`)}
   const el=$('streak');el.hidden=false;
-  el.innerHTML=n?`<b>🔥 ${n} day streak</b><div class="stdots" aria-hidden="true">${dots.join('')}</div><small>${did(keyOf(today))?'Today\'s done.<br>':runDay(pday(today))?'Log today\'s run to keep it going.<br>':''}Rest days don't break it.</small>`
-    :`<b class="z">Start a day streak</b><div class="stdots" aria-hidden="true">${dots.join('')}</div><small>Log or sync a run on your running days. Rest days don't break it.</small>`}
+  el.innerHTML=n?`<b>🔥 ${n} day streak</b><div class="stdots" aria-hidden="true">${dots.join('')}</div><small>${did(keyOf(today))?'Today\'s done.<br>':runDay(pday(today))?'Log today\'s run to keep it going.<br>':''}Rest days count too.</small>`
+    :`<b class="z">Start a day streak</b><div class="stdots" aria-hidden="true">${dots.join('')}</div><small>Log or sync a run on your running days. Rest days count too.</small>`}
 function render(){
   norm();if(!S.p.events.includes(ev))ev=S.p.main;
   const ws=addD(monday(today),off*7);
