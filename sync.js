@@ -15,6 +15,17 @@
       nope: "Garmin didn't connect. Tap Connect Garmin to try again, or use Import file with a run exported from Garmin Connect." });
   }).catch(() => {});
 
+  // Strava and Garmin both record the same run: average what each one measured (distance, time, heart rate, effort).
+  const SRC = ['Strava', 'Garmin'];
+  const pick = o => ({ km: +o.km || 0, min: +o.min || 0, hr: +o.hr || 0, pk: +o.pk || 0, rpe: +o.rpe || 0, se: +o.se || 0, sid: o.sid || '' });
+  const mean = (P, f) => { const v = P.map(q => q[f]).filter(n => n > 0); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : 0; };
+  function blend(l) {
+    const P = Object.values(l.per), km = mean(P, 'km'), min = mean(P, 'min'), hr = mean(P, 'hr'), pk = mean(P, 'pk'), rpe = mean(P, 'rpe'), se = mean(P, 'se');
+    if (km) l.km = km.toFixed(2); if (min) l.min = String(Math.round(min)); if (hr) l.hr = String(Math.round(hr)); if (pk) l.pk = Math.round(pk);
+    if (rpe) l.rpe = Math.round(rpe * 2) / 2; if (se) { l.se = Math.round(se); l.erec = Math.max(6, Math.min(96, Math.round(se / 2))); }
+    l.src = Object.keys(l.per).join(' + '); if (l.per.Strava && l.per.Strava.sid) l.sid = l.per.Strava.sid;
+  }
+
   function link({ who, K, KD, b, go, idle, nope, after }) {
   const KP = K + '.pair', KPT = K + '.pairt';
   b.hidden = false;
@@ -83,6 +94,10 @@
         // No watch recovery time comes through. Strava's Relative Effort gives a rough estimate: about 1 h of recovery per 2 points, 6 to 96 h.
         const ex = { rpe: x.rpe || 0, se: x.se || 0, pk: x.pk || 0, lx: x.lx.join(','), erec: x.se ? Math.max(6, Math.min(96, Math.round(x.se / 2))) : 0, sid: x.ids.join(',') };
         const old = TK.S.logs[k];
+        // Keep each app's own reading of the day, so Strava and Garmin can be averaged when both are connected.
+        const per = { ...((old && old.per) || {}) };
+        if (old && !old.per && old.src && old.src !== who && SRC.includes(old.src)) per[old.src] = pick(old);
+        per[who] = pick({ ...a, ...ex });
         // A day that only ever came from this service is refreshed whole; a day the runner edited keeps their entries.
         if (old && old.src === who && !old.mixed) { TK.S.logs[k] = { ...old, ...a, ...ex, desc: x.ds.join('\n'), times: x.laps.length ? x.laps.join(', ') : old.times }; save({ log: k }); }
         else {
@@ -94,6 +109,11 @@
           if (x.laps.length && !l.times) l.times = x.laps.join(', ');
           save({ log: k });
         }
+        const l = TK.S.logs[k];
+        // A run typed in by hand before any app came in stays as typed.
+        if (old && !old.per && !SRC.includes(old.src) && !/ \+ /.test(old.src || '')) l.own = 1;
+        l.per = per;
+        if (Object.keys(per).length > 1 && !l.own) { blend(l); save({ log: k }); }
         x.ids.forEach(i => seen.add(i));
       }
       localStorage.setItem(KD, JSON.stringify([...seen].slice(-400)));

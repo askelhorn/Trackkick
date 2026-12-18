@@ -261,6 +261,7 @@ var m=window.matchMedia&&matchMedia('(prefers-color-scheme: light)');document.do
         <div><label for="du">Distance</label><select id="du"><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select></div>
         <h4 style="grid-column:1/-1;margin:8px 0 -4px">You</h4>
         <div><label for="maxhr" id="maxhrl">Max HR (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
+        <div><label for="rhr">Resting HR (optional)</label><input id="rhr" inputmode="numeric" placeholder="60"></div>
         <div ><label for="age">Age (optional)</label><input id="age" inputmode="numeric"></div>
         <h4 style="grid-column:1/-1;margin:8px 0 -4px">Equipment</h4>
         <details class="eqdd"><summary><span>Your equipment</span><b id="eqsum"></b></summary><div class="eqlist" id="eqchips" data-which="eq"></div></details>
@@ -992,9 +993,15 @@ const kOf=e=>e>=4?'hard':e===3?'med':'easy';
 const titleOf=f=>String(f.title||'').trim()||autoTitle(f);
 const maxHR=()=>{const m=parseFloat(S.p.maxhr);if(m>120)return {v:m,est:0};const a=parseFloat(S.p.age);if(a>5&&a<100)return {v:Math.round(208-.7*a),est:1};return {v:200,est:1}};
 const z2top=()=>NaN;const z2old=()=>{const m=String(S.p.z2||'').match(/(\d{2,3})\D+(\d{2,3})/)||String(S.p.z2||'').match(/(\d{2,3})/);if(!m)return NaN;return +(m[2]||m[1])};
-const hrEff=l=>{const h=parseFloat(l&&l.hr);if(!(h>40))return 0;const zt=z2top();
-  if(zt>80){if(h<=zt)return 2;const mx=maxHR().v,band=(mx-zt)/3;return h<=zt+band?3:h<=zt+2*band?4:5}
-  const p=h/maxHR().v;return p<.7?1:p<.8?2:p<.87?3:p<.93?4:5};
+/* How hard a run was, the way the big running apps do it: from heart rate first.
+   Zones use heart-rate reserve (Karvonen, as Garmin and Polar do): (avg - resting) / (max - resting). Resting HR is taken as 60 when unknown.
+   Load is Banister's TRIMP (minutes x reserve x 0.64e^(1.92 x reserve)), the formula behind Strava's Relative Effort and TrainingPeaks' hrTSS;
+   it is scaled so an hour at threshold = 100, like TrainingPeaks. Recovery hours grow with that load and with how hard it was, like Garmin's recovery time. */
+const restHR=()=>{const r=parseFloat(S.p.rhr);return r>30&&r<100?r:60};
+const hrRes=l=>{const h=parseFloat(l&&l.hr),M=topHR(),R=restHR();if(!(h>40)||M<=R)return NaN;return Math.max(0,Math.min(1.05,(h-R)/(M-R)))};
+const hrEff=l=>{const x=hrRes(l);if(!isFinite(x))return 0;return x<.6?1:x<.7?2:x<.8?3:x<.9?4:5};
+const hrTSS=l=>{const x=hrRes(l),mn=parseFloat(l&&l.min);if(!isFinite(x)||!(mn>0))return 0;return Math.round(mn*x*.64*Math.exp(1.92*x)/(60*.87*.64*Math.exp(1.92*.87))*100)};
+const hrRec=l=>{const t=hrTSS(l);if(!t)return 0;return Math.max(6,Math.min(96,Math.round(t*.6+[0,0,6,12,24,36][hrEff(l)])))};
 /* heart-rate spikes: the top heart rate in each lap, against the runner's max (typed in, else the highest seen on their imported runs, else from age).
    Average heart rate drags low when the watch runs through rests, so reps are judged by how high they push it. */
 const topHR=()=>{const m=parseFloat(S.p.maxhr);if(m>120)return m;let b=0;for(const k in S.logs)b=Math.max(b,+S.logs[k].pk||0);return b>=165?b:maxHR().v};
@@ -1002,23 +1009,31 @@ const spikeEff=(l,txt)=>{const pk=+l.pk||0;if(!(pk>60))return 0;const M=topHR(),
   const p=pk/M,hot=lx.filter(v=>v>=.9*M).length,warm=lx.filter(v=>v>=.85*M).length;
   const e=p>=.95&&hot>=4?5:p>=.95||(p>=.9&&hot>=2)||warm>=4?4:p>=.85||warm>=2?3:p>=.75?2:1;
   /* one short spike in a run the words call easy (strides at the end) stays easy */
-  return hot<2&&/\b(easy|jog|recovery|shake ?out|strides)\b/i.test(txt||'')?Math.min(e,2):e};
+  if(hot<2&&/\b(easy|jog|recovery|shake ?out|strides)\b/i.test(txt||''))return Math.min(e,2);
+  /* one top reading with no laps backing it up (a watch blip, a sprint finish) doesn't lift a steady run above its average-based zone */
+  const z=hrEff(l);return hot<2&&warm<2&&z?Math.min(e,z):e};
 /* turn an imported run into a workout card: title from the run names (warm-up and cool-down dropped), description from Strava */
 const WUCD=/^(wu|cd|warm[- ]?up|cool[- ]?down|morning run|afternoon run|evening run|lunch run|night run|boredom jog)$/i;
+/* Strava's 1-10 effort slider, read with Strava's own bands: 1-3 easy, 4-6 moderate, 7-9 hard, 10 max. A named workout (tempo, intervals) is never rated below what its words say. */
+const rpeEff=r=>r<=1?1:r<=3?2:r<=6?3:r<=8?4:5;
 function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
   const txt=fixW(names.join(' ')+' '+(l.desc||''));
-  /* effort: what the runner rated, then Strava's 1-10 effort; otherwise the highest of: heart-rate spikes, the workout's words and rep volume, and the effort set for their usual run that day. Heart rate can stay low in short sprints, so it never pulls a workout down. */
+  /* effort: what the runner rated in TrackKick; else heart rate (counted twice) averaged with Strava's 1-10 effort, never below what the workout's words say; otherwise the highest of: heart-rate spikes, the workout's words and rep volume, and the effort set for their usual run that day. Heart rate can stay low in short sprints, so it never pulls a workout down. */
   const fx=day==null?[]:S.fixed.filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
   /* with heart rate, a plain run name ("Saturday run") says nothing about effort, so only real workout words count; heart rate in zone 2 or lower is easy */
   /* laps much quicker than the run's average pace (found on import) are signs of intervals, even when heart rate stays in zone 2 */
   const nRep=String(l.times||'').split(/[ ,]+/).filter(x=>isFinite(parseT(x))).length;
-  const hasHR=parseFloat(l.hr)>40||+l.pk>60,se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||Math.max(se,effGuess(txt,hasHR),fe,se?0:hrEff(l),hasHR?2:0,nRep>=3?3:0),k=kOf(e);
+  const hasHR=parseFloat(l.hr)>40||+l.pk>60,se=spikeEff(l,txt),he=hasHR?Math.max(se,hrEff(l),hrTSS(l)>=150?4:0,hrTSS(l)>=250?5:0):0,wd=Math.max(effGuess(txt,1),nRep>=3?3:0),
+    e=+l.feel||(rp?Math.max(he?Math.round((2*he+rpeEff(rp))/3):rpeEff(rp),wd):0)||Math.max(he,effGuess(txt,hasHR),fe,hasHR?2:0,nRep>=3?3:0),k=kOf(e),rc=recEst(l,e);
   const t=main.length?main.join(' + '):txt.trim()?autoTitle({name:txt,eff:e}):(+l.km>0||+l.min>0?'Your run':'Your workout');
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
   const pace=km>0&&mn>0&&mn/km<15?' ('+paceU(mn*60/km)+')':'';
-  const st=[(km>0?dist(km):'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':+l.erec>0?'recovery about '+l.erec+' h (from Strava Relative Effort '+l.se+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
-  return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),d:String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt,sv:l.src==='Strava'&&l.sid?String(l.sid).split(',')[0]:''}}
-const recDone=(l,e)=>{const r=parseFloat(l.rec);return isFinite(r)?r:+l.erec>0?+l.erec:REC[e]};
+  const st=[(km>0?dist(km):'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':rc.h?'recovery about '+rc.h+' h ('+rc.from+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
+  return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),d:String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt,sv:/Strava/.test(l.src||'')&&l.sid?String(l.sid).split(',')[0]:''}}
+/* recovery: the watch's own number if typed in; else the average of the heart-rate estimate and Strava's Relative Effort estimate */
+function recEst(l,e){const a=hrRec(l),b=+l.erec||0,v=[a,b].filter(x=>x>0);
+  return {h:v.length?Math.round(v.reduce((p,q)=>p+q,0)/v.length):0,from:a&&b?'from heart rate and Strava Relative Effort '+l.se:a?'from heart rate':'from Strava Relative Effort '+l.se}}
+const recDone=(l,e)=>{const r=parseFloat(l.rec);if(isFinite(r))return r;const h=recEst(l,e).h;return h||REC[e]};
 function plan(ws,skip){MPREF=null;
   const days=DAYS.map((n,i)=>{const d=addD(ws,i);return {i,n,d,key:keyOf(d),items:[]}});
   const ev=[];/* {pos,eff,rec,name} */
@@ -1485,7 +1500,7 @@ function render(){
   if(fe&&$(fe)&&fe.match(/^(pb|g)\w+_[hmsf]$/))$(fe).focus();
   $('main').innerHTML=S.p.events.map(e=>`<option value="${e}"${e===S.p.main?' selected':''}>${lblE(e)}</option>`).join('');
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
-  ['meet','maxhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});$('maxhrl').textContent=S.p.maxAuto?'Max HR (from your Strava runs, change it if you know yours)':'Max HR (optional)';
+  ['meet','maxhr','rhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});$('maxhrl').textContent=S.p.maxAuto?'Max HR (from your Strava runs, change it if you know yours)':'Max HR (optional)';
   $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('sickb').classList.toggle('pri',!!S.sickNow);
   $('wu').value=WU();$('du').value=DU();setPlace();setTheme();$('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';
   {const mine=Array.isArray(S.p.eq)?S.p.eq:EQ.map(x=>x[0]),team=Array.isArray(S.p.teq)?S.p.teq:[];
@@ -1730,7 +1745,7 @@ $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)retur
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
-['meet','maxhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='meet')delete S.p.mev;if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+['meet','maxhr','rhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='meet')delete S.p.mev;if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
