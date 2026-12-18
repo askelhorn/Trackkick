@@ -1005,6 +1005,8 @@ const spikeEff=(l,txt)=>{const pk=+l.pk||0;if(!(pk>60))return 0;const M=topHR(),
   return hot<2&&/\b(easy|jog|recovery|shake ?out|strides)\b/i.test(txt||'')?Math.min(e,2):e};
 /* turn an imported run into a workout card: title from the run names (warm-up and cool-down dropped), description from Strava */
 const WUCD=/^(wu|cd|warm[- ]?up|cool[- ]?down|morning run|afternoon run|evening run|lunch run|night run|boredom jog)$/i;
+/* Strava's 1-10 effort slider, read with Strava's own bands: 1-3 easy, 4-6 moderate, 7-9 hard, 10 max. A named workout (tempo, intervals) is never rated below what its words say. */
+const rpeEff=r=>r<=1?1:r<=3?2:r<=6?3:r<=8?4:5;
 function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
   const txt=fixW(names.join(' ')+' '+(l.desc||''));
   /* effort: what the runner rated, then Strava's 1-10 effort; otherwise the highest of: heart-rate spikes, the workout's words and rep volume, and the effort set for their usual run that day. Heart rate can stay low in short sprints, so it never pulls a workout down. */
@@ -1012,7 +1014,7 @@ function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.tr
   /* with heart rate, a plain run name ("Saturday run") says nothing about effort, so only real workout words count; heart rate in zone 2 or lower is easy */
   /* laps much quicker than the run's average pace (found on import) are signs of intervals, even when heart rate stays in zone 2 */
   const nRep=String(l.times||'').split(/[ ,]+/).filter(x=>isFinite(parseT(x))).length;
-  const hasHR=parseFloat(l.hr)>40||+l.pk>60,se=spikeEff(l,txt),e=+l.feel||(rp?Math.min(5,Math.max(1,Math.ceil(rp/2))):0)||Math.max(se,effGuess(txt,hasHR),fe,se?0:hrEff(l),hasHR?2:0,nRep>=3?3:0),k=kOf(e);
+  const hasHR=parseFloat(l.hr)>40||+l.pk>60,se=spikeEff(l,txt),e=+l.feel||(rp?Math.max(rpeEff(rp),effGuess(txt,1)):0)||Math.max(se,effGuess(txt,hasHR),fe,se?0:hrEff(l),hasHR?2:0,nRep>=3?3:0),k=kOf(e);
   const t=main.length?main.join(' + '):txt.trim()?autoTitle({name:txt,eff:e}):(+l.km>0||+l.min>0?'Your run':'Your workout');
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
   const pace=km>0&&mn>0&&mn/km<15?' ('+paceU(mn*60/km)+')':'';
