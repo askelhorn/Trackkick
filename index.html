@@ -262,6 +262,7 @@ var m=window.matchMedia&&matchMedia('(prefers-color-scheme: light)');document.do
         <h4 style="grid-column:1/-1;margin:8px 0 -4px">Your track</h4>
         <div><label for="lapOut">Outdoor track</label><select id="lapOut"><option value="400">400m (standard)</option><option value="402.336">440 yards (402m)</option><option value="350">350m</option><option value="333.33">333m</option><option value="300">300m</option><option value="c">Other length…</option></select><input id="lapOutC" inputmode="decimal" placeholder="Length in metres" aria-label="Outdoor track length in metres" hidden style="margin-top:6px"></div>
         <div><label for="lapIn">Indoor track</label><select id="lapIn"><option value="200">200m (standard)</option><option value="160">160m</option><option value="300">300m</option><option value="c">Other length…</option></select><input id="lapInC" inputmode="decimal" placeholder="Length in metres" aria-label="Indoor track length in metres" hidden style="margin-top:6px"></div>
+        <div style="grid-column:1/-1"><label for="splitBy">Race splits</label><select id="splitBy"><option value="">Each lap (every time you pass the finish line)</option><option value="100">Every 100m</option><option value="200">Every 200m</option><option value="400">Every 400m</option></select></div>
         <p class="hint" style="grid-column:1/-1;margin:0">Lap splits and lap counts use the track you train on.</p>
         <h4 style="grid-column:1/-1;margin:8px 0 -4px">You</h4>
         <div><label for="maxhr" id="maxhrl">Max HR (optional)</label><input id="maxhr" inputmode="numeric" placeholder="From your watch"></div>
@@ -1458,12 +1459,14 @@ function render(){
    $('paces').innerHTML=`<div class="pace"><span>${esc(lblE(e))} goal pace</span><b>${esc(isFinite(g)?(U===1000&&DU()==='mi'?fmt(g/D*1000*MI)+' / mi':fmt(g/D*U)+' / '+(U===1000?'km':U+'m')):'Set a goal below')}</b><span>${esc(isFinite(g)?(isFinite(pb)?(pb>g?fmt(pb-g)+' s to find':'Goal reached'):'First race to come'):'')}</span></div>`+(isFinite(pb)?`<div class="pace"><span>Best</span><b>${esc(fmt(pb))}</b><span>goal ${esc(fmt(g))}</span></div>`:'');
    if(lastEv!==e)selSeg=null;
    $('cues').innerHTML=planOf(e).map((c,n,a)=>{const on=selSeg===null?(n===a.length-1&&c[3]):selSeg===n;return `<li><button class="cue${on?' kick':''}" data-seg="${n}" aria-pressed="${selSeg===n}"><small>${c[0]}–${c[1]}m</small><b>${esc(c[2])}</b><em>${isFinite(g)?esc('at '+c[1]+'m '+fmt(g*splitAt(e,c[1]))):''}</em>${selSeg===n&&TIPS[e]&&TIPS[e][n]?`<span class="tip">${esc(TIPS[e][n])}</span>`:''}</button></li>`}).join('');
-   {const LP=LAPM(),std=LAPSTD(),tl=S.p.indoor||!std?' ('+lapName(LP)+(S.p.indoor?' indoor':'')+' laps)':'';let html='';
-    if((D>400||!std&&D>LP*1.5)&&isFinite(g)){const pts=[];let r=D%LP;if(r<.5||LP-r<.5)r=LP;let m=r;while(m<=D+.5){pts.push(Math.min(m,D));m+=LP}
-      let prev=0;const cells=pts.map((m,n)=>{const t=g*splitAt(e,Math.min(m,D)),lt=t-prev;prev=t;
-        return `<div><small>${m>=D-.5?'Finish':'At '+Math.round(m)+'m'}</small><b>${esc(fmt(t))}</b><i>${n===0&&Math.abs(m-LP)>.5?'':'lap '+esc(fmt(lt))}</i></div>`}).join('');
+   /* splits: each time round to the finish line (where the timer is), first part lap included, or every 100/200/400m (Settings > Your track) */
+   {const LP=LAPM(),std=LAPSTD(),sb=+S.p.splitBy||0,tl=sb?' (every '+sb+'m)':S.p.indoor||!std?' ('+lapName(LP)+(S.p.indoor?' indoor':'')+' laps)':'';let html='';const pts=[];
+    if(sb){for(let m=sb;m<D-.5;m+=sb)pts.push(m);pts.push(D)}else{let r=D%LP;if(r<.5||LP-r<.5)r=LP;let m=r;while(m<=D+.5){pts.push(Math.min(m,D));m+=LP}}
+    if(pts.length>1&&isFinite(g)){
+      let prev=0;const cells=pts.map((m,n)=>{const t=g*splitAt(e,Math.min(m,D)),lt=t-prev,seg=n?m-pts[n-1]:m;prev=t;
+        return `<div><small>${m>=D-.5?'Finish':'At '+Math.round(m)+'m'}</small><b>${esc(fmt(t))}</b><i>${sb?(n?esc(Math.round(seg)+'m '+fmt(lt)):''):n===0&&Math.abs(m-LP)>.5?'':'lap '+esc(fmt(lt))}</i></div>`}).join('');
       /* long races (more than 4 laps) fold the splits away until tapped */
-      html=pts.length>4?`<details class="lapd"${lapOpen?' open':''}><summary>Lap by lap: ${pts.length} laps${tl}</summary><div class="lapg">${cells}</div></details>`:'<h3>Lap by lap'+tl+'</h3>'+cells}
+      html=pts.length>4?`<details class="lapd"${lapOpen?' open':''}><summary>${sb?'Splits: '+pts.length+' points':'Lap by lap: '+pts.length+' laps'}${tl}</summary><div class="lapg">${cells}</div></details>`:'<h3>'+(sb?'Splits':'Lap by lap')+tl+'</h3>'+cells}
     $('laps').innerHTML=html;$('laps').hidden=!html}
    if(lastEv!==e){const fb=$('focusbox');fb.classList.remove('swap');void fb.offsetWidth;fb.classList.add('swap');lastEv=e}}
   const tk=keyOf(today);
@@ -1513,7 +1516,7 @@ function render(){
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
   ['meet','maxhr','rhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});$('maxhrl').textContent=S.p.maxAuto?'Max HR (from your Strava runs, change it if you know yours)':'Max HR (optional)';
   $('sickb').textContent=S.sickNow?"I'm better":"I'm sick";$('sickb').classList.toggle('pri',!!S.sickNow);
-  $('wu').value=WU();$('du').value=DU();setLap();setPlace();setTheme();$('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';
+  $('wu').value=WU();$('du').value=DU();setLap();$('splitBy').value=S.p.splitBy||'';setPlace();setTheme();$('lrw').hidden=!S.p.events.some(e=>DIST(e)>=800);$('lrkm').value=S.p.lrkm||'';
   {const mine=Array.isArray(S.p.eq)?S.p.eq:EQ.map(x=>x[0]),team=Array.isArray(S.p.teq)?S.p.teq:[];
    const box=(a)=>EQ.map(([k,l])=>`<label><input type="checkbox" data-eq="${k}"${a.includes(k)?' checked':''}> ${esc(l)}</label>`).join('');
    const sum=a=>a.length?a.length===EQ.length?'All':a.length+' selected':'None';
@@ -1737,6 +1740,7 @@ $('indoor').onclick=()=>{S.p.indoor=!S.p.indoor;save();render()};
 function setLap(){[['lapOut','400'],['lapIn','200']].forEach(([k,d])=>{const sel=$(k),c=$(k+'C');
   if(sel.value==='c'&&(document.activeElement===c||!c.hidden&&!c.value))return;/* still typing a length */
   const v=S.p[k]||d,known=v!=='c'&&[...sel.options].some(o=>o.value===v);sel.value=known?v:'c';c.hidden=known;if(!known)c.value=v})}
+$('splitBy').addEventListener('change',e=>{S.p.splitBy=e.target.value;save();render()});
 ['lapOut','lapIn'].forEach(k=>{$(k).addEventListener('change',e=>{const v=e.target.value;if(v==='c'){const c=$(k+'C');c.hidden=false;c.value='';c.focus();return}S.p[k]=v;save();render()});
   $(k+'C').addEventListener('change',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));if(!(v>=100&&v<=1000)){say('Type a track length between 100 and 1000 metres.',3000);return}S.p[k]=String(+v.toFixed(2));save();render();say((k==='lapIn'?'Indoor':'Outdoor')+' track set to '+lapName(+v)+'.',2500)})});
 $('seg').addEventListener('click',e=>{const v=e.target.dataset.ev;if(!v)return;ev=v;render()});
