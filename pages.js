@@ -286,7 +286,7 @@ ${is && stIds.has(m.id) ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} b
     if (casual()) return;
     if (e.target.closest('[data-madd]')) { editing = true; drawMeets(); const f = left.querySelector('#mform'); if (f) f.scrollIntoView({ block: 'start' }); return; }
     if (e.target.closest('[data-mcancel]')) { editing = false; drawMeets(); return; }
-    if (e.target.closest('[data-mio]')) { TK.S.p.indoor = !TK.S.p.indoor; TK.save(); TK.render(); drawMeets(); TK.say(TK.S.p.indoor ? 'Indoor track (200 m laps).' : 'Outdoor track (400 m laps).', 3000); return; }
+    if (e.target.closest('[data-mio]')) { TK.S.p.indoor = !TK.S.p.indoor; TK.save(); TK.render(); drawMeets(); TK.say((TK.S.p.indoor ? 'Indoor' : 'Outdoor') + ' track (' + TK.lapName(TK.LAPM()) + ' laps).', 3000); return; }
     const ed = e.target.closest('[data-medit]');
     if (ed) { editing = ed.dataset.medit; drawMeets(); const f = left.querySelector('#mform'); if (f) f.scrollIntoView({ block: 'center' }); return; }
     const d = e.target.closest('[data-mdel]');
