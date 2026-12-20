@@ -146,6 +146,8 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
   const TK = window.TK;
   const meets = () => (Array.isArray(TK.S.meets) ? TK.S.meets : (TK.S.meets = []));
   const today = () => TK.keyOf(new Date());
+  // a new race defaults to the most recent meet day of the last week (people often add results the day after), else today
+  const lastMeet = () => { const t = today(), wk = TK.keyOf(new Date(Date.now() - 7 * 864e5)), c = [TK.S.p.meet, ...(Array.isArray(TK.S.pm) ? TK.S.pm : [])].filter(k => k && k <= t && k >= wk).sort(); return c.length ? c[c.length - 1] : t; };
   const addDays = (k, n) => { const [y, m, d] = k.split('-').map(Number); return TK.keyOf(new Date(y, m - 1, d + n)); };
   const nice = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); };
   const dist = e => (TK.EVS[e] || [0])[0];
@@ -307,7 +309,7 @@ ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(
   function formHTML(E) {
     const main = TK.S.p.main || '400', evs = Object.keys(TK.EVS), ev0 = E ? E.ev : main, io0 = E ? (E.io || 'out') : (TK.S.p.indoor ? 'in' : 'out'), lap0 = E ? lapM(E) : lapM({ io: io0, lap: io0 === 'in' ? TK.S.p.lapIn : TK.S.p.lapOut });
     return `<form class="mform" id="mform"${E ? ` data-eid="${esc(E.id)}"` : ''}>
-<div class="mgrid"><div><label for="mdate">Date</label><input type="date" id="mdate" name="date" value="${E ? E.date : today()}" max="${today()}" required></div>
+<div class="mgrid"><div><label for="mdate">Date</label><input type="date" id="mdate" name="date" value="${E ? E.date : lastMeet()}" max="${today()}" required></div>
 <div><label for="mev">Event</label><select id="mev" name="ev" class="bsel">${evs.map(e => `<option value="${e}"${e === ev0 ? ' selected' : ''}>${esc(TK.lblE(e))}</option>`).join('')}</select></div></div>
 <label for="mio">Track</label><select id="mio" name="io" class="bsel sm">${trackOpts(io0, lap0)}</select><input id="mlapc" inputmode="decimal" placeholder="Track length in metres, e.g. 166" aria-label="Track length in metres" hidden>
 <label for="mname">Meet (optional)</label><input id="mname" name="name" maxlength="60" placeholder="e.g. Truro Indoor Open" value="${esc(E ? E.name : '')}">
