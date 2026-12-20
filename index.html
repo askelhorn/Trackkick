@@ -371,6 +371,7 @@ try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.p)S={...S,...j,
 const EVS={'60':[60,60],'100':[100,100],'200':[200,100],'400':[400,100],'800':[800,200],'1500':[1500,400],'mile':[1609,400],'3000':[3000,400],'5000':[5000,1000]};
 const lblE=e=>e==='mile'?'Mile':e+'m';
 /* meet days already past: ones the runner moved on from (S.pm) and days with races in Meet results */
+function raceDays(){const tk=keyOf(new Date());return [...new Set((Array.isArray(S.meets)?S.meets:[]).map(m=>m&&m.date).filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)&&k<=tk))].sort().reverse()}
 function pastMeets(){const tk=keyOf(new Date()),a=[...(Array.isArray(S.pm)?S.pm:[]),...(Array.isArray(S.meets)?S.meets.map(m=>m&&m.date):[])].filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)&&k<=tk&&k!==S.p.meet);return [...new Set(a)].sort().reverse()}
 function norm(){const p=S.p;
   if(!Array.isArray(p.events)||!p.events.length){const f=p.focus;p.events=['200','400','800'];
@@ -1071,8 +1072,11 @@ function plan(ws,skip){MPREF=null;
     ev.push({pos,eff:e||3,rec:isFinite(r)?r:REC[e||3],show:1,name:FULL[(pos%7+7)%7]+"'s session",log:1})}
   /* the next meet sets the countdown; a past meet (kept when the runner moves on to the next one, or found in their meet results) still makes its own week a meet week, so that day stays a meet day with no workout added */
   const meet0=S.p.meet?parseKey(S.p.meet):null,inWk=d=>d&&d>=ws&&d<addD(ws,7);
+  /* a day with a race in Meet results is surest; a remembered old meet date comes next. A Next meet date already reached with no race saved, in a week that has a raced day, gives way to the raced day. */
   let meet=meet0;
-  if(!inWk(meet0)){const pk=pastMeets().find(k=>{const d=parseKey(k);return d>=addD(ws,-1)&&d<addD(ws,8)});if(pk)meet=parseKey(pk)}
+  {const tk0=keyOf(new Date()),nr=d=>d>=addD(ws,-1)&&d<addD(ws,8),R=raceDays().filter(k=>nr(parseKey(k))),P=pastMeets().filter(k=>nr(parseKey(k)));
+   if(inWk(meet0)){const mk=keyOf(meet0),r=R.filter(k=>inWk(parseKey(k)));if(mk<=tk0&&!raceDays().includes(mk)&&r.length)meet=parseKey(r[0])}
+   else if(R.length||P.length)meet=parseKey(R[0]||P[0])}
   let mi=-1,wo=99;
   if(meet){mi=Math.round((meet-ws)/864e5);if(mi<0||mi>6)mi=-1}
   if(meet0)wo=Math.ceil((meet0-ws)/(7*864e5));
