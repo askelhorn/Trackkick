@@ -370,9 +370,8 @@ let S={p:{events:['200','400','800'],main:'400',second:'800',pb200:'',g200:'24.0
 try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.p)S={...S,...j,p:{...S.p,...j.p}}}catch(e){}
 const EVS={'60':[60,60],'100':[100,100],'200':[200,100],'400':[400,100],'800':[800,200],'1500':[1500,400],'mile':[1609,400],'3000':[3000,400],'5000':[5000,1000]};
 const lblE=e=>e==='mile'?'Mile':e+'m';
-/* meet days already past: ones the runner moved on from (S.pm) and days with races in Meet results */
-function raceDays(){const tk=keyOf(new Date());return [...new Set((Array.isArray(S.meets)?S.meets:[]).map(m=>m&&m.date).filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)&&k<=tk))].sort().reverse()}
-function pastMeets(){const tk=keyOf(new Date()),a=[...(Array.isArray(S.pm)?S.pm:[]),...(Array.isArray(S.meets)?S.meets.map(m=>m&&m.date):[])].filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)&&k<=tk&&k!==S.p.meet);return [...new Set(a)].sort().reverse()}
+/* meet days already past: Next meet dates the runner moved on from (S.pm). Meet results dates don't count: that page is premium, and a typo there shouldn't move a meet. */
+function pastMeets(){const tk=keyOf(new Date()),a=[...(Array.isArray(S.pm)?S.pm:[])].filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)&&k<=tk&&k!==S.p.meet);return [...new Set(a)].sort().reverse()}
 function norm(){const p=S.p;
   if(!Array.isArray(p.events)||!p.events.length){const f=p.focus;p.events=['200','400','800'];
     if(!p.main){p.main=f==='800'?'800':f==='short'?'200':'400';p.second=f==='both'?'800':f==='short'?'400':''}}
@@ -1072,11 +1071,9 @@ function plan(ws,skip){MPREF=null;
     ev.push({pos,eff:e||3,rec:isFinite(r)?r:REC[e||3],show:1,name:FULL[(pos%7+7)%7]+"'s session",log:1})}
   /* the next meet sets the countdown; a past meet (kept when the runner moves on to the next one, or found in their meet results) still makes its own week a meet week, so that day stays a meet day with no workout added */
   const meet0=S.p.meet?parseKey(S.p.meet):null,inWk=d=>d&&d>=ws&&d<addD(ws,7);
-  /* a day with a race in Meet results is surest; a remembered old meet date comes next. A Next meet date already reached with no race saved, in a week that has a raced day, gives way to the raced day. */
+  /* a Next meet date stays a meet day once it has passed (kept in S.pm when the runner moves on to the next meet) */
   let meet=meet0;
-  {const tk0=keyOf(new Date()),nr=d=>d>=addD(ws,-1)&&d<addD(ws,8),R=raceDays().filter(k=>nr(parseKey(k))),P=pastMeets().filter(k=>nr(parseKey(k)));
-   if(inWk(meet0)){const mk=keyOf(meet0),r=R.filter(k=>inWk(parseKey(k)));if(mk<=tk0&&!raceDays().includes(mk)&&r.length)meet=parseKey(r[0])}
-   else if(R.length||P.length)meet=parseKey(R[0]||P[0])}
+  if(!inWk(meet0)){const pk=pastMeets().find(k=>{const d=parseKey(k);return d>=addD(ws,-1)&&d<addD(ws,8)});if(pk)meet=parseKey(pk)}
   let mi=-1,wo=99;
   if(meet){mi=Math.round((meet-ws)/864e5);if(mi<0||mi>6)mi=-1}
   if(meet0)wo=Math.ceil((meet0-ws)/(7*864e5));
@@ -1506,7 +1503,7 @@ function render(){
       <div><label for="gm-${d.key}">Time in minutes</label><input id="gm-${d.key}" name="min" inputmode="numeric" placeholder="e.g. 45" value="${esc(gl?.min||'')}"></div>
       <div style="grid-column:1/-1"><label for="gn-${d.key}">Note</label><input id="gn-${d.key}" name="note" placeholder="e.g. squats felt heavy" value="${esc(gl?.note||'')}"></div></div>
       <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${gl?'<button type="button" data-gdel="'+d.key+'">Remove gym log</button>':''}</div></form>`:'';
-    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}${pl}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${!(S.sick||{})[d.key]&&!d.items.some(x=>x.done)&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
+    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}${pl}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}</div><div class="act"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${!(S.sick||{})[d.key]&&!d.items.some(x=>x.done)&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}${d.i===mi&&d.key<=tk?`<button data-unmeet="${d.key}" class="mb">Not a meet day</button>`:''}${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
     <form class="lg" data-f="${d.key}" ${open?'':'hidden'}><div><label for="t-${d.key}">Rep times (comma between)</label><input id="t-${d.key}" name="times" placeholder="32.4, 32.9, 33.1" value="${esc(lg?.times||'')}"></div>
     <div class="grid2"><div><label for="f-${d.key}">How hard it was (1 to 5)</label><select id="f-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(lg?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
     <div><label for="r-${d.key}">Watch recovery time (hours)</label><input id="r-${d.key}" name="rec" inputmode="numeric" placeholder="e.g. 90" value="${esc(lg?.rec||'')}"></div>
@@ -1784,7 +1781,7 @@ $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)retur
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
-['meet','maxhr','rhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{if(k==='meet'&&S.p.meet&&S.p.meet<keyOf(new Date())&&S.p.meet!==e.target.value.trim()){S.pm=[...new Set([...(Array.isArray(S.pm)?S.pm:[]),S.p.meet])]}S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='meet')delete S.p.mev;if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+['meet','maxhr','rhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{if(k==='meet'&&S.p.meet&&S.p.meet<=keyOf(new Date())&&S.p.meet!==e.target.value.trim()){S.pm=[...new Set([...(Array.isArray(S.pm)?S.pm:[]),S.p.meet])]}S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='meet')delete S.p.mev;if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
@@ -1855,6 +1852,7 @@ $('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const
 $('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;S.fixed=S.fixed.filter(x=>x.id!==id);changed=true;save();render()});
 $('week').addEventListener('keydown',e=>{const o=e.target.closest&&e.target.closest('[data-open]');if(o&&e.target===o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(o.dataset.open)}});
 $('week').addEventListener('click',e=>{
+  const um=e.target.closest('[data-unmeet]');if(um){const k=um.dataset.unmeet;S.pm=(Array.isArray(S.pm)?S.pm:[]).filter(x=>x!==k);if(S.p.meet===k){S.p.meet='';delete S.p.mev}changed=true;save();render();say('That day is no longer a meet day.',3000);return}
   const mk=e.target.closest('[data-miss]');if(mk){const k=mk.dataset.miss;S.miss=S.miss||{};if(S.miss[k])delete S.miss[k];else S.miss[k]=1;changed=true;save();render();return}
   const sk=e.target.closest('[data-swap]');if(sk){const k=sk.dataset.swap;S.swaps=S.swaps||{};S.swaps[k]=(S.swaps[k]||0)+1;save();render();return}
   const k=e.target.dataset.log;if(k){openLog=openLog===k?null:k;render();if(openLog)(/G$/.test(k)?$('g0-'+k.slice(0,-1)):$('t-'+k))?.focus();return}
