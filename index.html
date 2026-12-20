@@ -1046,8 +1046,8 @@ function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.tr
   const km=parseFloat(l.km),mn=parseFloat(l.min),ts=String(l.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);
   const pace=km>0&&mn>0&&mn/km<15?' ('+paceU(mn*60/km)+')':'';
   const st=[(km>0?dist(km):'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':rc.h?'recovery about '+rc.h+' h ('+rc.from+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
-  /* several runs on one day, each with its own Strava comment (l.dsn lines up with the run names) */
-  const pr=Array.isArray(l.dsn)&&l.dsn.length===names.length?names.map((n,i)=>[n,String(l.dsn[i]||'').trim()]).filter(q=>!WUCD.test(q[0])||q[1]):null,parts=pr&&pr.length>1?pr:null;
+  /* several runs on one day, each with its own Strava comment right under it (l.dsm: run name -> its comment) */
+  const dm=l.dsm&&typeof l.dsm==='object'?l.dsm:null,pr=dm?names.map(n=>[n,String(dm[n]||'').trim()]).filter(q=>!WUCD.test(q[0])||q[1]):null,parts=pr&&pr.length>1?pr:null;
   return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),parts,d:parts?'':String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt,sv:/Strava/.test(l.src||'')&&l.sid?String(l.sid).split(',')[0]:''}}
 /* recovery: the watch's own number if typed in; else the average of the heart-rate estimate and Strava's Relative Effort estimate */
 function recEst(l,e){const a=hrRec(l),b=+l.erec||0,v=[a,b].filter(x=>x>0);
