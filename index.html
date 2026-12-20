@@ -370,6 +370,8 @@ let S={p:{events:['200','400','800'],main:'400',second:'800',pb200:'',g200:'24.0
 try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.p)S={...S,...j,p:{...S.p,...j.p}}}catch(e){}
 const EVS={'60':[60,60],'100':[100,100],'200':[200,100],'400':[400,100],'800':[800,200],'1500':[1500,400],'mile':[1609,400],'3000':[3000,400],'5000':[5000,1000]};
 const lblE=e=>e==='mile'?'Mile':e+'m';
+/* meet days already past: ones the runner moved on from (S.pm) and days with races in Meet results */
+function pastMeets(){const tk=keyOf(new Date()),a=[...(Array.isArray(S.pm)?S.pm:[]),...(Array.isArray(S.meets)?S.meets.map(m=>m&&m.date):[])].filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)&&k<=tk&&k!==S.p.meet);return [...new Set(a)].sort().reverse()}
 function norm(){const p=S.p;
   if(!Array.isArray(p.events)||!p.events.length){const f=p.focus;p.events=['200','400','800'];
     if(!p.main){p.main=f==='800'?'800':f==='short'?'200':'400';p.second=f==='both'?'800':f==='short'?'400':''}}
@@ -1067,10 +1069,14 @@ function plan(ws,skip){MPREF=null;
   for(const k in S.logs){const l=S.logs[k];if(k===skip)continue;const pos=Math.round((parseKey(k)-ws)/864e5);if(pos<-6||pos>6)continue;if(DONE[pos])continue;
     const e=Math.max(+l.feel||0,hrEff(l)),r=parseFloat(l.rec);if(!e&&!isFinite(r))continue;
     ev.push({pos,eff:e||3,rec:isFinite(r)?r:REC[e||3],show:1,name:FULL[(pos%7+7)%7]+"'s session",log:1})}
-  const meet=S.p.meet?parseKey(S.p.meet):null;
+  /* the next meet sets the countdown; a past meet (kept when the runner moves on to the next one, or found in their meet results) still makes its own week a meet week, so that day stays a meet day with no workout added */
+  const meet0=S.p.meet?parseKey(S.p.meet):null,inWk=d=>d&&d>=ws&&d<addD(ws,7);
+  let meet=meet0;
+  if(!inWk(meet0)){const pk=pastMeets().find(k=>{const d=parseKey(k);return d>=addD(ws,-1)&&d<addD(ws,8)});if(pk)meet=parseKey(pk)}
   let mi=-1,wo=99;
-  if(meet){mi=Math.round((meet-ws)/864e5);wo=Math.ceil((meet-ws)/(7*864e5));if(mi<0||mi>6)mi=-1}
-  const ph=mi>=0?'race':(meet&&meet<ws)?'build':wo<=3?'sharpen':'build';
+  if(meet){mi=Math.round((meet-ws)/864e5);if(mi<0||mi>6)mi=-1}
+  if(meet0)wo=Math.ceil((meet0-ws)/(7*864e5));
+  const ph=mi>=0?'race':(meet0&&meet0<ws)?'build':wo<=3?'sharpen':'build';
   const WK=Math.round(ws/(7*864e5)),v=WK%2===0?0:1;
   const free=i=>days[i].items.length===0;
   /* meet day with runs already logged: the logged runs take the meet day's place and get its gold bar */
@@ -1774,7 +1780,7 @@ $('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)retur
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
-['meet','maxhr','rhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='meet')delete S.p.mev;if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+['meet','maxhr','rhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{if(k==='meet'&&S.p.meet&&S.p.meet<=keyOf(new Date())&&S.p.meet!==e.target.value.trim()){S.pm=[...new Set([...(Array.isArray(S.pm)?S.pm:[]),S.p.meet])]}S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='meet')delete S.p.mev;if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
