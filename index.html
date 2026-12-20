@@ -533,6 +533,10 @@ w('E','se','700',c=>R(c,1,1,2)+' × 700m at 800 pace, 15 min full rest',(G)=>[['
 w('E','se','Quick 250s',c=>R(c,4,5,6)+' × 250m at about 400 pace, 5 min rest',(G)=>[['each 250',G/800*250*.92]]);
 w('E','se','Quick 150s',c=>R(c,4,6,6)+' × 150m quick and relaxed, 3 min rest',at(150,.88));
 w('E','se','Paired 300s','2 sets of 2 × 300m at 800 pace, 2 min between reps, 10 min between sets',(G)=>[['each 300',G*.375]]);
+/* form under fatigue: only offered when a race said the runner's form broke down (meet results "To work on") */
+W.push({g:'S Q',ty:'se',mf:1,t:'Form 150s',d:c=>R(c,3,4,4)+' × 150m at 90%. The last 50m is all about form: tall hips, loose shoulders, arms driving straight. 6 min rest',tg:at(150,1.05)});
+W.push({g:'Q E M',ty:'se',mf:1,t:'Form 200s',d:c=>R(c,4,5,6)+' × 200m at race pace, 3 min rest. As you tire in the last 50m, keep your form: stay tall, relax your face and shoulders, quick arms',tg:at(200,1)});
+W.push({g:'E M',ty:'se',mf:1,t:'Form 300s and strides',d:c=>R(c,2,3,3)+' × 300m at race pace, 8 min rest. Kick the last 100m holding your form: tall and relaxed, not straining. Then 4 × 80m strides, smooth and tall',tg:at(300,1)});
 w('E','int','600s at 1500 pace',c=>R(c,3,4,5)+' × 600m at 1500 pace, 3 min jog between',(G)=>[['each 600',G*.75*1.1]]);
 w('E','int','200s at 1500 pace',c=>R(c,8,10,12)+' × 200m at 1500 pace, 200m jog between',(G)=>[['each 200',G/4*1.1]]);
 w('E M','tempo','Tempo 1k reps',c=>R(c,3,4,5)+' × 1000m steady-hard, 90 s jog between',(G,D)=>[['each 1000',G/D*1000*(D<1000?1.33:1.2)]]);
@@ -676,7 +680,8 @@ const needsOf=x=>{const t=wText(x),n=[];if(/wicket/i.test(t))n.push('wickets');i
   if(/back squat|front squat|clean|trap-bar|bench press|glute-ham|light bar|back extension|hip thrust|hanging knee|pull-ups/i.test(t))n.push('gym');
   else if(/dumbbell|kettlebell|goblet|push press|\brows\b|romanian deadlift/i.test(t))n.push('db');return n};
 const eqOK=x=>needsOf(x).every(hasEq);
-const listFor=(gr,ty)=>{const code=GC[gr];for(const t of [ty,...(FALL[ty]||[])]){const l=W.filter(x=>x.ty===t&&x.g.split(' ').includes(code)&&eqOK(x));if(l.length)return l}return W.filter(x=>x.ty==='easy')};
+/* mf workouts only come up when a race asked for that kind of work (MPREF matches them) */
+const listFor=(gr,ty)=>{const code=GC[gr];for(const t of [ty,...(FALL[ty]||[])]){const l=W.filter(x=>x.ty===t&&x.g.split(' ').includes(code)&&eqOK(x)&&(!x.mf||(MPREF&&MPREF.test(x.t+' '+(typeof x.d==='string'?x.d:'')))));if(l.length)return l}return W.filter(x=>x.ty==='easy')};
 /* what a runner's own session already covers, so the plan doesn't repeat it */
 /* forgive quick typing: a word one slip away (a swapped, missing, extra or wrong letter) from a training word is read as that word, so "blcoks", "bclocks", "pylos" and "wickts" all count */
 const TW='block blocks wicket wickets hurdle hurdles plyo plyos sprint sprints starts drill drills strides tempo threshold fartlek interval intervals repeats flying flys pickups recovery easy long progression accel acceleration bounds hills'.split(' ');

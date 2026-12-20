@@ -159,6 +159,7 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
     pace: /faded|fade|died|tied up|tying up|went out (?:too )?(?:fast|hard|quick)|too fast|out too quick|pacing|pace was off|blew up|hit the wall|slowed (?:down|a lot)|couldn.?t hold|ran out of gas|struggled at the end|\bpac(?:e|ed|ing)\b|uneven|splits were off/i,
     slowout: /too slow (?:at the )?start|out too slow|went out (?:too )?slow|held back|too much left|had more left|could have gone faster|too conservative/i,
     finish: /no kick|weak finish|bad finish|got passed|passed at the end|last 100|final 100|finish was|no finish/i,
+    form: /\bform\b|technique|posture|sloppy|flail|fell apart|lost (?:my )?shape|ran ugly|leaned back|sat back|over.?strid|heel strik|tense|tight shoulders|shoulders (?:came |went |were )?up|arms (?:were |went |got )?(?:everywhere|across|crossing|wild)/i,
     bend: /bend|curve/i
   };
   // Splits are per lap: 200 m indoors, 400 m outdoors (a 400 or shorter outdoors is split per 200, since it is one lap)
@@ -205,7 +206,7 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
       if (diff < (d === 400 ? 0.5 : d === 800 ? -1 : -3)) return { k: 'slowout', why: `had a lot left at the end (${show})` };
     }
     const t = String(m.bad || '');
-    for (const k of ['start', 'slowout', 'pace', 'finish', 'bend']) if (RX[k].test(t)) return { k, why: '' };
+    for (const k of ['start', 'slowout', 'pace', 'finish', 'form', 'bend']) if (RX[k].test(t)) return { k, why: '' };
     return null;
   }
   const FOCUS_INFO = {
@@ -213,6 +214,7 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
     slowout: { ty: 'race', re: /pace|race-model|broken/i, plan: 'a race-pace session so getting out at goal pace feels normal', tip: 'You had more left: get out a bit quicker and trust your fitness.' },
     start: { ty: 'speed', re: /block|start|accel/i, plan: 'more starts and acceleration work', tip: 'Drive low and push for the first 10 to 20 m before you rise.' },
     finish: { ty: 'se', re: /150|120|250|300|350|500|600|lactic|speed end/i, plan: 'speed endurance to hold your speed to the line', tip: 'Keep your arms driving and your form tall in the last 100 m.' },
+    form: { ty: 'se', re: /\bform\b/i, plan: 'speed endurance reps that train you to hold your form when tired', tip: 'When you kick, stay tall: hips high, shoulders down and loose, arms driving forward and back, not across. You go faster by staying relaxed, not by straining.' },
     bend: { ty: 'race', re: /bend/i, plan: 'bend running', tip: 'Lean into the bend from your ankles and keep your inside arm close.' }
   };
   /* Which races steer the plan: every race from the last 3 months (indoor and outdoor together) that has a problem.
