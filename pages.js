@@ -153,6 +153,19 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
   // Splits like "24, 34", "24.1 / 33.9" or "1:02, 1:12"
   const splitsOf = txt => String(txt || '').split(/[,;\/|]+|\s+(?:then|and)\s+|\s{2,}/i).map(x => parseT(x.trim().replace(/s$/, ''))).filter(x => isFinite(x) && x > 0);
 
+  /* Splits can be typed as each lap's time (22, 26, 27) or as the clock at each pass of the line (22, 48, 1:15).
+     A list that keeps going up and adds up to well over the race time (or ends on it) is clock times: turned into lap times here.
+     When the clock list stops one pass short of the finish, the race time fills in the last lap. */
+  function lapSplits(m) {
+    const sp = splitsOf(m.splits), T = parseT(m.t);
+    const up = sp.length >= 2 && sp.every((x, i) => !i || x > sp[i - 1]);
+    const clock = up && isFinite(T) && (sp.reduce((a, b) => a + b, 0) > T * 1.1 || Math.abs(sp[sp.length - 1] - T) < 1.5);
+    if (!clock) return { sp, clock: null };
+    const c = sp.slice(), n = legs(dist(m.ev), m.io, lapM(m)).length;
+    if (c.length === n - 1 && c[c.length - 1] < T) c.push(T);
+    return { sp: c.map((x, i) => Math.round((i ? x - c[i - 1] : x) * 100) / 100), clock: sp };
+  }
+  const fmtS = x => x < 60 ? x.toFixed(1) : fmtT(Math.round(x * 10) / 10);
   // What the race says to work on. Splits first (two halves), then the runner's own words about what went badly.
   const RX = {
     start: /slow start|bad start|poor start|reaction|(?:the |my |out of the )?blocks|stumbl|got out slow|slow out|false start|start was/i,
@@ -176,7 +189,7 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
   }
   const lapTxt = m => TK.lapName(m);
   // the words in the Splits label: which laps to type in
-  const spWhat = (ev, io, lap) => lap ? (dist(ev) > lap + .5 ? `each ${lapTxt(lap)} lap, every time you pass the finish line${legs(dist(ev), io, lap)[0] !== lap ? ', part lap first' : ''}` : 'each 200 m') : io === 'in' ? 'indoor 200 m laps' : dist(ev) > 400 ? 'outdoor 400 m laps' : 'each 200 m';
+  const spWhat = (ev, io, lap) => lap ? (dist(ev) > lap + .5 ? `every time you pass the finish line on your ${lapTxt(lap)} track${legs(dist(ev), io, lap)[0] !== lap ? ', part lap first' : ''}: lap times or the clock` : 'each 200 m') : io === 'in' ? 'indoor 200 m laps' : dist(ev) > 400 ? 'outdoor 400 m laps' : 'each 200 m';
   /* No splits entered: a typical split pattern for the final time. 400 m: 2nd 200 about 10% slower than the 1st;
      longer races: quickest first lap (the start), even middle laps, a slightly slower last lap. A part lap comes first (1500 m = 300 + 400s). */
   function estSplits(m) {
@@ -191,10 +204,11 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
     const d = dist(ev), L = legs(d, io, lap), n = L.length;
     if (d <= 200) return 'optional';
     const ref = (EV.find(x => x[1] === d) || [0, 0, 0])[2] * 1.1, ex = L.slice(0, 4).map((l, i) => Math.round(ref / d * l * (1 + i * .04)));
-    return lap && d > lap + .5 ? `Each pass of the line, e.g. ${ex.join(', ')}${n > 4 ? ', …' : ''}` : `Each ${L[L.length - 1]} m${io === 'in' ? ' lap' : ''}, e.g. ${ex.join(', ')}${n > 4 ? ', …' : ''}`;
+    if (lap && d > lap + .5) { let c = 0; const ck = ex.slice(0, 3).map(x => fmtT(c += x).replace(/\.00$/, '')); return `e.g. ${ck.join(', ')}… or ${ex.slice(0, 3).join(', ')}…`; }
+    return `Each ${L[L.length - 1]} m${io === 'in' ? ' lap' : ''}, e.g. ${ex.join(', ')}${n > 4 ? ', …' : ''}`;
   }
   function issueOf(m) {
-    const d = dist(m.ev), sp = splitsOf(m.splits), L = legs(d, m.io, lapM(m));
+    const d = dist(m.ev), sp = lapSplits(m).sp, L = legs(d, m.io, lapM(m));
     // compare the second half of the race with the first, when there is a split for every lap
     // (on a track of another length the half-way point can fall inside a lap: that lap's time is shared out by distance)
     if (d >= 400 && L.length >= 2 && sp.length === L.length) {
@@ -272,10 +286,13 @@ ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(
   /* Track choices for a race: the standard indoor and outdoor tracks, the runner's own tracks from Settings when those are
      another length, the length a saved race already has, and "other length" (typed in). Value: "out", "in", "in:166", "in:c". */
   function trackOpts(io0, lap0) {
-    const p = TK.S.p, O = [['out', 'Outdoor (400 m track)'], ['in', 'Indoor (200 m track)']], seen = new Set(['out', 'in']);
-    const add = (io, v) => { v = +v; if (!(v >= 100 && v <= 1000) || Math.abs(v - stdLap(io)) < .01) return; const k = io + ':' + (+v.toFixed(2)); if (seen.has(k)) return; seen.add(k); O.push([k, `${io === 'in' ? 'Indoor' : 'Outdoor'} (${lapTxt(v)} track)`]); };
+    // the same lengths as Settings > Your track, plus the runner's own and the saved race's length if those aren't on the list
+    const p = TK.S.p, G = { out: [['out', 'Outdoor (400 m track)']], in: [['in', 'Indoor (200 m track)']] }, seen = new Set(['out', 'in']);
+    const add = (io, v) => { v = +v; if (!(v >= 100 && v <= 1000) || Math.abs(v - stdLap(io)) < .01) return; const k = io + ':' + (+v.toFixed(2)); if (seen.has(k)) return; seen.add(k); G[io].push([k, `${io === 'in' ? 'Indoor' : 'Outdoor'} (${lapTxt(v)} track)`]); };
+    [402.336, 350, 333.33, 300].forEach(v => add('out', v)); [160, 300].forEach(v => add('in', v));
     add('out', p.lapOut); add('in', p.lapIn); if (lap0) add(io0, lap0);
-    O.push(['out:c', 'Outdoor, other length…'], ['in:c', 'Indoor, other length…']);
+    G.out.push(['out:c', 'Outdoor, other length…']); G.in.push(['in:c', 'Indoor, other length…']);
+    const O = [...G.out, ...G.in];
     const sel = lap0 ? io0 + ':' + (+lap0.toFixed(2)) : io0;
     return O.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
   }
@@ -288,7 +305,7 @@ ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(
     return { io, lap: x >= 100 && x <= 1000 ? (Math.abs(x - stdLap(io)) < .01 ? 0 : +x.toFixed(2)) : NaN };
   }
   function formHTML(E) {
-    const main = TK.S.p.main || '400', evs = Object.keys(TK.EVS), ev0 = E ? E.ev : main, io0 = E ? (E.io || 'out') : (TK.S.p.indoor ? 'in' : 'out'), lap0 = E ? lapM(E) : 0;
+    const main = TK.S.p.main || '400', evs = Object.keys(TK.EVS), ev0 = E ? E.ev : main, io0 = E ? (E.io || 'out') : (TK.S.p.indoor ? 'in' : 'out'), lap0 = E ? lapM(E) : lapM({ io: io0, lap: io0 === 'in' ? TK.S.p.lapIn : TK.S.p.lapOut });
     return `<form class="mform" id="mform"${E ? ` data-eid="${esc(E.id)}"` : ''}>
 <div class="mgrid"><div><label for="mdate">Date</label><input type="date" id="mdate" name="date" value="${E ? E.date : today()}" max="${today()}" required></div>
 <div><label for="mev">Event</label><select id="mev" name="ev" class="bsel">${evs.map(e => `<option value="${e}"${e === ev0 ? ' selected' : ''}>${esc(TK.lblE(e))}</option>`).join('')}</select></div></div>
@@ -314,7 +331,7 @@ ${editing === true ? formHTML(null)
         if (editing === m.id) return formHTML(m);
         const is = issueOf(m), y = m.date.slice(0, 4), k = m.ev + '|' + ioOf(m), isPB = sb.pb[k] && sb.pb[k].id === m.id, isSB = sb.sb[k] && sb.sb[k].id === m.id;
         return `<article class="mres"><div class="mtop"><div><b class="mev">${esc(TK.lblE(m.ev))}</b> <span class="mtime">${esc(fmtT(parseT(m.t)))}</span>${isPB ? '<span class="bdg pb">🏅 PB</span>' : isSB ? '<span class="bdg">SB</span>' : ''}</div><span class="macts"><button type="button" class="linkb" data-medit="${esc(m.id)}">Edit</button><button type="button" class="linkb" data-mdel="${esc(m.id)}">${delArm === m.id ? 'Tap again to delete' : 'Delete'}</button></span></div>
-<p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${lapM(m) ? ' · ' + esc(lapTxt(lapM(m))) + ' track' : ''}${m.name ? ' · ' + esc(m.name) : ''}${splitsOf(m.splits).length ? ' · splits ' + esc(splitsOf(m.splits).map(fmtT).join(', ')) : estSplits(m).length ? ' · estimated splits ≈ ' + esc(estSplits(m).map(x => x < 60 ? x.toFixed(1) : fmtT(Math.round(x * 10) / 10)).join(', ')) : ''}</p>
+<p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${lapM(m) ? ' · ' + esc(lapTxt(lapM(m))) + ' track' : ''}${m.name ? ' · ' + esc(m.name) : ''}${(() => { const q = lapSplits(m); return q.clock ? ' · clock ' + esc(q.clock.map(fmtS).join(', ')) + ' · laps ' + esc(q.sp.map(fmtS).join(', ')) : q.sp.length ? ' · splits ' + esc(q.sp.map(fmtT).join(', ')) : estSplits(m).length ? ' · estimated splits ≈ ' + esc(estSplits(m).map(fmtS).join(', ')) : ''; })()}</p>
 ${m.good ? `<p><span class="mlab ok">Went well</span> ${esc(m.good)}</p>` : ''}${m.bad ? `<p><span class="mlab no">To work on</span> ${esc(m.bad)}</p>` : ''}
 ${issuesOf(m).map(k => `<p class="mtip">💡 ${esc(FOCUS_INFO[k].tip)}</p>`).join('')}
 ${is && stIds.has(m.id) ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next meet.</p>` : st && issuesOf(m).length && m.date >= addDays(today(), -91) ? `<p class="mfoc">Your plan has ${esc(FOCUS_INFO[st.k].plan)} first, since that came up in more of your recent races.</p>` : ''}</article>`;
