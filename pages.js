@@ -163,28 +163,43 @@ ${rows.filter(r => r.road).map(r => `${crow(r)}`).join('')}</div>`;
   };
   // Splits are per lap: 200 m indoors, 400 m outdoors (a 400 or shorter outdoors is split per 200, since it is one lap)
   const segOf = (d, io) => io === 'in' || d <= 400 ? 200 : 400;
+  /* A race can also be on a track of another length (m.lap, metres; e.g. a 166 m indoor track): splits are then each time the
+     runner passes the finish line, part lap first (800 m on 166 m = 136 + 4 x 166). A race no longer than one lap is split per 200 m. */
+  const stdLap = io => io === 'in' ? 200 : 400;
+  const lapM = m => { const v = +(m && m.lap); return v >= 100 && v <= 1000 && Math.abs(v - stdLap(m.io)) > .01 ? v : 0; };
+  function legs(d, io, lap) {
+    let seg = lap && d > lap + .5 ? lap : segOf(d, io), n = Math.floor(d / seg + 1e-6), r = Math.round((d - n * seg) * 10) / 10;
+    if (r < 1) r = 0;
+    const L = []; if (r) L.push(r); for (let i = 0; i < n; i++) L.push(seg);
+    return L;
+  }
+  const lapTxt = m => TK.lapName(m);
+  // the words in the Splits label: which laps to type in
+  const spWhat = (ev, io, lap) => lap ? (dist(ev) > lap + .5 ? `each ${lapTxt(lap)} lap, every time you pass the finish line${legs(dist(ev), io, lap)[0] !== lap ? ', part lap first' : ''}` : 'each 200 m') : io === 'in' ? 'indoor 200 m laps' : dist(ev) > 400 ? 'outdoor 400 m laps' : 'each 200 m';
   /* No splits entered: a typical split pattern for the final time. 400 m: 2nd 200 about 10% slower than the 1st;
      longer races: quickest first lap (the start), even middle laps, a slightly slower last lap. A part lap comes first (1500 m = 300 + 400s). */
   function estSplits(m) {
     const d = dist(m.ev), T = parseT(m.t); if (d < 400 || !isFinite(T) || T <= 0) return [];
-    const seg = segOf(d, m.io), r = d % seg, L = [];
-    if (r) L.push(r); for (let i = 0; i < Math.floor(d / seg); i++) L.push(seg);
+    const L = legs(d, m.io, lapM(m));
     if (L.length < 2) return [];
     const w = L.map((l, i) => l * (L.length === 2 ? (i ? 1.05 : .95) : i === 0 ? .97 : i === L.length - 1 ? 1.02 : 1));
     const sum = w.reduce((a, b) => a + b, 0);
     return w.map(x => T * x / sum);
   }
-  function spHint(ev, io) {
-    const d = dist(ev), seg = segOf(d, io), n = Math.ceil(d / seg);
+  function spHint(ev, io, lap) {
+    const d = dist(ev), L = legs(d, io, lap), n = L.length;
     if (d <= 200) return 'optional';
-    const ref = (EV.find(x => x[1] === d) || [0, 0, 0])[2] * 1.1, ex = Array.from({ length: Math.min(n, 4) }, (_, i) => Math.round(ref / d * Math.min(seg, d - i * seg) * (1 + i * .04)));
-    return `Each ${seg} m${io === 'in' ? ' lap' : ''}, e.g. ${ex.join(', ')}${n > 4 ? ', …' : ''}`;
+    const ref = (EV.find(x => x[1] === d) || [0, 0, 0])[2] * 1.1, ex = L.slice(0, 4).map((l, i) => Math.round(ref / d * l * (1 + i * .04)));
+    return lap && d > lap + .5 ? `Each pass of the line, e.g. ${ex.join(', ')}${n > 4 ? ', …' : ''}` : `Each ${L[L.length - 1]} m${io === 'in' ? ' lap' : ''}, e.g. ${ex.join(', ')}${n > 4 ? ', …' : ''}`;
   }
   function issueOf(m) {
-    const d = dist(m.ev), sp = splitsOf(m.splits), seg = segOf(d, m.io), n = d / seg;
-    // compare the second half of the race with the first, when the splits cover whole laps
-    if (d >= 400 && Number.isInteger(n) && n % 2 === 0 && sp.length === n) {
-      const h = n / 2, a = sp.slice(0, h).reduce((x, y) => x + y, 0), b = sp.slice(h).reduce((x, y) => x + y, 0), diff = b - a;
+    const d = dist(m.ev), sp = splitsOf(m.splits), L = legs(d, m.io, lapM(m));
+    // compare the second half of the race with the first, when there is a split for every lap
+    // (on a track of another length the half-way point can fall inside a lap: that lap's time is shared out by distance)
+    if (d >= 400 && L.length >= 2 && sp.length === L.length) {
+      let a = 0, at = 0;
+      for (let i = 0; i < L.length && at < d / 2 - 1e-6; i++) { const f = Math.min(1, (d / 2 - at) / L[i]); a += sp[i] * f; at += L[i] * f; }
+      const tot = sp.reduce((x, y) => x + y, 0), b = tot - a, diff = b - a;
       const show = sp.length > 2 ? `${fmtT(a)} then ${fmtT(b)} for each half` : `${fmtT(a)} then ${fmtT(b)}`;
       if (diff > (d === 400 ? 4 : d === 800 ? 5 : 8)) return { k: 'pace', why: `faded (${show})` };
       if (diff < (d === 400 ? 0.5 : d === 800 ? -1 : -3)) return { k: 'slowout', why: `had a lot left at the end (${show})` };
@@ -249,15 +264,33 @@ ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(
   }
 
   let editing = false, delArm = '';
+  /* Track choices for a race: the standard indoor and outdoor tracks, the runner's own tracks from Settings when those are
+     another length, the length a saved race already has, and "other length" (typed in). Value: "out", "in", "in:166", "in:c". */
+  function trackOpts(io0, lap0) {
+    const p = TK.S.p, O = [['out', 'Outdoor (400 m track)'], ['in', 'Indoor (200 m track)']], seen = new Set(['out', 'in']);
+    const add = (io, v) => { v = +v; if (!(v >= 100 && v <= 1000) || Math.abs(v - stdLap(io)) < .01) return; const k = io + ':' + (+v.toFixed(2)); if (seen.has(k)) return; seen.add(k); O.push([k, `${io === 'in' ? 'Indoor' : 'Outdoor'} (${lapTxt(v)} track)`]); };
+    add('out', p.lapOut); add('in', p.lapIn); if (lap0) add(io0, lap0);
+    O.push(['out:c', 'Outdoor, other length…'], ['in:c', 'Indoor, other length…']);
+    const sel = lap0 ? io0 + ':' + (+lap0.toFixed(2)) : io0;
+    return O.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  }
+  // what the Track box says now: { io, lap } (lap 0 = standard; NaN = "other length" with no valid number typed yet)
+  function trackNow() {
+    const v = String(left.querySelector('#mio').value), [io, l] = v.split(':');
+    if (!l) return { io, lap: 0 };
+    if (l !== 'c') return { io, lap: +l };
+    const x = parseFloat(String(left.querySelector('#mlapc').value).replace(',', '.'));
+    return { io, lap: x >= 100 && x <= 1000 ? (Math.abs(x - stdLap(io)) < .01 ? 0 : +x.toFixed(2)) : NaN };
+  }
   function formHTML(E) {
-    const main = TK.S.p.main || '400', evs = Object.keys(TK.EVS), ev0 = E ? E.ev : main, io0 = E ? (E.io || 'out') : (TK.S.p.indoor ? 'in' : 'out');
+    const main = TK.S.p.main || '400', evs = Object.keys(TK.EVS), ev0 = E ? E.ev : main, io0 = E ? (E.io || 'out') : (TK.S.p.indoor ? 'in' : 'out'), lap0 = E ? lapM(E) : 0;
     return `<form class="mform" id="mform"${E ? ` data-eid="${esc(E.id)}"` : ''}>
 <div class="mgrid"><div><label for="mdate">Date</label><input type="date" id="mdate" name="date" value="${E ? E.date : today()}" max="${today()}" required></div>
 <div><label for="mev">Event</label><select id="mev" name="ev" class="bsel">${evs.map(e => `<option value="${e}"${e === ev0 ? ' selected' : ''}>${esc(TK.lblE(e))}</option>`).join('')}</select></div></div>
-<label for="mio">Track</label><select id="mio" name="io" class="bsel sm"><option value="out"${io0 === 'out' ? ' selected' : ''}>Outdoor (400 m track)</option><option value="in"${io0 === 'in' ? ' selected' : ''}>Indoor (200 m track)</option></select>
+<label for="mio">Track</label><select id="mio" name="io" class="bsel sm">${trackOpts(io0, lap0)}</select><input id="mlapc" inputmode="decimal" placeholder="Track length in metres, e.g. 166" aria-label="Track length in metres" hidden>
 <label for="mname">Meet (optional)</label><input id="mname" name="name" maxlength="60" placeholder="e.g. Truro Indoor Open" value="${esc(E ? E.name : '')}">
 <label for="mt_s">Time</label><div id="mtw">${tmPick('data-mt name="t"', E ? E.t : '', TK.tmSpec(ev0), 'mt', ev0)}</div>
-<label for="msp">Splits (optional, <span id="msptr">${io0 === 'in' ? 'indoor 200 m laps' : io0 === 'out' && dist(ev0) > 400 ? 'outdoor 400 m laps' : 'each 200 m'}</span>; leave blank and we estimate them)</label><input id="msp" name="splits" maxlength="60" placeholder="${esc(spHint(ev0, io0))}" value="${esc(E ? E.splits : '')}">
+<label for="msp">Splits (optional, <span id="msptr">${esc(spWhat(ev0, io0, lap0))}</span>; leave blank and we estimate them)</label><input id="msp" name="splits" maxlength="80" placeholder="${esc(spHint(ev0, io0, lap0))}" value="${esc(E ? E.splits : '')}">
 <label for="mgood">What went well</label><textarea id="mgood" name="good" rows="2" maxlength="300" placeholder="e.g. strong start, good bend">${esc(E ? E.good : '')}</textarea>
 <label for="mbad">What didn't go well</label><textarea id="mbad" name="bad" rows="2" maxlength="300" placeholder="e.g. slow out of the blocks, faded in the last 100">${esc(E ? E.bad : '')}</textarea>
 <div class="nav"><button type="submit" class="pri">${E ? 'Save changes' : 'Save race'}</button><button type="button" data-mcancel>Cancel</button></div></form>`;
@@ -276,7 +309,7 @@ ${editing === true ? formHTML(null)
         if (editing === m.id) return formHTML(m);
         const is = issueOf(m), y = m.date.slice(0, 4), k = m.ev + '|' + ioOf(m), isPB = sb.pb[k] && sb.pb[k].id === m.id, isSB = sb.sb[k] && sb.sb[k].id === m.id;
         return `<article class="mres"><div class="mtop"><div><b class="mev">${esc(TK.lblE(m.ev))}</b> <span class="mtime">${esc(fmtT(parseT(m.t)))}</span>${isPB ? '<span class="bdg pb">🏅 PB</span>' : isSB ? '<span class="bdg">SB</span>' : ''}</div><span class="macts"><button type="button" class="linkb" data-medit="${esc(m.id)}">Edit</button><button type="button" class="linkb" data-mdel="${esc(m.id)}">${delArm === m.id ? 'Tap again to delete' : 'Delete'}</button></span></div>
-<p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${m.name ? ' · ' + esc(m.name) : ''}${splitsOf(m.splits).length ? ' · splits ' + esc(splitsOf(m.splits).map(fmtT).join(', ')) : estSplits(m).length ? ' · estimated splits ≈ ' + esc(estSplits(m).map(x => x < 60 ? x.toFixed(1) : fmtT(Math.round(x * 10) / 10)).join(', ')) : ''}</p>
+<p class="mmeta">${esc(nice(m.date))}${m.io === 'in' ? ' · indoor' : ''}${lapM(m) ? ' · ' + esc(lapTxt(lapM(m))) + ' track' : ''}${m.name ? ' · ' + esc(m.name) : ''}${splitsOf(m.splits).length ? ' · splits ' + esc(splitsOf(m.splits).map(fmtT).join(', ')) : estSplits(m).length ? ' · estimated splits ≈ ' + esc(estSplits(m).map(x => x < 60 ? x.toFixed(1) : fmtT(Math.round(x * 10) / 10)).join(', ')) : ''}</p>
 ${m.good ? `<p><span class="mlab ok">Went well</span> ${esc(m.good)}</p>` : ''}${m.bad ? `<p><span class="mlab no">To work on</span> ${esc(m.bad)}</p>` : ''}
 ${is && stIds.has(m.id) ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} before your next meet.</p>` : ''}</article>`;
       }).join('') : all.length ? `<p class="lead">No ${io === 'in' ? 'indoor' : 'outdoor'} races yet. Tap ${io === 'in' ? 'Outdoor' : 'Indoor'} to see your ${io === 'in' ? 'outdoor' : 'indoor'} races.</p>` : '<p class="lead">No races yet. Add your first one above.</p>'}</div></div>`;
@@ -297,20 +330,27 @@ ${is && stIds.has(m.id) ? `<p class="mfoc">Plan: ${esc(FOCUS_INFO[is.k].plan)} b
     }
   });
   // the time picker follows the chosen event (sprints show hundredths, longer races minutes)
+  function trackHints() {
+    const ev = left.querySelector('#mev').value, { io, lap } = trackNow(), l = lap || 0;
+    left.querySelector('#msptr').textContent = isNaN(lap) ? 'each lap of your track' : spWhat(ev, io, l);
+    left.querySelector('#msp').placeholder = isNaN(lap) ? 'Type your track length first' : spHint(ev, io, l);
+  }
   left.addEventListener('change', e => {
-    if (e.target.id !== 'mev' && e.target.id !== 'mio') return;
-    const ev = left.querySelector('#mev').value, io = left.querySelector('#mio').value;
-    left.querySelector('#msptr').textContent = io === 'in' ? 'indoor 200 m laps' : dist(ev) > 400 ? 'outdoor 400 m laps' : 'each 200 m';
-    if (e.target.id === 'mev') left.querySelector('#mtw').innerHTML = tmPick('data-mt name="t"', '', TK.tmSpec(ev), 'mt', ev);
-    left.querySelector('#msp').placeholder = spHint(ev, io);
+    if (e.target.id !== 'mev' && e.target.id !== 'mio' && e.target.id !== 'mlapc') return;
+    if (e.target.id === 'mio') { const c = left.querySelector('#mlapc'), oth = /:c$/.test(e.target.value); c.hidden = !oth; if (oth) { c.value = ''; c.focus(); } }
+    if (e.target.id === 'mev') left.querySelector('#mtw').innerHTML = tmPick('data-mt name="t"', '', TK.tmSpec(left.querySelector('#mev').value), 'mt', left.querySelector('#mev').value);
+    trackHints();
   });
+  left.addEventListener('input', e => { if (e.target.id === 'mlapc') trackHints(); });
   left.addEventListener('submit', e => {
     if (e.target.id !== 'mform') return;
     e.preventDefault();
     const fd = new FormData(e.target), t = String(left.querySelector('input[data-mt]').value || ''), tt = parseT(t), ev = String(fd.get('ev'));
     if (!isFinite(tt) || tt <= 0) { TK.say('Pick your time first.', 3000); return; }
+    const tr = trackNow();
+    if (isNaN(tr.lap)) { TK.say('Type your track length (100 to 1000 metres).', 3000); left.querySelector('#mlapc').focus(); return; }
     const E = e.target.dataset.eid ? meets().find(x => x.id === e.target.dataset.eid) : null;
-    const m = { id: E ? E.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: fd.get('io') === 'in' ? 'in' : 'out', name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim(), at: Date.now() };
+    const m = { id: E ? E.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: String(fd.get('date') || today()), ev, t, io: tr.io === 'in' ? 'in' : 'out', ...(tr.lap ? { lap: tr.lap } : {}), name: String(fd.get('name') || '').trim(), splits: String(fd.get('splits') || '').trim(), good: String(fd.get('good') || '').trim(), bad: String(fd.get('bad') || '').trim(), at: Date.now() };
     const p = TK.S.p, old = parseT(p['pb' + ev]);
     if (E && E.pb && E.ev === ev) {
       // this race set the PB: an edited time becomes the PB, unless another race of this event is faster
