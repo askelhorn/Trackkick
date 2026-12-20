@@ -54,8 +54,11 @@
   /* ---------- pages ---------- */
   const css = document.createElement('style');
   css.textContent = `
-.sp{position:fixed;inset:0;z-index:59;background:var(--bg);overflow-y:auto;transition:transform .28s ease;padding:20px 18px 90px;box-sizing:border-box}
+.spwrap{position:fixed;inset:0;z-index:59;overflow:hidden;pointer-events:none}
+.sp{position:absolute;inset:0;pointer-events:auto;background:var(--bg);overflow-y:auto;transition:transform .28s ease;padding:20px 18px 90px;box-sizing:border-box}
 .sp.l{transform:translateX(-100%)}.sp.r{transform:translateX(100%)}.sp.on{transform:none}
+.sp:not(.on){visibility:hidden;pointer-events:none;transition:transform .28s ease,visibility 0s .28s}
+html{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
 .sp h2{font:700 30px/1.1 'Barlow Condensed',sans-serif;margin:6px 0 4px}.sp .prem{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1b1200;background:var(--gold);border-radius:999px;padding:3px 10px}
 .sp .lead{color:var(--mute);margin:6px 0 14px;line-height:1.45}
 .spw{max-width:600px;margin:0 auto}
@@ -82,7 +85,11 @@ body{padding-bottom:64px}`;
 
   const right = document.createElement('section');
   right.className = 'sp r'; right.setAttribute('aria-label', 'Event calculator');
-  document.body.append(left, right);
+  // Both side pages sit inside a fixed, clipped box, so a page waiting off-screen can never make the plan
+  // wider than the phone (iPhones let a finger drag the whole plan sideways and leave it half-slid).
+  const wrap = document.createElement('div');
+  wrap.className = 'spwrap'; wrap.append(left, right);
+  document.body.append(wrap);
 
   const bar = document.createElement('nav');
   bar.className = 'spbar'; bar.setAttribute('aria-label', 'Pages');
