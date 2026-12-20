@@ -1433,8 +1433,8 @@ function streak(){const L=S.logs||{},did=k=>{const l=L[k];return !!l&&(hasRunLog
   let n=0;if(first)for(let i=0;i<730;i++){const k=keyOf(addD(today,-i));if(k<first)break;const t=kind(i);if(t==='no')break;if(t!=='td')n++}
   const dots=[];for(let i=6;i>=0;i--){const d=addD(today,-i),t=first&&keyOf(d)>=first||i===0?kind(i):'';dots.push(`<i class="${t}" title="${esc(d.toLocaleDateString(undefined,{weekday:'long'}))}${t==='ok'?': done':t==='rs'?': rest day':t==='no'?': missed':''}">${t==='ok'?'✓':t==='rs'?'z':esc(DAYS[(d.getDay()+6)%7].slice(0,2))}</i>`)}
   const el=$('streak');el.hidden=false;
-  el.innerHTML=n?`<b>🔥 ${n} day streak</b><div class="stdots" aria-hidden="true">${dots.join('')}</div><small>${did(keyOf(today))?'Today\'s done.<br>':runDay(pday(today))?'Log today\'s run to keep it going.<br>':''}Rest days count too.</small>`
-    :`<b class="z">Start a day streak</b><div class="stdots" aria-hidden="true">${dots.join('')}</div><small>Log or sync a run on your running days. Rest days count too.</small>`}
+  el.innerHTML=n?`<b>🔥 ${n} day streak</b><div class="stdots" aria-hidden="true">${dots.join('')}</div><small>${did(keyOf(today))?'Today\'s done.<br>':runDay(pday(today))?'Log today\'s run to keep it going.<br>':''}Rest days in your plan count too.</small>`
+    :`<b class="z">Start a day streak</b><div class="stdots" aria-hidden="true">${dots.join('')}</div><small>Log or sync a run on your running days. Rest days in your plan count too.</small>`}
 function render(){
   norm();if(!S.p.events.includes(ev))ev=S.p.main;
   const ws=addD(monday(today),off*7);
