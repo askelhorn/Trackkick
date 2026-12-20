@@ -66,15 +66,17 @@
       runs.sort((p, q) => String(p.at || p.date).localeCompare(String(q.at || q.date)));
       // Any day with a new run is rebuilt from all of that day's runs.
       const fresh = new Set(runs.filter(a => a.date && a.date >= cut && !seen.has(a.id)).map(a => a.date));
+      // Once: days of several runs saved before each run kept its own comment are rebuilt, so each comment sits under its run.
+      runs.forEach(a => { const l = a.date && TK.S.logs[a.date]; if (l && !l.dsn && l.src === who && / \+ /.test(l.note || '')) fresh.add(a.date); });
       const pbr = [];
       for (const a of runs) {
         if (!fresh.has(a.date)) continue;
-        const x = by[a.date] || (by[a.date] = { m: 0, s: 0, hrw: 0, hrs: 0, n: [], ds: [], laps: [], ids: [], rpe: 0, se: 0, pk: 0, lx: [] });
+        const x = by[a.date] || (by[a.date] = { m: 0, s: 0, hrw: 0, hrs: 0, n: [], ds: [], dn: [], laps: [], ids: [], rpe: 0, se: 0, pk: 0, lx: [] });
         x.ids.push(a.id); x.m += a.m || 0; x.s += a.s || 0;
         // Best times: the whole run, plus Strava's best efforts inside it (fastest 1 km, mile, 5K...)
         pbr.push({ date: a.date, m: a.m, s: a.s, whole: 1, src: who }, ...(a.be || []).map(b => ({ date: a.date, m: b.m, s: b.s, whole: 0, src: who })));
         if (a.hr && a.s) { x.hrw += a.hr * a.s; x.hrs += a.s; }
-        if (a.name) x.n.push(a.name);
+        if (a.name) { x.n.push(a.name); x.dn.push((a.desc || '').trim()); }
         if (a.desc && a.desc.trim()) x.ds.push(a.desc.trim());
         x.rpe = Math.max(x.rpe, a.rpe || 0); x.se += a.se || 0;
         // Peak heart rate, and the top heart rate of each lap: spikes show hard reps even when rests pull the average down.
@@ -99,13 +101,14 @@
         if (old && !old.per && old.src && old.src !== who && SRC.includes(old.src)) per[old.src] = pick(old);
         per[who] = pick({ ...a, ...ex });
         // A day that only ever came from this service is refreshed whole; a day the runner edited keeps their entries.
-        if (old && old.src === who && !old.mixed) { TK.S.logs[k] = { ...old, ...a, ...ex, desc: x.ds.join('\n'), times: x.laps.length ? x.laps.join(', ') : old.times }; save({ log: k }); }
+        if (old && old.src === who && !old.mixed) { TK.S.logs[k] = { ...old, ...a, ...ex, desc: x.ds.join('\n'), dsn: x.dn, times: x.laps.length ? x.laps.join(', ') : old.times }; save({ log: k }); }
         else {
           mergeLog(k, a);
           const l = TK.S.logs[k];
           if (old) l.mixed = 1;
           for (const q in ex) if (!l[q]) l[q] = ex[q];
           if (x.ds.length && !l.desc) l.desc = x.ds.join('\n');
+          if (!l.dsn) l.dsn = (l.note || '') === a.note ? x.dn : [];
           if (x.laps.length && !l.times) l.times = x.laps.join(', ');
           save({ log: k });
         }
