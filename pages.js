@@ -286,10 +286,13 @@ ${Q.length ? `<p class="sbh">${yr} season bests</p><div class="sbs sbm">${Q.map(
   /* Track choices for a race: the standard indoor and outdoor tracks, the runner's own tracks from Settings when those are
      another length, the length a saved race already has, and "other length" (typed in). Value: "out", "in", "in:166", "in:c". */
   function trackOpts(io0, lap0) {
-    const p = TK.S.p, O = [['out', 'Outdoor (400 m track)'], ['in', 'Indoor (200 m track)']], seen = new Set(['out', 'in']);
-    const add = (io, v) => { v = +v; if (!(v >= 100 && v <= 1000) || Math.abs(v - stdLap(io)) < .01) return; const k = io + ':' + (+v.toFixed(2)); if (seen.has(k)) return; seen.add(k); O.push([k, `${io === 'in' ? 'Indoor' : 'Outdoor'} (${lapTxt(v)} track)`]); };
+    // the same lengths as Settings > Your track, plus the runner's own and the saved race's length if those aren't on the list
+    const p = TK.S.p, G = { out: [['out', 'Outdoor (400 m track)']], in: [['in', 'Indoor (200 m track)']] }, seen = new Set(['out', 'in']);
+    const add = (io, v) => { v = +v; if (!(v >= 100 && v <= 1000) || Math.abs(v - stdLap(io)) < .01) return; const k = io + ':' + (+v.toFixed(2)); if (seen.has(k)) return; seen.add(k); G[io].push([k, `${io === 'in' ? 'Indoor' : 'Outdoor'} (${lapTxt(v)} track)`]); };
+    [402.336, 350, 333.33, 300].forEach(v => add('out', v)); [160, 300].forEach(v => add('in', v));
     add('out', p.lapOut); add('in', p.lapIn); if (lap0) add(io0, lap0);
-    O.push(['out:c', 'Outdoor, other length…'], ['in:c', 'Indoor, other length…']);
+    G.out.push(['out:c', 'Outdoor, other length…']); G.in.push(['in:c', 'Indoor, other length…']);
+    const O = [...G.out, ...G.in];
     const sel = lap0 ? io0 + ':' + (+lap0.toFixed(2)) : io0;
     return O.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
   }
