@@ -1,6 +1,6 @@
 // TrackKick sync server (Cloudflare Worker).
 // Lets a runner connect Strava once; new runs then arrive by webhook and are kept
-// in KV so the app can pull them. It also holds TrackKick accounts (sign in by email link/code or with Strava)
+// in KV so the app can pull them. With the runner's permission it also posts workouts to Strava. It also holds TrackKick accounts (sign in by email link/code or with Strava)
 // and each account's saved plan, and TrackKick Premium (Stripe). Secrets: STRAVA_CLIENT_SECRET, RESEND_API_KEY (sign-in emails),
 // STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (Premium; payments stay off until they are set),
 // GARMIN_CLIENT_ID and GARMIN_CLIENT_SECRET (Garmin Connect sync; off until they are set).
@@ -27,7 +27,7 @@ export default {
       if (p === '/connect') {
         const pair = url.searchParams.get('pair') || '';
         if (!/^[a-z0-9-]{16,80}$/.test(pair)) return new Response('Open this from the TrackKick app.', { status: 400 });
-        const q = new URLSearchParams({ client_id: env.STRAVA_CLIENT_ID, redirect_uri: url.origin + '/callback', response_type: 'code', approval_prompt: 'auto', scope: 'read,activity:read_all', state: pair });
+        const q = new URLSearchParams({ client_id: env.STRAVA_CLIENT_ID, redirect_uri: url.origin + '/callback', response_type: 'code', approval_prompt: 'auto', scope: 'read,activity:read_all,activity:write', state: pair });
         return Response.redirect('https://www.strava.com/oauth/authorize?' + q, 302);
       }
 
@@ -37,7 +37,7 @@ export default {
         const t = await token(env, { grant_type: 'authorization_code', code });
         if (!t.athlete) return page(env, 'Strava could not connect', 'Close this and try again from TrackKick in a minute.');
         const id = String(t.athlete.id);
-        await env.KV.put('tok:' + id, JSON.stringify({ a: t.access_token, r: t.refresh_token, e: t.expires_at }));
+        await env.KV.put('tok:' + id, JSON.stringify({ a: t.access_token, r: t.refresh_token, e: t.expires_at, ...(/activity:write/.test(url.searchParams.get('scope') || '') ? { w: Date.now() } : {}) }));
         const sess = crypto.randomUUID() + crypto.randomUUID().slice(0, 8);
         await env.KV.put('sess:' + sess, id);
         await env.KV.put('pair:' + pair, sess, { expirationTtl: 900 });
@@ -97,7 +97,13 @@ export default {
         let runs = JSON.parse(await env.KV.get('runs:' + id) || '[]');
         // bf5: redo the 3-week import once (bf2 newest-first, bf3 descriptions, bf4 effort and Relative Effort, bf5 peak heart rate).
         if (!id.startsWith('g:') && (!runs.length || !await env.KV.get('bf5:' + id))) { await backfill(env, id); runs = JSON.parse(await env.KV.get('runs:' + id) || '[]'); }
-        return json({ runs });
+        // w: the runner let TrackKick post to Strava (asked for since Dec 2026; earlier connections are read-only until they reconnect)
+        const w = !id.startsWith('g:') && !!(await getJ(env, 'tok:' + id) || {}).w;
+        return json({ runs, w });
+      }
+      if (p.startsWith('/strava/') && req.method === 'POST') {
+        if (!id || id.startsWith('g:')) return json({ error: 'not_connected' }, 401);
+        return await stravaWrite(env, id, p, await req.json().catch(() => ({})), json);
       }
       if (p === '/disconnect' && req.method === 'POST') {
         if (!id) return json({ ok: true });
@@ -125,7 +131,7 @@ async function access(env, id) {
   if (t.e > Date.now() / 1000 + 120) return t.a;
   const n = await token(env, { grant_type: 'refresh_token', refresh_token: t.r });
   if (!n.access_token) return null;
-  await env.KV.put('tok:' + id, JSON.stringify({ a: n.access_token, r: n.refresh_token, e: n.expires_at }));
+  await env.KV.put('tok:' + id, JSON.stringify({ ...t, a: n.access_token, r: n.refresh_token, e: n.expires_at }));
   return n.access_token;
 }
 
@@ -136,11 +142,70 @@ async function sget(env, id, path) {
   return r.ok ? r.json() : null;
 }
 
+/* ---------- posting to Strava ----------
+   /strava/post      a workout logged in TrackKick becomes a new Strava activity (the runner taps Post)
+   /strava/describe  the planned workout goes into the description of a run already on Strava. The app decides whether the run
+                     was that workout; the server never overwrites words that are there, and fills each run once at most. */
+const MADE = 'Logged with TrackKick';
+// The block TrackKick writes into a description. It is taken out again on import, so a plan never comes back as the runner's own comment.
+const FILLED = /Planned workout: [\s\S]*?Planned with TrackKick/;
+const TYPES = ['Run', 'Walk', 'Ride', 'Swim', 'WeightTraining', 'Workout'];
+// Posts from TrackKick are in its log already, so they aren't imported back.
+const ours = a => !!a.manual && String(a.description || '').includes(MADE);
+
+async function ssend(env, id, method, path, form) {
+  const tk = await access(env, id);
+  if (!tk) return { status: 401 };
+  const r = await fetch(API + path, { method, headers: { Authorization: 'Bearer ' + tk, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form).toString() });
+  // Strava says the permission is gone: ask for it again next time.
+  if (r.status === 401 || r.status === 403) { const t = await getJ(env, 'tok:' + id); if (t && t.w) { delete t.w; await putJ(env, 'tok:' + id, t); } }
+  return { status: r.status, body: await r.json().catch(() => ({})) };
+}
+
+async function stravaWrite(env, id, p, b, json) {
+  const t = await getJ(env, 'tok:' + id) || {};
+  if (!t.w) return json({ error: 'no_write' }, 403);
+  const fail = r => r.status === 401 || r.status === 403 ? json({ error: 'no_write' }, 403) : json({ error: r.status === 429 ? 'slow_down' : 'strava', status: r.status }, r.status === 429 ? 429 : 502);
+
+  if (p === '/strava/post') {
+    const name = String(b.name || '').trim().slice(0, 100), start = String(b.start || ''), s = Math.round(+b.s), m = Math.round(+b.m || 0);
+    if (!name || !TYPES.includes(b.type) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(start) || !(s >= 60 && s <= 86400) || !(m >= 0 && m <= 300000)) return json({ error: 'bad_workout' }, 400);
+    // A watch may have put this workout on Strava already: say so before making a second one.
+    if (!b.force) {
+      const list = await sget(env, id, '/athlete/activities?per_page=50');
+      const fam = x => /run/i.test(x) ? 'Run' : /ride/i.test(x) ? 'Ride' : x;
+      const same = Array.isArray(list) && list.find(a => String(a.start_date_local || '').slice(0, 10) === start.slice(0, 10) && fam(a.sport_type || a.type || '') === b.type);
+      if (same) return json({ exists: String(same.name || 'activity').slice(0, 100) });
+    }
+    if (!await limit(env, 'sp:' + id, 20)) return json({ error: 'slow_down' }, 429);
+    const desc = String(b.desc || '').trim().slice(0, 2000);
+    const r = await ssend(env, id, 'POST', '/activities', { name, sport_type: b.type, start_date_local: start + ':00Z', elapsed_time: String(s), description: (desc ? desc + '\n\n' : '') + MADE, ...(m ? { distance: String(m) } : {}), ...(b.only_me ? { visibility: 'only_me' } : {}) });
+    return r.status === 201 || r.status === 200 ? json({ id: String(r.body.id_str || r.body.id || '') }) : fail(r);
+  }
+
+  if (p === '/strava/describe') {
+    const aid = String(b.id || ''), text = String(b.text || '').trim().slice(0, 1500);
+    if (!/^\d{1,20}$/.test(aid) || !text) return json({ error: 'bad_run' }, 400);
+    const seen = await getJ(env, 'dsc:' + id) || [];
+    if (seen.includes(aid)) return json({ skipped: 'done' });
+    const a = await sget(env, id, '/activities/' + aid);
+    if (!a) return json({ error: 'strava' }, 502);
+    // Only runs from when posting was turned on (or the day before), and only an empty description.
+    if (Date.parse(a.start_date) < t.w - 864e5) return json({ skipped: 'old' });
+    if (!isRun(a) || String(a.description || '').trim()) return json({ skipped: 'has_words' });
+    const r = await ssend(env, id, 'PUT', '/activities/' + aid, { description: 'Planned workout: ' + text + '\nPlanned with TrackKick' });
+    if (r.status !== 200) return fail(r);
+    await putJ(env, 'dsc:' + id, [...seen, aid].slice(-200));
+    return json({ ok: true });
+  }
+  return json({ error: 'not_found' }, 404);
+}
+
 // Keep only what TrackKick uses: date, distance, time, heart rate and laps.
 function slim(a) {
   return {
     id: a.id, date: String(a.start_date_local || '').slice(0, 10), at: String(a.start_date_local || ''), name: a.name || '', type: a.sport_type || a.type || '',
-    desc: String(a.description || '').slice(0, 500),
+    desc: String(a.description || '').replace(FILLED, '').trim().slice(0, 500),
     rpe: a.perceived_exertion || 0, se: a.suffer_score || 0,
     m: Math.round(a.distance || 0), s: a.moving_time || a.elapsed_time || 0, hr: a.average_heartrate ? Math.round(a.average_heartrate) : 0,
     mx: a.max_heartrate ? Math.round(a.max_heartrate) : 0,
@@ -166,7 +231,7 @@ async function handle(env, ev) {
     return env.KV.put('runs:' + id, JSON.stringify(runs));
   }
   const a = await sget(env, id, '/activities/' + ev.object_id);
-  if (a && isRun(a)) await store(env, id, slim(a));
+  if (a && isRun(a) && !ours(a)) await store(env, id, slim(a));
 }
 
 // On first connect, pull the last 3 weeks so the current plan fills in.
@@ -181,6 +246,7 @@ async function backfill(env, id) {
   for (const s of newest) {
     if (byId.has(s.id) && byId.get(s.id).mx !== undefined) continue;
     const a = await sget(env, id, '/activities/' + s.id);
+    if (a && ours(a)) continue;
     byId.set(s.id, slim(a || s));
   }
   const runs = [...byId.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, KEEP);
@@ -189,7 +255,7 @@ async function backfill(env, id) {
 }
 
 async function forget(env, id) {
-  await env.KV.delete('tok:' + id); await env.KV.delete('runs:' + id); await env.KV.delete('bf5:' + id);
+  await env.KV.delete('tok:' + id); await env.KV.delete('runs:' + id); await env.KV.delete('bf5:' + id); await env.KV.delete('dsc:' + id);
 }
 
 /* ---------- accounts ----------

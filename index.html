@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797169275">
+<meta name="tk-build" content="1797883179">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1066,7 +1066,7 @@ function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.tr
   const st=[(km>0?dist(km):'')+(km>0&&mn>0?' in ':'')+(mn>0?mn+' min':'')+pace,l.hr&&'avg HR '+l.hr+(+l.pk>0?', peak '+l.pk:''),'effort '+e+'/5',(+l.rec>0?'recovery '+l.rec+' h':rc.h?'recovery about '+rc.h+' h ('+rc.from+')':''),ts.length&&'reps '+ts.map(fmt).join(', ')].filter(Boolean).join(' · ');
   /* several runs on one day, each with its own Strava comment right under it (l.dsm: run name -> its comment) */
   const dm=l.dsm&&typeof l.dsm==='object'?l.dsm:null,pr=dm?names.map(n=>[n,String(dm[n]||'').trim()]).filter(q=>!WUCD.test(q[0])||q[1]):null,parts=pr&&pr.length>1?pr:null;
-  return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),parts,d:parts?'':String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt,sv:/Strava/.test(l.src||'')&&l.sid?String(l.sid).split(',')[0]:''}}
+  return {k,eff:e,t:t.charAt(0).toUpperCase()+t.slice(1),parts,d:parts?'':String(l.desc||'').trim(),pz:st+(l.src?(st?'. ':'')+'From '+l.src+'.':''),mine:1,done:1,txt,sv:/Strava/.test(l.src||'')&&l.sid?String(l.sid).split(',')[0]:l.stp?String(l.stp):''}}
 /* recovery: the watch's own number if typed in; else the average of the heart-rate estimate and Strava's Relative Effort estimate */
 function recEst(l,e){const a=hrRec(l),b=+l.erec||0,v=[a,b].filter(x=>x>0);
   return {h:v.length?Math.round(v.reduce((p,q)=>p+q,0)/v.length):0,from:a&&b?'from heart rate and Strava Relative Effort '+l.se:a?'from heart rate':'from Strava Relative Effort '+l.se}}
@@ -1527,7 +1527,7 @@ function render(){
       <div><label for="gm-${d.key}">Time in minutes</label><input id="gm-${d.key}" name="min" inputmode="numeric" placeholder="e.g. 45" value="${esc(gl?.min||'')}"></div>
       <div style="grid-column:1/-1"><label for="gn-${d.key}">Note</label><input id="gn-${d.key}" name="note" placeholder="e.g. squats felt heavy" value="${esc(gl?.note||'')}"></div></div>
       <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${gl?'<button type="button" data-gdel="'+d.key+'">Remove gym log</button>':''}</div></form>`:'';
-    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}${pl}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}</div><div class="act">${quickOf(d,lg,tk)?`<button data-quick="${d.key}" class="pri" title="Mark this workout done, as planned">✓ Quick log</button>`:''}<button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${!(S.sick||{})[d.key]&&!d.items.some(x=>x.done)&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}${d.i===mi&&d.key<=tk?`<button data-unmeet="${d.key}" class="mb">Not a meet day</button>`:''}${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
+    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}${pl}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}</div><div class="act">${quickOf(d,lg,tk)?`<button data-quick="${d.key}" class="pri" title="Mark this workout done, as planned">✓ Quick log</button>`:''}<button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${!(S.sick||{})[d.key]&&!d.items.some(x=>x.done)&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}${d.i===mi&&d.key<=tk?`<button data-unmeet="${d.key}" class="mb">Not a meet day</button>`:''}${window.TK&&TK.stBtn?TK.stBtn(d.key,lg):''}${lift?`<button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>`:''}</div>
     <form class="lg" data-f="${d.key}" ${open?'':'hidden'}><div><label for="t-${d.key}">Rep times (comma between)</label><input id="t-${d.key}" name="times" placeholder="32.4, 32.9, 33.1" value="${esc(lg?.times||'')}"></div>
     <div class="grid2"><div><label for="f-${d.key}">How hard it was (1 to 5)</label><select id="f-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(lg?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
     <div><label for="r-${d.key}">Watch recovery time (hours)</label><input id="r-${d.key}" name="rec" inputmode="numeric" placeholder="e.g. 90" value="${esc(lg?.rec||'')}"></div>
@@ -1652,7 +1652,10 @@ function findArr(x,d=0){if(d>4||x==null)return null;if(typeof x==='string'){try{
   if(typeof x==='object'){for(const k in x){const r=findArr(x[k],d+1);if(r)return r}}return null}
 function mergeLog(key,a){const l={...(S.logs[key]||{})};
   if(!l.km&&a.km)l.km=a.km;if(!l.min&&a.min)l.min=a.min;if(!l.hr&&a.hr)l.hr=a.hr;if(!l.note&&a.note)l.note=a.note;l.src=a.src;l.saved=l.saved||Date.now();S.logs[key]=l;save({log:key})}
-window.TK={get S(){return S},LAPM,lapName,mergeLog,render,say,save,keyOf,fmt,$,tmPick,parseT,tmSpec,EVS,lblE,
+window.TK={get S(){return S},hasRunLog,hrEff,effGuess:t=>effGuess(t,1),tgL,lvOf,
+  /* the workouts TrackKick planned for a day (not the runner's own usual runs), as if nothing had been logged that day: the same ones shown as "Planned for this day" */
+  planned(key){const d=plan(monday(parseKey(key)),key).days.find(z=>z.key===key);return d?d.items.filter(x=>!x.mine&&!x.done&&!x.missed&&!x.sick&&x.struck==null&&!x.lift&&!['rest','race','off','lift'].includes(x.k)):[]},
+  LAPM,lapName,mergeLog,render,say,save,keyOf,fmt,$,tmPick,parseT,tmSpec,EVS,lblE,
   /* account.js: put a whole saved plan in place (from the TrackKick account) */
   setS(d){S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}};
 /* moving to trackkick.ca: the old app copies a link holding this phone's plan (and its Strava connection) in the part after #, which is never sent to any server.
@@ -1904,11 +1907,11 @@ $('week').addEventListener('change',async e=>{const k=e.target.dataset.file;if(!
     say('Filled from '+f.name+'. Check the numbers, then tap Save.')}catch(err){say('That file could not be read. Use a GPX or TCX export.')}});
 $('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;const fd=new FormData(f);
   if(f.dataset.g){const k=f.dataset.g,ex={};f.querySelectorAll('[data-n]').forEach(i=>{let v=i.value.trim();if(/^\d+(\.\d+)?$/.test(v))v+=' '+WU();if(v)ex[i.dataset.n]=v});
-    S.logs[k]={...(S.logs[k]||{}),gym:{ex,feel:String(fd.get('feel')||''),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()}};
+    S.logs[k]={...(S.logs[k]||{}),gym:{...(S.logs[k]?.gym?.stp?{stp:S.logs[k].gym.stp}:{}),ex,feel:String(fd.get('feel')||''),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()}};
     openLog=null;changed=true;save({log:k});render();return}
   const k=f.dataset.f;
   const o0=S.logs[k]||{};
-  S.logs[k]={...(o0.gym?{gym:o0.gym}:{}),...(o0.src?{src:o0.src,mixed:1}:{}),...(o0.desc?{desc:o0.desc}:{}),...Object.fromEntries(['rpe','se','erec','pk','lx','sid'].filter(q=>o0[q]).map(q=>[q,o0[q]])),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:(v=>DU()==='mi'&&+v>0?String(+(v*MI).toFixed(2)):v)(String(fd.get('km')||'').trim()),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
+  S.logs[k]={...(o0.gym?{gym:o0.gym}:{}),...(o0.src?{src:o0.src,mixed:1}:{}),...(o0.desc?{desc:o0.desc}:{}),...Object.fromEntries(['rpe','se','erec','pk','lx','sid','stp'].filter(q=>o0[q]).map(q=>[q,o0[q]])),times:String(fd.get('times')||'').trim(),feel:String(fd.get('feel')||''),rec:String(fd.get('rec')||'').trim(),hr:String(fd.get('hr')||'').trim(),km:(v=>DU()==='mi'&&+v>0?String(+(v*MI).toFixed(2)):v)(String(fd.get('km')||'').trim()),min:String(fd.get('min')||'').trim(),note:String(fd.get('note')||'').trim(),saved:Date.now()};
   {const l=S.logs[k],m=(parseFloat(l.km)||0)*1000,tm=String(l.times||'').split(/[,;\/]+/).map(x=>parseT(x.trim())).filter(x=>isFinite(x)&&x>0),mn=String(l.min||'');
    /* a logged run at a set distance can be a new best: one rep time is the run's time; "4:30" in minutes is exact; whole minutes only count from 3 km up */
    const s=tm.length===1?tm[0]:mn.includes(':')?parseT(mn):m>=2900&&parseFloat(mn)>0?parseFloat(mn)*60:NaN;
