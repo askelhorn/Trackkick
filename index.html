@@ -377,7 +377,11 @@ function norm(){const p=S.p;
     if(!p.main){p.main=f==='800'?'800':f==='short'?'200':'400';p.second=f==='both'?'800':f==='short'?'400':''}}
   p.events=p.events.filter(e=>EVS[e]);if(!p.events.length)p.events=['400'];
   if(!p.events.includes(p.main))p.main=p.events[0];
-  if(p.second&&(!p.events.includes(p.second)||p.second===p.main))p.second='';}
+  if(p.second&&(!p.events.includes(p.second)||p.second===p.main))p.second='';
+  /* once: before Dec 20 2026 an old Next meet date was forgotten when the runner changed it. Bring back recent past meets from logged races (a run named like "800m Moncton"), so they stay meet days; "Not a meet day" removes one. */
+  if(!S.pmv&&S.logs&&Object.keys(S.logs).length){S.pmv=1;const tk=keyOf(new Date()),cut=keyOf(new Date(Date.now()-60*864e5)),RX=/^(55|60|100|150|200|300|400|500|600|800|1000|1500|1600|3000|5000)\s?m\b(?!.*(\d\s*[x×]|reps?\b|repeats?|intervals?|tempo|strides?|drills?|fly|flying|hills?|splits?|pace|easy))\s*\S/i;
+    const add=Object.keys(S.logs).filter(k=>k>=cut&&k<tk&&k!==p.meet&&String(S.logs[k].note||'').split(' + ').some(n=>RX.test(n.trim())));
+    if(add.length)S.pm=[...new Set([...(Array.isArray(S.pm)?S.pm:[]),...add])]}}
 norm();
 let lastEv=null,selSeg=null,lapOpen=false;
 const PLANS={'60':[[0,20,'Drive out low'],[20,40,'Rise and accelerate'],[40,60,'Top speed, run through the line',1]],
