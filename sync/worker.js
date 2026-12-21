@@ -358,23 +358,27 @@ async function stripe(env, path, form, method) {
   if (!r.ok) throw new Error((j.error && j.error.message) || 'stripe ' + r.status);
   return j;
 }
-const isPrem = s => !!s && ['active', 'trialing', 'past_due'].includes(s.status) && (!s.end || s.end * 1000 > Date.now() - 3 * 864e5);
+// Test and live Stripe keep separate customers and subscriptions: a test subscription must not unlock Premium
+// once the live key is in, and a test customer id or test trial must not block a live checkout.
+const liveKey = env => /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || '');
+const isPrem = (s, live) => !!s && !!s.live === !!live && ['active', 'trialing', 'past_due'].includes(s.status) && (!s.end || s.end * 1000 > Date.now() - 3 * 864e5);
+const cusF = live => live ? 'cusL' : 'cus', trialF = live => live ? 'trialUsedL' : 'trialUsed';
 
 async function pay(req, env, url, p, json) {
-  const on = !!env.STRIPE_SECRET_KEY;
+  const on = !!env.STRIPE_SECRET_KEY, live = liveKey(env);
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   const uid = tok && await env.KV.get('as:' + tok);
   if (p === '/pay/status') {
     if (!on || !uid) return json({ on, signedIn: !!uid, premium: false, plans: { month: 2.99, year: 25, trial: TRIAL_DAYS } });
     const st = await getJ(env, 'prem:' + uid), u = await getJ(env, 'u:' + uid) || {};
-    return json({ on, signedIn: true, premium: isPrem(st), status: st ? st.status : '', end: st ? st.end : 0, plan: st ? st.plan : '', cancel: !!(st && st.cancel), trialUsed: !!u.trialUsed, plans: { month: 2.99, year: 25, trial: TRIAL_DAYS } });
+    return json({ on, signedIn: true, premium: isPrem(st, live), status: st && !!st.live === live ? st.status : '', end: st ? st.end : 0, plan: st ? st.plan : '', cancel: !!(st && st.cancel), trialUsed: !!u[trialF(live)], plans: { month: 2.99, year: 25, trial: TRIAL_DAYS } });
   }
   if (!on) return json({ error: 'payments_off' }, 503);
   if (!uid) return json({ error: 'signed_out' }, 401);
   const u = await getJ(env, 'u:' + uid) || {};
   if (p === '/pay/checkout' && req.method === 'POST') {
     const body = await req.json().catch(() => ({})), plan = PLANS[body.plan] ? body.plan : 'month', P = PLANS[plan];
-    if (isPrem(await getJ(env, 'prem:' + uid))) return json({ error: 'already' }, 409);
+    if (isPrem(await getJ(env, 'prem:' + uid), live)) return json({ error: 'already' }, 409);
     const app = env.APP_URL.replace(/\/$/, '');
     const f = {
       mode: 'subscription', client_reference_id: uid, 'metadata[uid]': uid, 'subscription_data[metadata][uid]': uid,
@@ -382,14 +386,14 @@ async function pay(req, env, url, p, json) {
       'line_items[0][price_data][recurring][interval]': P.interval, 'line_items[0][price_data][product_data][name]': 'TrackKick Premium',
       success_url: app + '/#paid=1', cancel_url: app + '/#paid=0', allow_promotion_codes: 'true'
     };
-    if (!u.trialUsed) f['subscription_data[trial_period_days]'] = String(TRIAL_DAYS);
-    if (u.cus) f.customer = u.cus; else if (u.email) f.customer_email = u.email;
+    if (!u[trialF(live)]) f['subscription_data[trial_period_days]'] = String(TRIAL_DAYS);
+    if (u[cusF(live)]) f.customer = u[cusF(live)]; else if (u.email) f.customer_email = u.email;
     const s = await stripe(env, 'checkout/sessions', f);
     return json({ url: s.url });
   }
   if (p === '/pay/portal' && req.method === 'POST') {
-    if (!u.cus) return json({ error: 'no_customer' }, 404);
-    const s = await stripe(env, 'billing_portal/sessions', { customer: u.cus, return_url: env.APP_URL });
+    if (!u[cusF(live)]) return json({ error: 'no_customer' }, 404);
+    const s = await stripe(env, 'billing_portal/sessions', { customer: u[cusF(live)], return_url: env.APP_URL });
     return json({ url: s.url });
   }
   return null;
@@ -411,7 +415,7 @@ async function stripeHook(req, env) {
     const uid = o.client_reference_id || (o.metadata && o.metadata.uid);
     if (uid && o.customer) {
       await env.KV.put('cus:' + o.customer, uid);
-      const u = await getJ(env, 'u:' + uid) || {}; u.cus = o.customer; u.trialUsed = true; await putJ(env, 'u:' + uid, u);
+      const u = await getJ(env, 'u:' + uid) || {}; u[cusF(ev.livemode)] = o.customer; u[trialF(ev.livemode)] = true; await putJ(env, 'u:' + uid, u);
       if (o.subscription) await saveSub(env, uid, await stripe(env, 'subscriptions/' + o.subscription));
     }
   }
@@ -425,7 +429,7 @@ async function saveSub(env, uid, sub) {
   const it = sub.items && sub.items.data && sub.items.data[0] || {};
   const end = it.current_period_end || sub.current_period_end || sub.trial_end || 0;
   const iv = (it.price && it.price.recurring && it.price.recurring.interval) || (it.plan && it.plan.interval) || '';
-  await putJ(env, 'prem:' + uid, { status: sub.status, end, plan: iv, cancel: !!sub.cancel_at_period_end, sub: sub.id, at: Date.now() });
+  await putJ(env, 'prem:' + uid, { status: sub.status, end, plan: iv, cancel: !!sub.cancel_at_period_end, sub: sub.id, live: !!sub.livemode, at: Date.now() });
 }
 
 /* ---------- Garmin Connect ----------
