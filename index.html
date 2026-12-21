@@ -434,12 +434,12 @@ w('S','tempo','Tempo 100s on grass',c=>R(c,6,10,12)+' × 100m at about 70%, walk
 w('S Q','tempo','Tempo 200s',c=>R(c,4,6,8)+' × 200m at about 70%, walk 200m between');
 w('S','tempo','Grass circuit','10 × 100m at 65–70% on grass, with 10 push-ups or 15 sit-ups between each');
 w('S Q','tempo','Tempo ladder','100, 200, 300, 200, 100m at about 70%, walk the same distance between');
-w('S','light','Drills and mobility','A-skips, B-skips, high knees, hurdle mobility, then 4 × 60m relaxed strides');
+w('S Q','light','Drills and mobility','A-skips, B-skips, high knees, hurdle mobility, then 4 × 60m relaxed strides');
 w('S','light','Plyos and core','Pogo jumps 3 × 20, bounds 4 × 20m, box jumps 3 × 5, then a 10 min plank circuit');
 w('S','light','Med ball and strides','Med ball throws 3 × 8 each way (overhead, chest, rotational), then 6 × 60m strides');
-w('S','light','Easy bike or pool + drills','20 min easy bike or pool running, then drills and 6 × 50m relaxed strides');
-w('S','light','Grass jog and mobility','15 min easy jog on grass, 10 min hips and ankle mobility, 4 × 60m strides');
-w('S','light','Recovery jog and drills','15–20 min easy jog, drills, 6 × 60m strides');
+w('S Q','light','Easy bike or pool + drills','20 min easy bike or pool running, then drills and 6 × 50m relaxed strides');
+w('S Q','light','Grass jog and mobility','15 min easy jog on grass, 10 min hips and ankle mobility, 4 × 60m strides');
+w('S Q','light','Recovery jog and drills','15–20 min easy jog, drills, 6 × 60m strides');
 /* ----- 400 ----- */
 w('Q','se','300s at 400 pace',c=>R(c,2,2,3)+' × 300m, 8–10 min full rest',(G)=>[['each 300',G*.75]]);
 w('Q','se','500, 300, 200 broken','500m, 8 min rest, 300m, 6 min rest, 200m. All quick',(G)=>[['500',G*1.3],['300',G*.75],['200',G*.48]]);
@@ -513,7 +513,7 @@ w('S','tempo','Tempo with core','2 sets of 6 × 100m at 70%, walk back. 60 s pla
 w('S','tempo','Straights and bends','2 laps: run the straights at 70%, walk the bends. 3 min rest, then 2 more laps');
 /* sprint easy days */
 w('S','light','Hurdle walkovers and strides','10 min easy jog, hurdle walkovers 3 × 6 hurdles each leg, then 6 × 60m strides');
-w('S','light','Foam roll and strides','10 min foam rolling, 10 min easy jog, drills, 4 × 80m strides');
+w('S Q','light','Foam roll and strides','10 min foam rolling, 10 min easy jog, drills, 4 × 80m strides');
 /* 400 */
 w('Q','se','450s',c=>R(c,1,2,2)+' × 450m at 90% of 400 pace, 15 min full rest',(G)=>[['each 450',G*1.125*1.08]]);
 w('Q','se','Short-rest 150s','2 sets of 3 × 150m at 400 pace, 90 s between reps, 8 min between sets',(G)=>[['each 150',G*.375]]);
@@ -607,7 +607,19 @@ w('M','easy','Easy run + drills','35 min easy, then drills and 6 × 100m strides
 w('L','easy','Easy run','40–50 min easy (about 8–10 km), then 4 strides');
 w('L','easy','Easy run on trails','40–50 min easy on soft ground, then 4 strides');
 w('L','easy','Easy double','Two easy runs, 25 min each, morning and evening');
-w('E M L','easy','Recovery run','30 min very easy, no watch pace. Just loosen up');
+w('E M L','rec','Recovery run','30 min very easy, no watch pace. Just loosen up');
+w('E M L','rec','Recovery jog + mobility','20–30 min very easy jog, then 10 min hips, calves and hamstrings mobility');
+w('E M L','rec','Easy cross-training','30–40 min easy on a bike, in the pool or on an elliptical. Fitness with no pounding');
+w('E M L','rec','Short shakeout + strides','20 min very easy, then 4 × 15 s relaxed strides. Short and loose');
+w('C','rec','Walk and stretch','30–40 min brisk walk, then 10 min stretching for hips, calves and hamstrings');
+w('C','rec','Short easy jog','15–20 min very easy jog or run-walk. Just loosen up');
+/* ----- extensive tempo: the sprinter's and 400 runner's "low day" (Charlie Francis high-low). Runs at 65–70%,
+   short rest, builds aerobic fitness and recovery without draining speed. Easy (2/5), not a hard day. ----- */
+w('S Q','xt','Extensive tempo 100s',c=>R(c,8,10,14)+' × 100m at 65–70% on grass, walk 50m between. Smooth and relaxed, never straining');
+w('S Q','xt','Easy tempo 200s',c=>R(c,4,6,8)+' × 200m at 65–70%, walk 100m between');
+w('S Q','xt','Tempo and core','2 sets of 6 × 100m at 65–70%, walk back. 10 push-ups and 15 sit-ups after each rep');
+w('S Q','xt','Bike tempo','20–25 min on a bike: 1 min steady, 1 min easy. Same aerobic work with no pounding, then 4 × 60m strides');
+w('Q','xt','Tempo 300s on grass',c=>R(c,3,4,5)+' × 300m at 65–70% on grass, walk 100m between');
 /* ----- longer easy day ----- */
 w('Q','long','Longer easy run','30–40 min easy (about 6 km)');
 w('Q','long','Easy run on trails','35–40 min easy on soft ground');
@@ -636,7 +648,7 @@ w('C','race','Strong finish','20 min easy, then the last 5 min at a strong effor
 w('C','easy','Easy run','20–30 min at a chatty pace. Walk breaks are fine');
 w('C','easy','Easy run + strides','20–25 min easy, then 4 × 15 seconds a little quicker, staying relaxed');
 w('C','easy','Run-walk','30 min: 4 min easy running, 1 min walking, repeat');
-w('C','easy','Easy bike, swim or walk','30 min easy on a bike, in the pool or a brisk walk. Keeps you fit with no pounding');
+w('C','rec','Easy bike, swim or walk','30 min easy on a bike, in the pool or a brisk walk. Keeps you fit with no pounding');
 w('C','long','Longer easy run','35–50 min at a chatty pace');
 w('C','long','Long run-walk','45 min: 8 min easy running, 1 min walking, repeat');
 w('C','long','Park or trail run','40 min easy on grass or trails');
@@ -665,15 +677,15 @@ w('Y','long','Easy fartlek','30 min easy with 6 × 30 s a bit quicker, still rel
 const GC={sprint:'S','400':'Q','800':'E',mid:'M',dist:'L',fit:'C',kid:'K',teen:'Y',senior:'O'};
 /* Weekly template per runner type: hard sessions by phase, a medium day, what easy days are, and the longer day. */
 const TPL={
- s100:{build:['speed','speed'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',long:null,lift:{build:3,sharpen:2,race:1}},
- sprint:{build:['speed','se'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',long:null,lift:{build:3,sharpen:2,race:1}},
- '400':{build:['se','speed'],sharpen:['se','race'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:2,sharpen:2,race:1}},
- '800':{build:['race','int'],sharpen:['race','se'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:1}},
- mid:{build:['int','race'],sharpen:['race','int'],race:['race'],med:'hill',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:0}},
- dist:{build:['int','tempo'],sharpen:['int','race'],race:['race'],med:'hill',easy:'easy',long:'long',lift:{build:2,sharpen:1,race:0}},
- fit:{build:['int','hill'],sharpen:['int','race'],race:['race'],med:'tempo',easy:'easy',long:'long',lift:{build:1,sharpen:1,race:0}},
+ s100:{build:['speed','speed'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',ez:['xt'],lo:'light',long:null,lift:{build:3,sharpen:2,race:1}},
+ sprint:{build:['speed','se'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'light',ez:['xt'],lo:'light',long:null,lift:{build:3,sharpen:2,race:1}},
+ '400':{build:['se','speed'],sharpen:['se','race'],race:['race'],med:'tempo',easy:'easy',ez:['xt','easy'],lo:'light',long:'long',lift:{build:2,sharpen:2,race:1}},
+ '800':{build:['race','int'],sharpen:['race','se'],race:['race'],med:'tempo',easy:'easy',ez:['easy'],lo:'rec',long:'long',lift:{build:2,sharpen:1,race:1}},
+ mid:{build:['int','race'],sharpen:['race','int'],race:['race'],med:'hill',easy:'easy',ez:['easy'],lo:'rec',long:'long',lift:{build:2,sharpen:1,race:0}},
+ dist:{build:['int','tempo'],sharpen:['int','race'],race:['race'],med:'hill',easy:'easy',ez:['easy'],lo:'rec',long:'long',lift:{build:2,sharpen:1,race:0}},
+ fit:{build:['int','hill'],sharpen:['int','race'],race:['race'],med:'tempo',easy:'easy',ez:['easy'],lo:'rec',long:'long',lift:{build:1,sharpen:1,race:0}},
  kid:{build:['speed','hill'],sharpen:['speed','race'],race:['race'],med:'tempo',easy:'easy',long:null,lift:{build:0,sharpen:0,race:0}}};
-const FALL={lift:['lift'],speed:['se','race'],se:['race','speed'],race:['se','int'],int:['race','tempo'],tempo:['int','hill'],hill:['tempo','int'],light:['easy'],easy:['light'],long:['easy']};
+const FALL={lift:['lift'],speed:['se','race'],se:['race','speed'],race:['se','int'],int:['race','tempo'],tempo:['int','hill'],hill:['tempo','int'],light:['rec','easy'],rec:['light','easy'],xt:['light','easy'],easy:['light'],long:['easy']};
 /* equipment: workouts that need something the runner doesn't have are left out (no answer yet = everything available) */
 const EQ=[['gym','Full gym'],['db','Dumbbells'],['wickets','Wickets'],['blocks','Blocks'],['band','Sled or bands'],['medball','Med ball'],['hill','Hill nearby']];
 const hasEq=k=>!Array.isArray(S.p.eq)||S.p.eq.includes(k)||(k==='db'&&S.p.eq.includes('gym'));
@@ -988,7 +1000,7 @@ function qs(E,ty,ph,n,lvl,gr,sw){const c={r:ph==='race',s:ph==='sharpen'},G0=par
   if(lvl==='hard'&&ty==='speed'&&/fly|flying|wicket|skip/i.test(x.t))o.sharp=1;
   if(!hasEq('blocks')){o.t=o.t.replace(/^Block starts/,'Starts');o.d=String(o.d).replace(/block starts/gi,'3-point starts').replace(/from blocks/gi,'from a 3-point start')}/* quick, low-fatigue speed: between medium and hard */
   if(lvl==='easy'){o.pz=easyPace();if(ty==='long'&&c.r)o.d='Meet week, so go about half as long. '+o.d}
-  if(lvl==='med')o.pz=AGEB()==='kid'?'Keep it fun and stop before it gets tiring.':'Relaxed and smooth, about 70% effort.';
+  if(lvl==='med')o.pz=AGEB()==='kid'?'Keep it fun and stop before it gets tiring.':ty==='tempo'&&/^[SQ]/.test(x.g)?'Steady: about 70–75%, a touch quicker than your easy tempo days. Smooth, never straining.':'Comfortably hard: about 75–80% effort, you can say a few words at a time.';
   if(x.tg&&isFinite(G)){o.tg=x.tg(G,D,c);o.src=cap?'Based on your times: your goal is a big jump, so practice paces build toward it':useG?'Based on your goal':'Based on your times'}
   return o}
 function sess(type,ph,v,n){
@@ -1135,7 +1147,7 @@ function plan(ws,skip){MPREF=null;
     if(ld!==undefined){const km=ph==='race'?Math.round(LKM/2):LKM;days[ld].items.push({k:'easy',ty:'long',t:dist(km)+' long run',d:(ph==='race'?'Meet week, so half the usual distance. ':'')+km+' km at an easy, chatty pace for endurance. Finish with 4 relaxed strides.',pz:easyPace()});
       /* how hard it was comes from the effort the runner logs on the run itself */}}
   want.forEach(([E,ty],qn)=>{
-    let vv=WK+qn*3,sx=qs(E,ty,ph,vv,'hard');for(let k=0;k<6&&used.has(sx.t);k++){vv++;sx=qs(E,ty,ph,vv,'hard')}
+    let vv=WK+qn*3,so=0,sx=qs(E,ty,ph,vv,'hard');/* never the same session twice in a week: step to the next option */for(let k=0;k<6&&used.has(sx.t);k++){vv++;so++;sx=qs(E,ty,ph,vv,'hard','',so)}
     if(load()>=MAXH){notes.push('Skipped '+sx.t.toLowerCase()+' to keep hard days manageable.');return}
     if(cnt()>=CAP){capSk.push(sx.t.toLowerCase());return}
     let best=-1,bs=-1,why='';
@@ -1145,7 +1157,7 @@ function plan(ws,skip){MPREF=null;
       if(gap<2){why=why||'every open day is right next to a hard day';continue}
       const sc=gap-left(i).h/24;if(sc>bs){bs=sc;best=i}}
     if(best<0){notes.push('Skipped '+sx.t.toLowerCase()+' to keep hard days manageable.');return}
-    const sw=swN(best);const sy=sw?qs(E,ty,ph,vv,'hard','',sw):sx;sy.sw=1;used.add(sy.t);
+    const sw=swN(best);const sy=sw?qs(E,ty,ph,vv,'hard','',sw+so):sx;sy.sw=1;used.add(sy.t);
     days[best].items.push(sy);const nm=FULL[best]+"'s "+sy.t.toLowerCase();if(AGX)sy.pz=(sy.pz?sy.pz+' ':'')+(AB==='senior'?'Do about half to two-thirds of the reps, at a strong but comfortable effort, with extra rest.':'Do about three-quarters of the reps and take an extra minute of rest between them.');const se=sy.sharp?3:4,sr=(sy.sharp?24:48)+AGX;ev.push({pos:best,eff:se,rec:sr,name:nm});
     /* the plan repeats weekly, so also count this session in last and next week (keeps Sunday and Monday from both being hard) */
     ev.push({pos:best-7,eff:se,rec:sr,name:'last '+nm,ghost:1},{pos:best+7,eff:se,rec:sr,name:nm,ghost:1});
@@ -1177,7 +1189,12 @@ function plan(ws,skip){MPREF=null;
    const gapTo=i=>{let m=9;for(let j=0;j<7;j++)if(j!==i&&runAt(j))m=Math.min(m,Math.abs(i-j),7-Math.abs(i-j));return m};
    while(room>0){const c=fr.filter(d=>!ez.has(d.i));if(!c.length)break;c.sort((a,b)=>gapTo(b.i)-gapTo(a.i)||(hardAt(a.i-1)-hardAt(b.i-1))||a.i-b.i);ez.add(c[0].i);room--}
    fr.forEach(d=>{if(!ez.has(d.i))d.items.push(sess('rest',ph,v))})}
-    days.forEach(d=>{if(free(d.i)){const l=left(d.i),x=swd(qs(M,T.easy,ph,WK+d.i,'easy','',swN(d.i)));d.items.push(x)}d.warn=warns[d.i];
+  /* easy days are not all the same (research: sprinters' low days are extensive tempo, Francis high-low; distance runners mix easy runs and true recovery runs).
+     The day after a very hard day (5/5) is very easy (1/5); other open days rotate through the runner type's easy mix, with at most 2 tempo days. */
+  {const lvD=i=>{const dd=days[(i+7)%7];return Math.max(0,...dd.items.map(x=>x.k==='race'?5:x.struck!=null?0:lvOf(x)))};let ec=0,xt=0;
+   days.forEach(d=>{if(!free(d.i))return;const ez=(T.ez||[T.easy]).filter(t=>t!=='xt'||(xt<2&&mi<0&&!KEEPEZ));let ty=lvD(d.i-1)>=5&&T.lo?T.lo:ez.length?ez[ec++%ez.length]:T.easy;if(lvD(d.i+1)>=5&&ty==='xt')ty=T.lo||T.easy;
+     const x=swd(qs(M,ty,ph,WK+d.i,'easy','',swN(d.i)+d.i));if(ty==='xt'){xt++;x.pz='About 65–70%: smooth, relaxed reps with short rests. It builds fitness and helps you recover, so never race it.'}else if(x.ty==='rec'||ty==='rec'||ty==='light')x.pz='Very easy: a recovery day. Keep it short and loose.';d.items.push(x)})}
+    days.forEach(d=>{d.warn=warns[d.i];
     let l={h:0,who:null};for(const e of ev){if(e.show&&e.pos<d.i&&e.eff>=3){const r=e.rec-(d.i-e.pos)*24;if(r>l.h)l={h:r,who:e}}}if(l.h>=12&&!warns[d.i])d.rec=d.items.some(x=>!x.mine&&(x.k==='hard'||x.k==='med'))?'About '+Math.round(l.h)+' h of recovery left from '+l.who.name+'. Warm up well and ease off if your legs feel flat.':'Recovering: about '+Math.round(l.h)+' h left from '+l.who.name+'.'});
   /* weight room: never on hard days or the day before one, never in the last 2 days before a meet.
      Power lifts (needs fresh legs) go before the easy run; strength and stability go after it. */
@@ -1191,7 +1208,7 @@ function plan(ws,skip){MPREF=null;
     const cands=days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i),picks=[];
     /* running days first, spaced out; a rest day only when that still leaves a day between gym sessions */
     for(const [gap,rd] of [[2,0],[2,1],[1,0]])for(const c of cands){if(picks.length>=nL)break;if((c.r===.5)!==!!rd||picks.includes(c.d)||(picks.some(p=>p.i===c.d.i-1)&&picks.some(p=>p.i===c.d.i+1))||picks.some(p=>Math.abs(p.i-c.d.i)<gap))continue;picks.push(c.d)}
-    picks.forEach((d,k)=>{const ln=WK+k*2+((S.swaps&&S.swaps[d.key+'L'])||0),gl=AB==='mast'?listFor(grp(M),'lift').filter(y=>!/clean|snatch|depth jump|box jump|bounds|max strength|heavy|power/i.test(y.t+' '+y.d)):[],x=gl.length?gl[ln%gl.length]:pickW(AB==='teen'?'teen':AB==='senior'?'senior':grp(M),'lift',ln),fresh=/power|olympic|plyo/i.test(x.t);
+    picks.forEach((d,k)=>{const ln=WK+k*2+((S.swaps&&S.swaps[d.key+'L'])||0),gl=AB==='mast'?listFor(grp(M),'lift').filter(y=>!/clean|snatch|depth jump|box jump|bounds|max strength|heavy|power/i.test(y.t+' '+y.d)):[],x=gl.length?gl[ln%gl.length]:pickW(AB==='teen'?'teen':AB==='senior'?'senior':grp(M),'lift',ln,k),fresh=/power|olympic|plyo/i.test(x.t);
       const run=d.items.some(y=>y.k!=='lift'&&y.k!=='rest'),team=d.items.some(y=>y.mine);const order=!run?'':fresh&&!team?'before':'after';
       const it={k:'lift',lift:1,lk:d.key+'L',t:'Gym: '+x.t,base:x.t,d:x.d,order,
         pz:(order==='before'?'Do this before your run, while your legs are fresh. Keep the run after it easy.':order==='after'?(team?'Lift after your session, so practice isn\'t on tired legs.':'Run first, then lift. The run stays relaxed and the lifts can be heavier.'):'')+(ph==='race'?' Meet week: 2 sets of each, light, nothing to failure.':ph==='sharpen'?' Sharpening: drop a set from each and move the weight fast.':'')};
@@ -1354,7 +1371,7 @@ function injForm(){const f=$('injf'),D=INJD,IJ=S.inj;
 /* ---------- render ---------- */
 /* five difficulty colours, matching the 1-5 effort scale */
 const lvOf=x=>{if(x.k==='rest'||x.k==='lift'||x.k==='race'||x.k==='off'||x.sick)return 0;if(x.mine)return x.eff||{easy:2,med:3,hard:4}[x.k]||0;
-  if(x.k==='easy')return x.ty==='light'||x.t==='Shakeout'||/recovery|mobility|bike|pool/i.test(x.t)?1:2;if(x.k==='med')return 3;if(x.k==='hard')return x.sharp?4:5;return 0};
+  if(x.k==='easy')return x.ty==='xt'?2:x.ty==='light'||x.ty==='rec'||x.t==='Shakeout'||/recovery|mobility|bike|pool|walk and stretch|shakeout/i.test(x.t)?1:2;if(x.k==='med')return 3;if(x.k==='hard')return x.sharp||['speed','int','hill','tempo'].includes(x.ty)?4:5;return 0};
 const $=id=>document.getElementById(id);
 let WTIPS=[];
 /* fitness runners: a small card up top with their latest run and best time, and a best-times list in settings */
