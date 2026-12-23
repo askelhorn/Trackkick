@@ -26,7 +26,7 @@
   const hasPlan = S => !!(S && S.p && (S.p.onb || Object.keys(S.logs || {}).length));
   // Settings come from `mine`; day-by-day records (runs, swaps, missed, sick days) are joined, and for a run logged
   // on both, the one saved last wins.
-  function merge(base, mine) {
+  function merge(base, mine, first) {
     const out = { ...base, ...mine, p: { ...(base.p || {}), ...(mine.p || {}) } };
     for (const k of ['logs', 'swaps', 'miss', 'sick']) {
       if (!base[k] && !mine[k]) continue;
@@ -49,6 +49,17 @@
     // a personal best never goes backwards because the other device hadn't seen it yet
     const secs = t => { const a = String(t || '').split(':').map(Number); return a.length && a.every(isFinite) && String(t).trim() ? a.reduce((s, v) => s * 60 + v, 0) : NaN; };
     for (const k of Object.keys({ ...bp, ...mp })) if (/^pb/.test(k) && k !== 'pbSeen') { const x = secs(bp[k]), y = secs(mp[k]); if (isFinite(x) && (!isFinite(y) || x < y)) out.p[k] = bp[k]; }
+    // Saved schedules: joined one by one, deletions stick. What's in use now (usual runs, running days) moves as one set:
+    // the last save or swap wins, except on a first sign-in, where the account's set wins. Past switches are all kept.
+    if (base.schAt || mine.schAt) {
+      out.schDel = tomb(base.schDel, mine.schDel);
+      out.sch = join(base.sch, mine.sch, x => x.id, out.schDel);
+      const H = new Map(); for (const x of [...(base.schH || []), ...(mine.schH || [])]) H.set(x.to, x);
+      out.schH = [...H.values()].sort((a, b) => a.to < b.to ? -1 : 1);
+      const w = !first && (base.schAt || 0) > (mine.schAt || 0) ? base : mine;
+      out.fixed = w.fixed || out.fixed; out.schAt = w.schAt || 1;
+      if (w.p && w.p.days) out.p.days = w.p.days;
+    }
     // calculator times: the set saved last wins
     if (base.calc || mine.calc) out.calc = ((base.calc && base.calc.at) || 0) > ((mine.calc && mine.calc.at) || 0) ? base.calc : mine.calc;
     if (base.pbSeen || mine.pbSeen) out.pbSeen = [...new Set([...(base.pbSeen || []), ...(mine.pbSeen || [])])].slice(-400);
@@ -89,7 +100,7 @@
         // First sign-in on this device: the account's settings win; runs logged here are added to it.
         const here = hasPlan(TK.S);
         ls.set(KR, String(r.rev));
-        TK.setS(here ? merge(snap(), r.S) : r.S);
+        TK.setS(here ? merge(snap(), r.S, true) : r.S);
         if (here) { ls.set(KD, '1'); await push(); }
         return true;
       }
