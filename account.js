@@ -57,7 +57,7 @@
       const H = new Map(); for (const x of [...(base.schH || []), ...(mine.schH || [])]) H.set(x.to, x);
       out.schH = [...H.values()].sort((a, b) => a.to < b.to ? -1 : 1);
       const w = !first && (base.schAt || 0) > (mine.schAt || 0) ? base : mine;
-      out.fixed = w.fixed || out.fixed; out.schAt = w.schAt || 1;
+      out.fixed = w.fixed || out.fixed; out.schCur = w.schCur || null; out.schAt = w.schAt || 1;
       if (w.p && w.p.days) out.p.days = w.p.days;
     }
     // calculator times: the set saved last wins
