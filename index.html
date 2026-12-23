@@ -853,7 +853,7 @@ function detailHTML(d){
       ${sec('Why',(FIT&&WHYF[ty]||WHY[ty])?`<p>${esc(FIT&&WHYF[ty]||WHY[ty])}</p>`:'')}${sec('Warm-up',ul(FIT&&WARMF[lvl]||WARM[lvl]))}${sec(x.lift?'Exercises':'Main set',main)}${sec('Cool-down',ul(COOL[lvl]))}${sec('Coaching tip',(FIT&&TIPF[ty]||TIP[ty])?`<p>${esc(FIT&&TIPF[ty]||TIP[ty])}</p>`:'')}</article>`}).join('');
   return `<header><h2>${FULL[d.i]} <small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small></h2><button class="sh-x" data-close aria-label="Close">×</button></header>${parts}`;
 }
-let DAYMAP={};
+let DAYMAP={},missTap=0;
 /* gym log helpers: exercise name without sets/reps, and the last weight logged for it before a date */
 const exName=e=>e.replace(/\s*\d.*$/,'').replace(/\s*\(.*$/,'').trim();
 /* logged gym weight shown beside each exercise (0 = bodyweight, so not shown) */
@@ -1247,8 +1247,10 @@ function plan(ws,skip){MPREF=null;
       if(tgt){tgt.items=[{...x,missed:0,sw:0,moved:FULL[d.i]}];if(sick)notes.push(FULL[d.i]+"'s "+x.t.toLowerCase()+' moved to '+FULL[tgt.i]+'.')}
       else notes.push(FULL[d.i]+"'s "+x.t.toLowerCase()+(sick?' was lost to being sick':' was missed')+" and no safe day is left this week, so it's skipped. Don't cram it in.")};
   mvQ.forEach(({x,d})=>moveOut(x,d,1));
-  days.forEach(d=>{if(!MS[d.key]||SK[d.key])return;d.missed=1;d.items.forEach(x=>x.missed=1);
+  /* S.miss value 2 = the runner said no to an optional make-up run, so that day simply stays the rest day it was */
+  days.forEach(d=>{if(!MS[d.key]||SK[d.key]||(MS[d.key]===2&&d.items.every(x=>x.k==='rest')))return;d.missed=1;d.items.forEach(x=>{if(x.k!=='rest')x.missed=1});
     for(const x of d.items.filter(y=>!y.mine&&(y.k==='hard'||y.k==='med')))moveOut(x,d,0)});
+  restSwap(days,{CAP,mi,meet,T,M,ph,WK,AB,SK,MS,tI,swN,notes});
   /* after moves, no gym the day before a hard session */
   days.forEach(d=>{const n=days[d.i+1];if(n&&n.items.some(y=>!y.missed&&(y.k==='hard'||y.k==='race')))d.items=d.items.filter(y=>y.k!=='lift')});
   /* no long run the day after a run that was already long (60+ min or 10+ km, or as long as the usual long run): it becomes a short easy run */
@@ -1261,6 +1263,30 @@ function plan(ws,skip){MPREF=null;
   const hc=Math.round(load()*2)/2;
   {const r=recDays(LV,M,S.p['pb'+M],S.p['g'+M]);if(S.p.days&&CAP<r.n)notes.push('Your goal needs about '+r.n+' running days; you have '+CAP+'.')}
   MPREF=null;return {days,ph,wo,mi,notes,hc};
+}
+
+/* a missed run day takes the week's day off: its run is crossed out, the day becomes a rest day, and a rest day still to come turns into a very easy, optional run,
+   so the week keeps the number of running days the runner asked for. The full rest stays when it's really needed: right after two hard days in a row, between two hard days,
+   around a meet, after a hard day for runners over 60, and while sick or injured. Days that have passed are never made up. */
+function restSwap(days,{CAP,mi,meet,T,M,ph,WK,AB,SK,MS,tI,swN,notes}){
+  const runs=(d,m)=>d.items.some(x=>x.k!=='rest'&&x.k!=='lift'&&x.struck==null&&!x.sick&&!!x.missed===m);
+  const off=days.filter(d=>d.missed&&runs(d,true)&&!runs(d,false));if(!off.length)return;
+  const hard=i=>days[(i+7)%7].items.some(x=>!x.missed&&(x.k==='hard'||x.k==='race'));
+  const nearMeet=d=>{if(!meet)return false;const o=Math.round((d.d-meet)/864e5);return o>=-2&&o<=1};
+  const EZ=S.injEase,easing=S.sickNow||S.inj||(EZ&&EZ.to>=keyOf(today));
+  const open=easing?[]:days.filter(d=>d.i>=tI&&!SK[d.key]&&!MS[d.key]&&d.items.every(x=>x.k==='rest'&&!x.sick)&&!nearMeet(d)
+    &&!(hard(d.i-1)&&(hard(d.i-2)||hard(d.i+1)||AB==='senior')));
+  /* 7 running days still means one rest day a week, so 6 is the most to aim for */
+  let need=Math.min(CAP,6)-days.filter(d=>runs(d,false)).length;const made=[];
+  const gap=i=>{let m=9;days.forEach(d=>{if(d.i!==i&&runs(d,false))m=Math.min(m,Math.abs(i-d.i))});return m};
+  while(made.length<off.length&&need>0&&open.length){
+    open.sort((a,b)=>hard(a.i-1)-hard(b.i-1)||gap(b.i)-gap(a.i)||a.i-b.i);const d=open.shift(),m=off[made.length];
+    const x=qs(M,T.lo||T.easy,ph,WK+d.i,'easy','',swN(d.i)+d.i);x.sw=1;x.mk=1;
+    x.pz='Very easy and optional. This was your rest day, but '+FULL[m.i]+' took its place. Tired? Tap Skip it and keep the rest.';
+    d.items=[x];need--;made.push([m.i,d.i])}
+  off.forEach((d,n)=>{const to=made[n];
+    d.items.push({k:'rest',t:'Now a rest day',d:to?'You missed this run, so your rest day moved here from '+FULL[to[1]]+'.':'You missed this run, so it counts as a day off.',from:to?to[1]:null})});
+  if(made.length)notes.push(made.map(([a,b])=>FULL[a]+' is now your rest day, and '+FULL[b]+' is a very easy, optional run').join('. ')+'.');
 }
 
 /* how often each event should touch blocks and wickets: sessions per 3 weeks */
@@ -1446,12 +1472,12 @@ function fitView(){seasonFX();const fit=S.p.lvl==='fit';document.querySelectorAl
   $('fitcard').innerHTML='<div class="fhwrap">'+runnerSVG()+'<div class="facebar"><button type="button" class="facebtn" data-face>📷 '+(S.p.face?'Change picture':'Add picture')+'</button>'+injBtn()+'</div>'+'</div>'+rows.map(r=>'<div class="fcrow"><span class="fitico" aria-hidden="true">🏃</span><p><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></p></div>').join('');
   const fp=$('fitpbs');if(!fp.contains(document.activeElement))fp.innerHTML='<h4 style="margin:0 0 6px">Your runner</h4><div class="nav" style="margin:0 0 14px"><button type="button" class="sv" data-face>'+(S.p.face?'Change photo':'Add your photo')+'</button>'+(S.p.face?'<button type="button" class="sv" data-faceoff>Remove photo</button>':'')+'</div><h4 style="margin:0 0 6px">Your best times</h4>'+fpbHTML(S.p.fpb||(S.p.fpb=[]),S.p)}
 /* day streak: days in a row of following the plan. Any logged or synced run (or gym log) counts, it doesn't have to match the planned session.
-   Days the plan calls a rest day count as following the plan, so they keep the streak going. Easy recovery workouts are real workouts: skipping one ends it.
+   Days the plan calls a rest day count as following the plan, so they keep the streak going, and so does an optional make-up run on what was a rest day. Easy recovery workouts are real workouts: skipping one ends it.
    Sick days and crossed-out meet-week runs don't break it either. Today only counts once it's done (or if it's a rest day). */
 function streak(){const L=S.logs||{},did=k=>{const l=L[k];return !!l&&(hasRunLog(l)||!!l.gym)},first=Object.keys(L).filter(did).sort()[0],W={};
   /* the plan moves runs around the ones you log, so a past day is judged two ways: the week as planned before any runs were logged, and the week as it is now. A rest day in either keeps the streak. */
   const pweek=ws=>{const wk=keyOf(ws);if(!W[wk]){const sv=S.logs;let a;try{S.logs={};a=plan(ws).days}finally{S.logs=sv}W[wk]=[a,plan(ws).days]}return W[wk]};
-  const runDay=pd=>!!pd&&(pd.missed||pd.items.some(x=>x.k!=='rest'&&x.k!=='lift'&&!x.sick&&!x.mob&&x.struck==null&&!x.missed));
+  const runDay=pd=>!!pd&&(pd.missed||pd.items.some(x=>!x.mk&&x.k!=='rest'&&x.k!=='lift'&&!x.sick&&!x.mob&&x.struck==null&&!x.missed));
   const mustRun=d=>{const w=pweek(monday(d)),j=(d.getDay()+6)%7;return w[1][j]&&w[1][j].missed||w.every(x=>runDay(x[j]))};
   const pday=d=>pweek(monday(d))[1][(d.getDay()+6)%7];
   const kind=i=>{const d=addD(today,-i),k=keyOf(d);if(did(k))return 'ok';if(!mustRun(d))return 'rs';return i===0?'td':'no'};
@@ -1471,8 +1497,8 @@ function render(){
   if(S.p.lvl==='fit')WTIPS=[];fitView();
   DAYMAP={};days.forEach(d=>DAYMAP[d.key]=d);
   /* week at a glance: fills the left column beside the runs list */
-  {const run=x=>x.k!=='rest'&&x.k!=='lift'&&!x.sick&&!x.mob,tk=keyOf(today),wkKeys=days.map(d=>d.key);
-   const runD=days.filter(d=>d.items.some(run)).length,gym=days.filter(d=>d.items.some(x=>x.k==='lift')).length,rest=7-days.filter(d=>d.items.some(x=>run(x)||x.k==='lift')).length;
+  {const run=x=>x.k!=='rest'&&x.k!=='lift'&&!x.sick&&!x.mob&&!x.missed,tk=keyOf(today),wkKeys=days.map(d=>d.key);
+   const runD=days.filter(d=>d.items.some(run)).length,gym=days.filter(d=>d.items.some(x=>x.k==='lift'&&!x.missed)).length,rest=7-days.filter(d=>d.items.some(x=>run(x)||x.k==='lift'&&!x.missed)).length;
    const hard=days.filter(d=>d.items.some(x=>x.k==='hard'||x.k==='race')).length;
    const lg=wkKeys.map(k=>S.logs[k]).filter(l=>l&&hasRunLog(l)),km=lg.reduce((a,l)=>a+(parseFloat(l.km)||0),0);
    const T=[[runD,runD===1?'running day':'running days'],[hard,hard===1?'hard day':'hard days'],[gym,gym===1?'gym day':'gym days'],[rest,rest===1?'rest day':'rest days'],km>0?[dist(km),'logged so far ('+lg.length+(lg.length===1?' run)':' runs)')]:[lg.length,lg.length===1?'run logged':'runs logged']];
@@ -1481,6 +1507,7 @@ function render(){
   const place={};days.forEach(d=>d.items.forEach(x=>{if(!x.mine&&x.k==='hard')place[x.t]=d.i}));
   const msg=[];
   if(changed&&lastPlace&&lastOff===off){for(const t in place)if(lastPlace[t]!==undefined&&lastPlace[t]!==place[t])msg.push(t+' moved to '+FULL[place[t]]+'.');for(const t in place)if(lastPlace[t]===undefined)msg.push(t+' added on '+FULL[place[t]]+'.');for(const t in lastPlace)if(place[t]===undefined)msg.push(t+' taken out to keep the week manageable.')}
+  if(missTap){days.forEach(d=>d.items.forEach(x=>{if(x.from!=null)msg.push(FULL[d.i]+' is now your rest day. '+FULL[x.from]+' is an easy, optional run instead.')}));missTap=0}
   changed=false;lastPlace=place;lastOff=off;
   /* plan changes still pop up; the week's notes and tips sit in one small card that opens on tap */
   if(msg.length)say('',3000,'<b>Plan changed.</b> '+msg.map(esc).join(' '));else $('banner').hidden=true;
@@ -1514,7 +1541,7 @@ function render(){
   $('week').innerHTML=days.map(d=>{
     const lg=S.logs[d.key];
     const pl=(d.planned||[]).length?`<div class="plnd"><small>Planned for this day</small>${d.planned.map(x=>`<div class="it ${x.k} pl"><h3>${esc(x.t)}<span class="tag">planned</span></h3>${x.d&&!x.lift?`<p>${esc(x.d)}</p>`:''}</div>`).join('')}</div>`:'';
-    const lg0=lg,its=d.items.map(x=>`<div class="it ${x.k}${x.mtd?' race':''}${x.sharp?' sharp':''}${lvOf(x)&&!x.mtd?' lv l'+lvOf(x):''}${x.missed?' miss':''}${x.sick?' sick':''}${x.struck!=null?' struck':''}"><h3>${x.parts?esc(x.parts[0][0]):x.done&&x.t.includes(' + ')?x.t.split(' + ').map((n,j)=>j?`<span class="rl">${esc(n)}</span>`:esc(n)).join(''):esc(x.t)}${x.done||x.lift&&lg0&&lg0.gym?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.opt&&!x.done&&!x.mine?`<span class="tag opt" title="Tap ↻ on the day for the next one">option ${x.opt[0]} of ${x.opt[1]}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.parts?x.parts.map((q,j)=>(j?`<div class="rn">${esc(q[0])}</div>`:'')+q[1].split(/\n+/).filter(t=>t.trim()).map(t=>`<p class="dl">${esc(t)}</p>`).join('')).join(''):''}${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e),wt=gymW(lg,e);return `<li><span class="en">${esc(e)}${wt?` · <b class="wt">${esc(wt)}</b>`:''}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>${gymSum(lg)}`:x.done?x.d.split(/\n+/).filter(t=>t.trim()).map(t=>`<p class="dl">${esc(t)}</p>`).join(''):`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(tgL).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),lapOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}${/^\d+$/.test(x.sv||'')?`<a class="svl" href="https://www.strava.com/activities/${x.sv}" target="_blank" rel="noopener">View on Strava</a>`:''}</div>`).join('');
+    const lg0=lg,its=d.items.map(x=>`<div class="it ${x.k}${x.mtd?' race':''}${x.sharp?' sharp':''}${lvOf(x)&&!x.mtd?' lv l'+lvOf(x):''}${x.missed?' miss':''}${x.sick?' sick':''}${x.struck!=null?' struck':''}"><h3>${x.parts?esc(x.parts[0][0]):x.done&&x.t.includes(' + ')?x.t.split(' + ').map((n,j)=>j?`<span class="rl">${esc(n)}</span>`:esc(n)).join(''):esc(x.t)}${x.done||x.lift&&lg0&&lg0.gym?'<span class="tag">done</span>':x.mine?'<span class="tag">your run</span>':''}${x.order?`<span class="tag">${x.order} your run</span>`:''}${x.moved?`<span class="tag">moved from ${x.moved}</span>`:''}${x.opt&&!x.done&&!x.mine?`<span class="tag opt" title="Tap ↻ on the day for the next one">option ${x.opt[0]} of ${x.opt[1]}</span>`:''}${x.missed?'<span class="tag">missed</span>':''}${x.mk?'<span class="tag">optional</span>':''}${x.lift?`<button class="swp sm" data-swap="${x.lk}" aria-label="Swap for a different gym session" title="Swap for a different gym session">↻</button>`:''}</h3>${x.parts?x.parts.map((q,j)=>(j?`<div class="rn">${esc(q[0])}</div>`:'')+q[1].split(/\n+/).filter(t=>t.trim()).map(t=>`<p class="dl">${esc(t)}</p>`).join('')).join(''):''}${x.d?(x.lift?`<ul class="ex">${x.d.split(' · ').map(e=>{const r=restFor(e),wt=gymW(lg,e);return `<li><span class="en">${esc(e)}${wt?` · <b class="wt">${esc(wt)}</b>`:''}</span>${r?`<span class="rs">${r} rest</span>`:''}</li>`}).join('')}</ul>${gymSum(lg)}`:x.done?x.d.split(/\n+/).filter(t=>t.trim()).map(t=>`<p class="dl">${esc(t)}</p>`).join(''):`<p>${esc(x.d)}</p>`):''}${x.tg&&x.tg.some(t=>isFinite(t[1]))?`<div class="tg">${x.tg.filter(t=>isFinite(t[1])).map(tgL).map(t=>`<span>${esc(t[0])} <b>${esc(fmt(t[1]))}</b><small>${esc([paceOf(t[0],t[1]),lapOf(t[0],t[1]),isFinite(t[2])&&Math.abs(t[2]-t[1])>.05?'goal '+fmt(t[2]):''].filter(Boolean).join(' · '))}</small></span>`).join('')}</div>${x.src?`<div class="pz">${esc(x.src)}</div>`:''}`:''}${x.pz?`<div class="pz">${esc(x.pz)}</div>`:''}${/^\d+$/.test(x.sv||'')?`<a class="svl" href="https://www.strava.com/activities/${x.sv}" target="_blank" rel="noopener">View on Strava</a>`:''}</div>`).join('');
     const tgt=(d.items.find(x=>x.tg)||{}).tg;
     let done='';
     if(hasRunLog(lg)&&!d.items.some(x=>x.done)){const ts=String(lg.times||'').split(/[ ,]+/).map(parseT).filter(isFinite);const av=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:NaN;
@@ -1527,7 +1554,7 @@ function render(){
       <div><label for="gm-${d.key}">Time in minutes</label><input id="gm-${d.key}" name="min" inputmode="numeric" placeholder="e.g. 45" value="${esc(gl?.min||'')}"></div>
       <div style="grid-column:1/-1"><label for="gn-${d.key}">Note</label><input id="gn-${d.key}" name="note" placeholder="e.g. squats felt heavy" value="${esc(gl?.note||'')}"></div></div>
       <div class="nav" style="margin:0"><button class="pri" type="submit">Save</button>${gl?'<button type="button" data-gdel="'+d.key+'">Remove gym log</button>':''}</div></form>`:'';
-    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}${!(S.sick||{})[d.key]&&!d.items.some(x=>x.done)&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb dnm">${(S.miss||{})[d.key]?'Undo missed':'Missed'}</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}${pl}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}</div><div class="act"><div class="ar"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${quickOf(d,lg,tk)?`<button data-quick="${d.key}" class="pri" title="Mark this workout done, as planned">✓ Quick log</button>`:''}</div>${lift?`<div class="ar"><button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>${!gl&&d.key<=tk&&!(S.sick||{})[d.key]&&!(S.miss||{})[d.key]?`<button data-gquick="${d.key}" class="pri" title="Mark this gym session done, as planned (weights from last time)">✓ Quick gym</button>`:''}</div>`:''}${(d.i===mi&&d.key<=tk)||(window.TK&&TK.stBtn&&TK.stBtn(d.key,lg))?`<div class="ar">${d.i===mi&&d.key<=tk?`<button data-unmeet="${d.key}" class="mb">Not a meet day</button>`:''}${window.TK&&TK.stBtn?TK.stBtn(d.key,lg):''}</div>`:''}</div>
+    return `<li class="day${d.key===tk?' today':''}"><div class="dn">${d.n}<small>${d.d.getDate()} ${d.d.toLocaleDateString(undefined,{month:'short'})}</small>${d.items.some(x=>x.sw)?`<button class="swp" data-swap="${d.key}" aria-label="Swap for a different workout" title="Swap for a different workout">↻</button>`:''}${!(S.sick||{})[d.key]&&!d.items.some(x=>x.done)&&((S.miss||{})[d.key]||d.items.some(x=>x.k!=='rest'))?`<button data-miss="${d.key}" class="mb dnm">${(S.miss||{})[d.key]?(S.miss||{})[d.key]===2?'Undo skip':'Undo missed':d.items.some(x=>x.mk)?'Skip it':'Missed'}</button>`:''}</div><div class="opn" data-open="${d.key}" role="button" tabindex="0" aria-label="${FULL[d.i]} details">${its}${pl}<span class="more">Details ›</span>${d.warn?`<div class="warn">${esc(d.warn)}</div>`:''}${d.hr?`<div class="hrw">${esc(d.hr)}</div>`:''}${d.rec?`<div class="recv">${esc(d.rec)}</div>`:''}${done}</div><div class="act"><div class="ar"><button data-log="${d.key}" aria-expanded="${open}">${hasRunLog(lg)?'Edit run':'Log run'}</button>${quickOf(d,lg,tk)?`<button data-quick="${d.key}" class="pri" title="Mark this workout done, as planned">✓ Quick log</button>`:''}</div>${lift?`<div class="ar"><button data-log="${d.key}G" aria-expanded="${gopen}">${gl?'Edit gym':'Log gym'}</button>${!gl&&d.key<=tk&&!(S.sick||{})[d.key]&&!(S.miss||{})[d.key]?`<button data-gquick="${d.key}" class="pri" title="Mark this gym session done, as planned (weights from last time)">✓ Quick gym</button>`:''}</div>`:''}${(d.i===mi&&d.key<=tk)||(window.TK&&TK.stBtn&&TK.stBtn(d.key,lg))?`<div class="ar">${d.i===mi&&d.key<=tk?`<button data-unmeet="${d.key}" class="mb">Not a meet day</button>`:''}${window.TK&&TK.stBtn?TK.stBtn(d.key,lg):''}</div>`:''}</div>
     <form class="lg" data-f="${d.key}" ${open?'':'hidden'}><div><label for="t-${d.key}">Rep times (comma between)</label><input id="t-${d.key}" name="times" placeholder="32.4, 32.9, 33.1" value="${esc(lg?.times||'')}"></div>
     <div class="grid2"><div><label for="f-${d.key}">How hard it was (1 to 5)</label><select id="f-${d.key}" name="feel">${['','1','2','3','4','5'].map(o=>`<option${(lg?.feel||'')===o?' selected':''}>${o}</option>`).join('')}</select></div>
     <div><label for="r-${d.key}">Watch recovery time (hours)</label><input id="r-${d.key}" name="rec" inputmode="numeric" placeholder="e.g. 90" value="${esc(lg?.rec||'')}"></div>
@@ -1886,7 +1913,7 @@ $('week').addEventListener('click',e=>{
     S.logs[k]={...(S.logs[k]||{}),gym:{ex,feel:String(x.eff||3),min:'',note:'',quick:1,saved:Date.now()}};changed=true;save({log:k});render();return}
   const qk=e.target.closest('[data-quick]');if(qk){const k=qk.dataset.quick,d=plan(monday(parseKey(k))).days.find(z=>z.key===k),x=d&&quickOf(d,S.logs[k],keyOf(today));if(!x)return;
     const o0=S.logs[k]||{};S.logs[k]={...o0,note:x.t,desc:String(x.d||'').replace(/ · Effort \d\/5.*$/,''),feel:String(lvOf(x)||x.eff||2),quick:1,saved:Date.now()};changed=true;save({log:k});render();return}
-  const mk=e.target.closest('[data-miss]');if(mk){const k=mk.dataset.miss;S.miss=S.miss||{};if(S.miss[k])delete S.miss[k];else S.miss[k]=1;changed=true;save();render();return}
+  const mk=e.target.closest('[data-miss]');if(mk){const k=mk.dataset.miss;S.miss=S.miss||{};if(S.miss[k])delete S.miss[k];else{S.miss[k]=DAYMAP[k]&&DAYMAP[k].items.some(x=>x.mk)?2:1;missTap=S.miss[k]===1?1:0}changed=true;save();render();return}
   const sk=e.target.closest('[data-swap]');if(sk){const k=sk.dataset.swap;S.swaps=S.swaps||{};S.swaps[k]=(S.swaps[k]||0)+1;save();render();return}
   const k=e.target.dataset.log;if(k){openLog=openLog===k?null:k;render();if(openLog)(/G$/.test(k)?$('g0-'+k.slice(0,-1)):$('t-'+k))?.focus();return}
   const dk=e.target.dataset.del;if(dk){const g=S.logs[dk]&&S.logs[dk].gym;if(g)S.logs[dk]={gym:g};else delete S.logs[dk];openLog=null;save({log:dk});render();return}
@@ -1922,7 +1949,7 @@ $('week').addEventListener('submit',e=>{e.preventDefault();const f=e.target;cons
    if(m>0&&isFinite(s)&&window.TK&&TK.autoPB)TK.autoPB([{date:k,m,s,whole:1,src:'log'}])}
   openLog=null;changed=true;save({log:k});render()});
 /* recommended running days: experience sets the base, a bigger jump from PB to goal and longer events need more */
-const recDays=(lv,m,pbS,gS)=>{let n={new:3,some:4,exp:5}[lv||'exp'];const pb=parseT(pbS),g=parseT(gS);let gp=NaN;
+function recDays(lv,m,pbS,gS){let n={new:3,some:4,exp:5}[lv||'exp'];const pb=parseT(pbS),g=parseT(gS);let gp=NaN;
   if(isFinite(pb)&&isFinite(g)&&g<pb){gp=(pb-g)/pb;if(gp>=.06)n+=2;else if(gp>=.025)n+=1}
   if(DIST(m)>=1500)n++;n=Math.min(lv==='new'?4:6,Math.max(3,n));
   const why=isFinite(gp)?'To go from '+fmt(pb)+' to '+fmt(g)+' in the '+lblE(m)+' ('+(gp*100).toFixed(1)+'% faster)':lv==='new'?'For someone new to running':'For your experience';
