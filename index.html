@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1797883179">
+<meta name="tk-build" content="1798050835">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -181,6 +181,7 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
 .fx select,.fx input{background:transparent!important;border:0!important;border-bottom:1px solid transparent!important;border-radius:0!important;padding:4px 2px!important;min-height:34px;box-shadow:none!important}
 .fx select:hover,.fx input:hover,.fx select:focus,.fx input:focus{border-bottom-color:var(--gold)!important;outline:0}
 .fx .dy{grid-area:1/1!important;font-weight:700}.fx .ti{grid-area:1/2!important;font-size:17px}.fx .k{grid-area:1/3!important}.fx .rc{grid-area:1/4!important}.fx .rm{grid-area:1/5!important;color:var(--mute);background:none!important;border:0!important}
+.schr{display:grid;gap:8px}.schr+.schr{border-top:1px solid var(--line);padding-top:12px}.schr p{margin:0;line-height:1.45}.schr span{color:var(--mute)}
 .fx .dt{grid-area:2/1/3/3!important;font-size:13px;color:var(--mute)}.fx .fo{grid-area:2/3/3/6!important;font-size:13px;color:var(--mute)}
 @media(max-width:560px){.fx{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr) 30px!important}.fx .ti{grid-area:1/2/2/4!important}.fx .rm{grid-area:1/4!important}.fx .k{grid-area:2/1/3/3!important}.fx .rc{grid-area:2/3/3/5!important}.fx .dt{grid-area:3/1/4/5!important}.fx .fo{grid-area:4/1/5/5!important}}
 @media(max-width:560px){.setsec{padding-left:6px;padding-right:6px}.setin{padding:8px 16px 24px}}
@@ -247,6 +248,7 @@ var m=window.matchMedia&&matchMedia('(prefers-color-scheme: light)');document.do
     <div>
       <h2>Runs you already do</h2>
       <p class="hint">Team practice, races, fun runs. Rate each 1–5 and add your watch's recovery hours if you have them. TrackKick plans around them.</p>
+      <div id="schbox"></div>
       <div id="fixed"></div>
       <div class="nav" style="margin:0"><button id="addfx">+ Add a run by hand</button><button id="pastefx" aria-expanded="false">Paste a schedule</button><button id="habitfx" hidden>Fill from my Strava runs</button></div>
       <div id="pastebox" class="lg" hidden style="margin-top:10px"><label for="pastetxt">Paste your coach's schedule or group-chat message</label><textarea id="pastetxt" rows="5" placeholder="Mon: block starts and flys&#10;Tue: tempo 8 x 200&#10;Thu: 3 x 300 hard&#10;Sat: 10k long run"></textarea><p class="hint" style="margin:0">TrackKick finds the days and the type of workout. Days you paste replace what's there; other days stay. Check the effort after.</p><div class="nav" style="margin:0"><button class="pri" id="pastego" type="button">Fill in my runs</button></div></div>
@@ -1059,10 +1061,10 @@ const spikeEff=(l,txt)=>{const pk=+l.pk||0;if(!(pk>60))return 0;const M=topHR(),
 const WUCD=/^(wu|cd|warm[- ]?up|cool[- ]?down|morning run|afternoon run|evening run|lunch run|night run|boredom jog)$/i;
 /* Strava's 1-10 effort slider, read with Strava's own bands: 1-3 easy, 4-6 moderate, 7-9 hard, 10 max. A named workout (tempo, intervals) is never rated below what its words say. */
 const rpeEff=r=>r<=1?1:r<=3?2:r<=6?3:r<=8?4:5;
-function doneItem(l,day){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
+function doneItem(l,day,fxs){const names=String(l.note||'').split(' + ').map(x=>x.trim()).filter(Boolean),main=names.filter(x=>!WUCD.test(x));
   const txt=fixW(names.join(' ')+' '+(l.desc||''));
   /* effort: what the runner rated in TrackKick; else heart rate (counted twice) averaged with Strava's 1-10 effort, never below what the workout's words say; otherwise the highest of: heart-rate spikes, the workout's words and rep volume, and the effort set for their usual run that day. Heart rate can stay low in short sprints, so it never pulls a workout down. */
-  const fx=day==null?[]:S.fixed.filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
+  const fx=day==null?[]:(fxs||S.fixed).filter(f=>+f.day===day),fe=fx.length?Math.max(...fx.map(effOf)):0,rp=+l.rpe||0;
   /* with heart rate, a plain run name ("Saturday run") says nothing about effort, so only real workout words count; heart rate in zone 2 or lower is easy */
   /* laps much quicker than the run's average pace (found on import) are signs of intervals, even when heart rate stays in zone 2 */
   const nRep=String(l.times||'').split(/[ ,]+/).filter(x=>isFinite(parseT(x))).length;
@@ -1082,12 +1084,14 @@ const recDone=(l,e)=>{const r=parseFloat(l.rec);if(isFinite(r))return r;const h=
 function plan(ws,skip){MPREF=null;
   const days=DAYS.map((n,i)=>{const d=addD(ws,i);return {i,n,d,key:keyOf(d),items:[]}});
   const ev=[];/* {pos,eff,rec,name} */
-  for(const f of S.fixed){const e=effOf(f),r=recOf(f);
-    for(const w of [-7,0,7])ev.push({pos:+f.day+w,fx:1,eff:e,rec:r,show:f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec)),name:FULL[f.day]+"'s "+titleOf(f).toLowerCase()});
-    const dd=days[f.day];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1,fx:f,sw:dd.key>=keyOf(today)?1:0})}
+  /* the usual runs come from the schedule in use on each date (see saved schedules), so past weeks and weeks after a break keep their own */
+  const FXD=p=>fxAt(keyOf(addD(ws,p))).fixed.filter(f=>+f.day===(p%7+7)%7),WFX=days.flatMap(d=>FXD(d.i));
+  for(let p=-7;p<14;p++)for(const f of FXD(p)){const e=effOf(f),r=recOf(f);
+    ev.push({pos:p,fx:1,eff:e,rec:r,show:f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec)),name:FULL[f.day]+"'s "+titleOf(f).toLowerCase()});
+    const dd=days[p];if(dd)dd.items.push({k:kOf(e),eff:e,t:titleOf(f),d:[f.name||'','Effort '+e+'/5'+(f.rec!==''&&f.rec!=null&&isFinite(parseFloat(f.rec))?', '+f.rec+' h recovery':'')].filter(Boolean).join(' · '),mine:1,fx:f,sw:dd.key>=keyOf(today)?1:0})}
   /* a run that is done (typed in, or imported from Strava or a watch file) becomes that day's workout instead of the suggestion, and the rest of the week plans around it */
   const DONE={};
-  days.forEach(d=>{const l=S.logs[d.key];if(!l||!hasRunLog(l)||d.key===skip)return;const x=doneItem(l,d.i);DONE[d.i]=x;d.items=[x];
+  days.forEach(d=>{const l=S.logs[d.key];if(!l||!hasRunLog(l)||d.key===skip)return;const x=doneItem(l,d.i,WFX);DONE[d.i]=x;d.items=[x];
     for(let j=ev.length-1;j>=0;j--)if(ev[j].pos===d.i)ev.splice(j,1);
     ev.push({pos:d.i,eff:x.eff,rec:recDone(l,x.eff),show:1,name:FULL[d.i]+"'s "+x.t.toLowerCase().replace(/^your /,''),log:1})});
   for(const k in S.logs){const l=S.logs[k];if(k===skip)continue;const pos=Math.round((parseKey(k)-ws)/864e5);if(pos<-6||pos>6)continue;if(DONE[pos])continue;
@@ -1129,7 +1133,7 @@ function plan(ws,skip){MPREF=null;
     const alts=[...new Set(raw.filter(Boolean))].filter(t=>W.some(x=>x.ty===t&&x.g.split(' ').includes(code)));const m=n%(alts.length+1);if(!m)return;
     const lvl=e>=4?'hard':e===3?'med':'easy',x=qs(M,alts[m-1],ph,WK+Math.floor(n/(alts.length+1)),lvl);
     x.sw=1;x.alt=1;x.d=(x.d||'')+' (Instead of your usual '+u.t.toLowerCase()+'. Tap ↻ for another option or to go back.)';d.items[j]=x});
-  const COV=new Set(),covBy={};for(const f of S.fixed)if(!DONE[f.day])for(const c of focusOf(f)){COV.add(c);covBy[c]=covBy[c]||FULL[f.day]}
+  const COV=new Set(),covBy={};for(const f of WFX)if(!DONE[f.day])for(const c of focusOf(f)){COV.add(c);covBy[c]=covBy[c]||FULL[f.day]}
   for(const i in DONE)for(const c of focusOf({name:DONE[i].txt,title:''})){COV.add(c);covBy[c]=covBy[c]||FULL[i]}
   AVOID=[...COV].filter(c=>AVRX[c]).length?new RegExp([...COV].filter(c=>AVRX[c]).map(c=>AVRX[c].source).join('|'),'i'):null;
   const covNote=new Set();
@@ -1142,7 +1146,8 @@ function plan(ws,skip){MPREF=null;
   if(MF){if(want.length){const has=E=>W.some(x=>x.ty===MF.ty&&x.g.split(' ').includes(GC[grp(E)])),j=want.findIndex(x=>x[0]===MF.ev&&has(x[0])),j2=want.findIndex(x=>has(x[0])),k=j>=0?j:j2>=0?j2:want.length-1;if(mi<0&&MF.ty&&!COV.has(MF.ty))want[k]=[want[k][0],MF.ty];MPREF=MF.re}}
   if(COV.has('starts')&&want0.some(w=>w[1]==='speed'))covNote.add(covBy.starts);
   if(covNote.size)notes.push('Planned around what '+[...covNote].join(' and ')+' already covers.');
-  const AB=AGEB(),LV=S.p.exp||'exp',CAP=Math.min(AB==='kid'?4:AB==='senior'?5:AB==='mast'?6:7,Math.max(2,+S.p.days||7));
+  const PDAYS=fxAt(days[6].key).days;/* a week with a switch in it uses the running days of the schedule it ends on */
+  const AB=AGEB(),LV=S.p.exp||'exp',CAP=Math.min(AB==='kid'?4:AB==='senior'?5:AB==='mast'?6:7,Math.max(2,+PDAYS||7));
   const MAXH=Math.min(AB==='kid'||AB==='senior'?1.5:AB==='mast'?2:3,LV==='new'?1.5:LV==='some'?2.5:3),used=new Set();
   const AGX=AB==='senior'?24:AB==='mast'?12:0;
   const cnt=()=>days.filter(d=>d.items.some(x=>x.k!=='rest')).length;
@@ -1269,7 +1274,7 @@ function plan(ws,skip){MPREF=null;
     notes.push(FULL[d.i]+"'s long run is a short easy run, because "+(d.i?FULL[d.i-1]:'yesterday')+"'s run was already long.")});
   injPlan(days,ph,notes,WK);
   const hc=Math.round(load()*2)/2;
-  {const r=recDays(LV,M,S.p['pb'+M],S.p['g'+M]);if(S.p.days&&CAP<r.n)notes.push('Your goal needs about '+r.n+' running days; you have '+CAP+'.')}
+  {const r=recDays(LV,M,S.p['pb'+M],S.p['g'+M]);if(PDAYS&&CAP<r.n)notes.push('Your goal needs about '+r.n+' running days; you have '+CAP+'.')}
   MPREF=null;return {days,ph,wo,mi,notes,hc};
 }
 
@@ -1304,7 +1309,8 @@ const EQRX={blocks:/\bbl?(?:ock|cok|okc|ok)s?\b/i,wickets:/\bwi(?:ck|kc|k)e?ts?\
 function suggest(ws){PREF=null;const out=[],pref=[],evs=[S.p.main,S.p.second].filter(Boolean),tk=keyOf(today);
   const items=[];for(let w=-2;w<=0;w++){const r=plan(addD(ws,7*w));r.days.forEach(d=>d.items.forEach(x=>{if(!x.missed&&x.k!=='rest')items.push((x.t||'')+' '+(x.d||''))}))}
   for(const k in S.logs){const d=parseKey(k);if(d>=addD(ws,-14)&&d<addD(ws,7))items.push(fixW(String(S.logs[k].note||'')+' '+String(S.logs[k].desc||'')))}
-  const team=Array.isArray(S.p.teq)?S.p.teq:[],tday=S.fixed.length?FULL[[...S.fixed].sort((a,b)=>a.day-b.day)[0].day]:'';
+  const wfx=fxAt(keyOf(ws)).fixed,away=!wfx.some(isTeam)&&schs().some(s=>s.fixed.some(isTeam));/* on a schedule without the team: no "ask your team" tips */
+  const team=!away&&Array.isArray(S.p.teq)?S.p.teq:[],tday=wfx.length?FULL[[...wfx].sort((a,b)=>a.day-b.day)[0].day]:'';
   for(const q of ['blocks','wickets']){const need=AGEB()==='kid'?0:Math.max(0,...evs.map(e=>NEED[q][e]||0));if(!need)continue;
     const got=items.filter(t=>EQRX[q].test(t)).length;if(got>=need)continue;
     const ev=evs.find(e=>(NEED[q][e]||0)===need),nm=EQNM[q];
@@ -1575,6 +1581,7 @@ function render(){
   try{streak()}catch(e){$('streak').hidden=true}
   S.fixed.sort((a,b)=>+a.day-+b.day);
   $('habitfx').hidden=!Object.values(S.logs).some(l=>l&&l.src);
+  schDraw();
   $('fixed').innerHTML=S.fixed.length?S.fixed.map(f=>`<div class="fx" data-id="${esc(f.id)}"><select class="dy" aria-label="Day" data-k="day">${DAYS.map((n,i)=>`<option value="${i}"${+f.day===i?' selected':''}>${n}</option>`).join('')}</select><input class="ti${f.title?'':' auto'}" aria-label="Name" data-k="title" title="Type your own name, or clear it to get an automatic one" value="${esc(titleOf(f))}"><button class="rm" aria-label="Remove" data-rm="${esc(f.id)}">×</button><select class="k" aria-label="Effort, 1 to 5" data-k="eff">${EFF.map((o,n)=>`<option value="${n+1}"${effOf(f)===n+1?' selected':''}>${o}</option>`).join('')}</select><input class="dt" aria-label="Description" data-k="name" placeholder="Description, e.g. 3x10 4x20 with bands" value="${esc(f.name||'')}"><select class="fo" aria-label="Type of workout" data-k="focus">${(()=>{const au=focusOf({...f,focus:''});return [['',au.length?au.map(c=>FOCUS.find(x=>x[0]===c)[1]).join(' + '):'Type of workout'],...FOCUS.map(x=>[x[0],x[1]]),['none','Other']].map(o=>`<option value="${o[0]}"${(f.focus||'')===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')})()}</select><input class="rc" aria-label="Recovery hours from your watch" data-k="rec" inputmode="numeric" placeholder="Rec. hrs (${REC[effOf(f)]})" value="${esc(f.rec??'')}"></div>`).join(''):'';
   document.body.classList.toggle('indoor',!!S.p.indoor);if(window.TK&&TK.pages&&TK.pages.label)TK.pages.label();$('indoor').textContent=S.p.indoor?'Outdoor':'Indoor';$('indoor').setAttribute('aria-label',S.p.indoor?'Switch to outdoor track':'Switch to indoor track');
   $('seg').innerHTML=S.p.events.map(e=>`<button data-ev="${e}" aria-pressed="${e===ev}">${lblE(e)}</button>`).join('');
@@ -1658,7 +1665,7 @@ function save(what){
   clearTimeout(tmr);tmr=setTimeout(async()=>{
     try{
       if(what&&what.log!==undefined){const l=S.logs[what.log];if(l)await col.doc('log-'+what.log).set({kind:'log',date:what.log,...l});else await col.doc('log-'+what.log).delete()}
-      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{},miss:S.miss||{},sick:S.sick||{},sickNow:S.sickNow||null,inj:S.inj||null,injEase:S.injEase||null});
+      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{},miss:S.miss||{},sick:S.sick||{},sickNow:S.sickNow||null,inj:S.inj||null,injEase:S.injEase||null,sch:schs(),schH:S.schH||[],schAt:S.schAt||0});
       $('save').textContent='Saved to your Claude account.';
     }catch(e){$('save').textContent='Saved in this browser only (account save failed).'}
   },what&&what.log!==undefined?0:600);
@@ -1673,7 +1680,7 @@ function save(what){
     col=c;
     let got=false;const logs={};let st=null;
     for(const s of snap.docs){const x=s.data();if(!x)continue;if(x.kind==='settings'){st=x;got=true}else if(x.kind==='log'&&x.date){const {kind,date,...rest}=x;logs[date]=rest;got=true}}
-    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps};if(st.miss)S.miss={...st.miss};if(st.sick)S.sick={...st.sick};if('sickNow' in st)S.sickNow=st.sickNow||undefined;if('inj' in st)S.inj=st.inj||undefined;if('injEase' in st)S.injEase=st.injEase||undefined}S.logs={...S.logs,...logs};render()}
+    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps};if(st.miss)S.miss={...st.miss};if(st.sick)S.sick={...st.sick};if('sickNow' in st)S.sickNow=st.sickNow||undefined;if('inj' in st)S.inj=st.inj||undefined;if('injEase' in st)S.injEase=st.injEase||undefined;if(st.schAt){for(const k of ['sch','schH','schAt'])S[k]=st[k]}}S.logs={...S.logs,...logs};render()}
     $('save').textContent='Saved to your Claude account.';
   }catch(e){}
 })();
@@ -1692,7 +1699,7 @@ window.TK={get S(){return S},hasRunLog,hrEff,effGuess:t=>effGuess(t,1),tgL,lvOf,
   planned(key){const d=plan(monday(parseKey(key)),key).days.find(z=>z.key===key);return d?d.items.filter(x=>!x.mine&&!x.done&&!x.missed&&!x.sick&&x.struck==null&&!x.lift&&!['rest','race','off','lift'].includes(x.k)):[]},
   LAPM,lapName,mergeLog,render,say,save,keyOf,fmt,$,tmPick,parseT,tmSpec,EVS,lblE,
   /* account.js: put a whole saved plan in place (from the TrackKick account) */
-  setS(d){S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}};
+  setS(d){if(!d.schAt)d={...d,schH:[]};S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}};
 /* moving to trackkick.ca: the old app copies a link holding this phone's plan (and its Strava connection) in the part after #, which is never sent to any server.
    The new app takes it from the address bar, or pasted into a box: on iPhone a home-screen app keeps its own storage, so pasting inside the new app is the sure way. */
 const SVK=['trackkick.strava','trackkick.strava.done5'];
@@ -1844,6 +1851,38 @@ $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]')
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
 ['meet','maxhr','rhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{if(k==='meet'&&S.p.meet&&S.p.meet<=keyOf(new Date())&&S.p.meet!==e.target.value.trim()){S.pm=[...new Set([...(Array.isArray(S.pm)?S.pm:[]),S.p.meet])]}S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='meet')delete S.p.mev;if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));
+/* ---------- saved schedules ----------
+   Save schedule keeps a copy of the usual runs (S.fixed) and the running days a week in S.sch; Bring back schedule puts one back in place.
+   S.schH [{to,fixed,days}], oldest first: what was in use before each save or swap, so changing runs after it never rewrites past weeks or the day streak.
+   Logs, times and meets aren't part of a schedule. */
+var schOpen=null;
+function schs(){return Array.isArray(S.sch)?S.sch:[]}
+function isTeam(f){return /team|club|practice|lions|coach/i.test(titleOf(f)+' '+(f.name||''))}
+/* the usual runs and running days in use on a date (YYYY-MM-DD) */
+function fxAt(k){for(const h of S.schH||[])if(k<h.to)return h;return {fixed:S.fixed,days:S.p.days}}
+const fxCopy=a=>(a||[]).map(f=>({...f}));
+const schKey=(fx,d)=>JSON.stringify([+d||7,fxCopy(fx).sort((a,b)=>a.day-b.day||(String(a.id)<String(b.id)?-1:1)).map(f=>[+f.day,f.title||'',f.name||'',effOf(f),String(f.rec??''),f.focus||''])]);
+const schSame=()=>schs().find(s=>schKey(s.fixed,s.days)===schKey(S.fixed,S.p.days));
+/* days before today keep the runs they had */
+function schPast(){const to=keyOf(new Date()),H=S.schH=Array.isArray(S.schH)?S.schH:[],l=H[H.length-1];if(!l||l.to<to)H.push({to,fixed:fxCopy(S.fixed),days:S.p.days});S.schAt=Date.now()}
+function schSave(){schPast();const t=Date.now();S.sch=[...schs(),{id:'s'+t,fixed:fxCopy(S.fixed),days:+S.p.days||7,made:keyOf(new Date()),at:t}]}
+const schDate=s=>'Saved '+parseKey(s.made).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+const schRuns=s=>[...s.fixed].sort((a,b)=>a.day-b.day).map(f=>DAYS[f.day]+' '+titleOf(f)).join(', ')||'No set runs';
+function schDraw(){const L=[...schs()].reverse(),same=schSame();if(schOpen==='list'&&!L.length)schOpen=null;
+  $('schbox').innerHTML=`<div class="nav" style="margin:0 0 12px"><button type="button" data-sch="save">Save schedule</button>${L.length?`<button type="button" data-sch="list" aria-expanded="${schOpen==='list'}">Bring back schedule</button>`:''}</div>
+    ${schOpen==='saved'?`<div class="lg" style="margin-bottom:12px"><p class="hint" style="margin:0"><b>Schedule saved.</b> Now change the runs below for the days ahead. Tap Bring back schedule when you want this one again.</p><div class="nav" style="margin:0">${S.fixed.length?'<button type="button" data-sch="clear">Clear all my runs</button>':''}<button type="button" data-sch="close">OK</button></div></div>`:''}
+    ${schOpen==='list'?`<div class="lg" style="margin-bottom:12px">${L.map(s=>`<div class="schr"><p><b>${esc(schDate(s))}</b><br><span>${esc(schRuns(s))}. ${s.days} running days a week.</span></p><div class="nav" style="margin:0">${same===s?'<span class="hint" style="margin:0">In use now</span>':`<button type="button" class="pri" data-sch="use" data-id="${esc(s.id)}">Bring back</button>`}<button type="button" data-sch="del" data-id="${esc(s.id)}">Delete</button></div></div>`).join('')}</div>`:''}`}
+$('schbox').addEventListener('click',e=>{const b=e.target.closest('[data-sch]');if(!b)return;const a=b.dataset.sch,done=()=>{changed=true;save();render()};
+  if(a==='close'){schOpen=null;schDraw();return}
+  if(a==='list'){schOpen=schOpen==='list'?null:'list';schDraw();return}
+  if(a==='save'){if(schSame()){schPast();schOpen='saved';done();return}schSave();schOpen='saved';done();return}
+  if(a==='clear'){S.fixed=[];S.schAt=Date.now();schOpen=null;done();say('Runs cleared. TrackKick now plans every day. Your saved schedule is safe.');return}
+  const s=schs().find(x=>x.id===b.dataset.id);if(!s)return;
+  /* what's in use now is saved first, so a swap never loses anything */
+  if(a==='use'){const keep=S.fixed.length&&!schSame();if(keep)schSave();else schPast();S.fixed=fxCopy(s.fixed);S.p.days=String(s.days||7);schOpen=null;done();
+    say('Your schedule is back, from today on.'+(keep?' The one you were using is saved too.':''));return}
+  if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}
+    S.sch=schs().filter(x=>x.id!==s.id);S.schDel={...(S.schDel||{}),[s.id]:Date.now()};done();say('Saved schedule deleted.')}});
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
@@ -1892,7 +1931,8 @@ function findHabits(){const tk=keyOf(today),from=keyOf(addD(today,-42)),wk=new S
     out.push({day,title,name,eff,seen:xs.length,of:n})});
   return out}
 /* auto: after a Strava sync. Only days that are empty or were filled from Strava before are touched, so anything the runner typed or changed stays. */
-function fillHabits(auto){const h=findHabits();if(!h.length){if(!auto)say('Not enough Strava runs yet to spot a pattern. Try again after a couple more weeks.');return 0}
+function fillHabits(auto){if(auto&&S.schAt)return 0;/* once the runner saves or swaps schedules, a sync never puts old usual runs back in */
+  const h=findHabits();if(!h.length){if(!auto)say('Not enough Strava runs yet to spot a pattern. Try again after a couple more weeks.');return 0}
   const hd=new Set(h.map(r=>r.day)),mine=new Set(S.fixed.filter(f=>!f.auto).map(f=>+f.day));
   const use=auto?h.filter(r=>!mine.has(r.day)):h;
   const before=JSON.stringify(S.fixed.filter(f=>f.auto).map(f=>[f.day,f.title,f.name,f.eff]));
