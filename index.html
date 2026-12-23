@@ -235,13 +235,13 @@ var m=window.matchMedia&&matchMedia('(prefers-color-scheme: light)');document.do
         <div class="evc"><label for="second">Second event</label><select id="second" class="bsel"></select><div class="grid2" id="evsec"></div></div>
         <div class="grid2" id="evmore"></div>
       </div>
-      <div class="raceonly meetbox"><label for="meet">Next meet</label><input id="meet" type="date"><div id="mevw" hidden><label>Racing at this meet</label><div class="chips" id="mevc"></div></div></div>
-      <div class="grid2">
+      <div class="grid2" style="margin-top:18px">
         <div id="lrw" class="raceonly" style="grid-column:1/-1"><label for="lrkm">Weekend long run (800m and up)</label><select id="lrkm" class="bsel sm"><option value="">Auto</option><option value="6">6 km</option><option value="8">8 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="14">14 km</option><option value="16">16 km</option><option value="18">18 km</option><option value="20">20 km</option></select></div>
       </div>
       <p class="note">Tap a time and type the digits, like 5620 for 56.20. <span class="save" id="save">Saved on this phone.</span></p>
       <div class="streak" id="streak" hidden></div>
       <div class="nav"><button id="bk">Download backup</button><label class="btnl" for="rs" style="border-color:var(--line)">Restore backup</label><input type="file" id="rs" accept=".json" hidden></div>
+      <div class="raceonly meetbox"><label for="meet">Next meet</label><input id="meet" type="date"><div id="mevw" hidden><label>Racing at this meet</label><div class="chips" id="mevc"></div></div></div>
       <p class="pbs">Run data from Strava: <b>Powered by Strava</b>. TrackKick is not made or backed by Strava. <a href="privacy" style="color:inherit">Privacy</a></p>
     </div>
     <div>
