@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1798050835">
+<meta name="tk-build" content="1798054241">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -181,7 +181,7 @@ body.runbig #trk{display:none}body.runbig .bigrun{display:flex}body.runbig .mini
 .fx select,.fx input{background:transparent!important;border:0!important;border-bottom:1px solid transparent!important;border-radius:0!important;padding:4px 2px!important;min-height:34px;box-shadow:none!important}
 .fx select:hover,.fx input:hover,.fx select:focus,.fx input:focus{border-bottom-color:var(--gold)!important;outline:0}
 .fx .dy{grid-area:1/1!important;font-weight:700}.fx .ti{grid-area:1/2!important;font-size:17px}.fx .k{grid-area:1/3!important}.fx .rc{grid-area:1/4!important}.fx .rm{grid-area:1/5!important;color:var(--mute);background:none!important;border:0!important}
-.schr{display:grid;gap:8px}.schr+.schr{border-top:1px solid var(--line);padding-top:12px}.schr p{margin:0;line-height:1.45}.schr span{color:var(--mute)}
+#schname{margin-top:6px}.schr{display:grid;gap:8px}.schr+.schr{border-top:1px solid var(--line);padding-top:12px}.schr p{margin:0;line-height:1.45}.schr span{color:var(--mute)}
 .fx .dt{grid-area:2/1/3/3!important;font-size:13px;color:var(--mute)}.fx .fo{grid-area:2/3/3/6!important;font-size:13px;color:var(--mute)}
 @media(max-width:560px){.fx{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr) 30px!important}.fx .ti{grid-area:1/2/2/4!important}.fx .rm{grid-area:1/4!important}.fx .k{grid-area:2/1/3/3!important}.fx .rc{grid-area:2/3/3/5!important}.fx .dt{grid-area:3/1/4/5!important}.fx .fo{grid-area:4/1/5/5!important}}
 @media(max-width:560px){.setsec{padding-left:6px;padding-right:6px}.setin{padding:8px 16px 24px}}
@@ -1665,7 +1665,7 @@ function save(what){
   clearTimeout(tmr);tmr=setTimeout(async()=>{
     try{
       if(what&&what.log!==undefined){const l=S.logs[what.log];if(l)await col.doc('log-'+what.log).set({kind:'log',date:what.log,...l});else await col.doc('log-'+what.log).delete()}
-      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{},miss:S.miss||{},sick:S.sick||{},sickNow:S.sickNow||null,inj:S.inj||null,injEase:S.injEase||null,sch:schs(),schH:S.schH||[],schAt:S.schAt||0});
+      else await col.doc('settings').set({kind:'settings',p:S.p,fixed:S.fixed,swaps:S.swaps||{},miss:S.miss||{},sick:S.sick||{},sickNow:S.sickNow||null,inj:S.inj||null,injEase:S.injEase||null,sch:schs(),schH:S.schH||[],schCur:S.schCur||null,schAt:S.schAt||0});
       $('save').textContent='Saved to your Claude account.';
     }catch(e){$('save').textContent='Saved in this browser only (account save failed).'}
   },what&&what.log!==undefined?0:600);
@@ -1680,7 +1680,7 @@ function save(what){
     col=c;
     let got=false;const logs={};let st=null;
     for(const s of snap.docs){const x=s.data();if(!x)continue;if(x.kind==='settings'){st=x;got=true}else if(x.kind==='log'&&x.date){const {kind,date,...rest}=x;logs[date]=rest;got=true}}
-    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps};if(st.miss)S.miss={...st.miss};if(st.sick)S.sick={...st.sick};if('sickNow' in st)S.sickNow=st.sickNow||undefined;if('inj' in st)S.inj=st.inj||undefined;if('injEase' in st)S.injEase=st.injEase||undefined;if(st.schAt){for(const k of ['sch','schH','schAt'])S[k]=st[k]}}S.logs={...S.logs,...logs};render()}
+    if(got&&!snap.metadata?.fromCache){if(st){S.p={...S.p,...st.p};norm();if(!S.p.events.includes(ev))ev=S.p.main;S.fixed=Array.isArray(st.fixed)?st.fixed.map(f=>({...f})):S.fixed;if(st.swaps)S.swaps={...st.swaps};if(st.miss)S.miss={...st.miss};if(st.sick)S.sick={...st.sick};if('sickNow' in st)S.sickNow=st.sickNow||undefined;if('inj' in st)S.inj=st.inj||undefined;if('injEase' in st)S.injEase=st.injEase||undefined;if(st.schAt){for(const k of ['sch','schH','schCur','schAt'])S[k]=st[k]}}S.logs={...S.logs,...logs};render()}
     $('save').textContent='Saved to your Claude account.';
   }catch(e){}
 })();
@@ -1865,24 +1865,45 @@ const schKey=(fx,d)=>JSON.stringify([+d||7,fxCopy(fx).sort((a,b)=>a.day-b.day||(
 const schSame=()=>schs().find(s=>schKey(s.fixed,s.days)===schKey(S.fixed,S.p.days));
 /* days before today keep the runs they had */
 function schPast(){const to=keyOf(new Date()),H=S.schH=Array.isArray(S.schH)?S.schH:[],l=H[H.length-1];if(!l||l.to<to)H.push({to,fixed:fxCopy(S.fixed),days:S.p.days});S.schAt=Date.now()}
-function schSave(){schPast();const t=Date.now();S.sch=[...schs(),{id:'s'+t,fixed:fxCopy(S.fixed),days:+S.p.days||7,made:keyOf(new Date()),at:t}]}
+/* S.schCur: the saved schedule the current runs came from, if any */
+function schSave(name){schPast();const t=Date.now(),id='s'+t+Math.random().toString(36).slice(2,6);S.schCur=id;S.sch=[...schs(),{id,name:name||'',fixed:fxCopy(S.fixed),days:+S.p.days||7,made:keyOf(new Date()),at:t}]}
 const schDate=s=>'Saved '+parseKey(s.made).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+const schNm=s=>s.name||schDate(s),schFind=(n,not)=>schs().find(s=>s!==not&&schNm(s).toLowerCase()===n.toLowerCase());
+const schFree=n=>{let b=n,i=2;while(schFind(b))b=n+' '+i++;return b};
 const schRuns=s=>[...s.fixed].sort((a,b)=>a.day-b.day).map(f=>DAYS[f.day]+' '+titleOf(f)).join(', ')||'No set runs';
-function schDraw(){const L=[...schs()].reverse(),same=schSame();if(schOpen==='list'&&!L.length)schOpen=null;
-  $('schbox').innerHTML=`<div class="nav" style="margin:0 0 12px"><button type="button" data-sch="save">Save schedule</button>${L.length?`<button type="button" data-sch="list" aria-expanded="${schOpen==='list'}">Bring back schedule</button>`:''}</div>
-    ${schOpen==='saved'?`<div class="lg" style="margin-bottom:12px"><p class="hint" style="margin:0"><b>Schedule saved.</b> Now change the runs below for the days ahead. Tap Bring back schedule when you want this one again.</p><div class="nav" style="margin:0">${S.fixed.length?'<button type="button" data-sch="clear">Clear all my runs</button>':''}<button type="button" data-sch="close">OK</button></div></div>`:''}
-    ${schOpen==='list'?`<div class="lg" style="margin-bottom:12px">${L.map(s=>`<div class="schr"><p><b>${esc(schDate(s))}</b><br><span>${esc(schRuns(s))}. ${s.days} running days a week.</span></p><div class="nav" style="margin:0">${same===s?'<span class="hint" style="margin:0">In use now</span>':`<button type="button" class="pri" data-sch="use" data-id="${esc(s.id)}">Bring back</button>`}<button type="button" data-sch="del" data-id="${esc(s.id)}">Delete</button></div></div>`).join('')}</div>`:''}`}
-$('schbox').addEventListener('click',e=>{const b=e.target.closest('[data-sch]');if(!b)return;const a=b.dataset.sch,done=()=>{changed=true;save();render()};
+var schRen=null;
+function schDraw(){const el=$('schbox'),ae=document.activeElement;if(ae&&ae.matches('input')&&el.contains(ae))return;/* don't wipe a name being typed */
+  const L=[...schs()].reverse(),same=schSame();if(schOpen==='list'&&!L.length)schOpen=null;
+  const nm=v=>`<input id="schname" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Schedule name" placeholder="Name it anything you like" value="${esc(v)}">`;
+  el.innerHTML=`<div class="nav" style="margin:0 0 12px"><button type="button" data-sch="ask" aria-expanded="${schOpen==='ask'}">Save schedule</button>${L.length?`<button type="button" data-sch="list" aria-expanded="${schOpen==='list'}">Bring back schedule</button>`:''}</div>
+    ${schOpen==='ask'?`<form class="lg" data-schf="save" style="margin-bottom:12px"><div><label for="schname">Schedule name (optional)</label>${nm(same?same.name||'':'')}</div><p class="hint" style="margin:0">${same?'These runs are already saved. You can change the name.':'Saves the runs below and your '+(+S.p.days||7)+' running days a week.'}</p><div class="nav" style="margin:0"><button class="pri" type="submit">Save</button><button type="button" data-sch="close">Cancel</button></div></form>`:''}
+    ${schOpen==='saved'?`<div class="lg" style="margin-bottom:12px"><p class="hint" style="margin:0"><b>${same?esc(schNm(same)):'Schedule'}${same&&!same.name?'. Schedule saved.':' saved.'}</b> Now you can change the runs below for the days ahead. Tap Bring back schedule when you want this one again.</p><div class="nav" style="margin:0">${S.fixed.length?'<button type="button" data-sch="clear">Clear all my runs</button>':''}<button type="button" data-sch="close">OK</button></div></div>`:''}
+    ${schOpen==='list'?`<div class="lg" style="margin-bottom:12px">${L.map(s=>`<div class="schr">${schRen===s.id?`<form data-schf="ren" data-id="${esc(s.id)}">${nm(s.name||'')}<div class="nav" style="margin:8px 0 0"><button class="pri" type="submit">Save name</button><button type="button" data-sch="noren">Cancel</button></div></form>`:`<p><b>${esc(schNm(s))}</b><br><span>${esc(schRuns(s))}. ${s.days} running days a week.${s.name?' '+esc(schDate(s))+'.':''}</span></p><div class="nav" style="margin:0">${same===s?'<span class="hint" style="margin:0">In use now</span>':`<button type="button" class="pri" data-sch="use" data-id="${esc(s.id)}">Bring back</button>`}<button type="button" data-sch="ren" data-id="${esc(s.id)}">Rename</button><button type="button" data-sch="del" data-id="${esc(s.id)}">Delete</button></div>`}</div>`).join('')}</div>`:''}`}
+const schDone=()=>{const a=document.activeElement;if(a&&$('schbox').contains(a))a.blur();changed=true;save();render()};
+$('schbox').addEventListener('submit',e=>{const f=e.target.closest('[data-schf]');if(!f)return;e.preventDefault();const n=$('schname').value.trim(),t=Date.now();
+  if(f.dataset.schf==='ren'){const s=schs().find(x=>x.id===f.dataset.id);if(!s)return;if(n&&schFind(n,s)){say('You already have a schedule called '+n+'. Pick another name.');return}
+    s.name=n;s.at=t;S.schAt=S.schAt||t;schRen=null;schDone();return}
+  const same=schSame(),old=n?schFind(n,same):null;
+  /* saving under a name that's already used replaces that schedule, after a second tap */
+  if(old&&f.dataset.sure!==n){f.dataset.sure=n;f.querySelector('.pri').textContent='Replace '+schNm(old);say('You already have '+schNm(old)+'. Tap again to replace it, or change the name.');return}
+  if(old){schPast();old.fixed=fxCopy(S.fixed);old.days=+S.p.days||7;old.made=keyOf(new Date());old.at=t;S.schCur=old.id}
+  else if(same){schPast();if(n)same.name=n;same.at=t;S.schCur=same.id}
+  else schSave(n);
+  schOpen='saved';schDone()});
+$('schbox').addEventListener('click',e=>{const b=e.target.closest('[data-sch]');if(!b)return;const a=b.dataset.sch,foc=()=>{b.blur();schDraw();const x=$('schname');if(x){x.focus();x.select()}};
   if(a==='close'){schOpen=null;schDraw();return}
-  if(a==='list'){schOpen=schOpen==='list'?null:'list';schDraw();return}
-  if(a==='save'){if(schSame()){schPast();schOpen='saved';done();return}schSave();schOpen='saved';done();return}
-  if(a==='clear'){S.fixed=[];S.schAt=Date.now();schOpen=null;done();say('Runs cleared. TrackKick now plans every day. Your saved schedule is safe.');return}
+  if(a==='ask'){schOpen=schOpen==='ask'?null:'ask';foc();return}
+  if(a==='list'){schOpen=schOpen==='list'?null:'list';schRen=null;schDraw();return}
+  if(a==='noren'){schRen=null;schDraw();return}
+  if(a==='clear'){S.fixed=[];S.schCur=null;S.schAt=Date.now();schOpen=null;schDone();say('Runs cleared. TrackKick now plans every day. Your saved schedule is safe.');return}
   const s=schs().find(x=>x.id===b.dataset.id);if(!s)return;
+  if(a==='ren'){schRen=s.id;foc();return}
   /* what's in use now is saved first, so a swap never loses anything */
-  if(a==='use'){const keep=S.fixed.length&&!schSame();if(keep)schSave();else schPast();S.fixed=fxCopy(s.fixed);S.p.days=String(s.days||7);schOpen=null;done();
-    say('Your schedule is back, from today on.'+(keep?' The one you were using is saved too.':''));return}
+  if(a==='use'){const keep=S.fixed.length&&!schSame(),c=schs().find(x=>x.id===S.schCur);if(keep)schSave(c&&c.name?schFree(c.name.replace(/ \(changed\)( \d+)?$/,'').slice(0,28)+' (changed)'):'');else schPast();
+    S.fixed=fxCopy(s.fixed);S.p.days=String(s.days||7);S.schCur=s.id;schOpen=null;schDone();
+    say((s.name||'Your schedule')+' is back, from today on.'+(keep?' The one you were using is saved too.':''));return}
   if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}
-    S.sch=schs().filter(x=>x.id!==s.id);S.schDel={...(S.schDel||{}),[s.id]:Date.now()};done();say('Saved schedule deleted.')}});
+    S.sch=schs().filter(x=>x.id!==s.id);S.schDel={...(S.schDel||{}),[s.id]:Date.now()};schDone();say((s.name||'Saved schedule')+' deleted.')}});
 /* paste a schedule: find day names, take the text after each one as that day's session */
 const DAYRX=/\b(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b\.?/gi;
 const dayIdx=t=>['mon','tue','wed','thu','fri','sat','sun'].indexOf(t.slice(0,3).toLowerCase());
