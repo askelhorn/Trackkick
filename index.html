@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TrackKick">
-<meta name="tk-build" content="1798054241">
+<meta name="tk-build" content="1798080001">
 <title>TrackKick</title>
 <meta name="claude:search" content="A weekly training planner for track runners from 100m to 5000m. Enter personal bests, goal times, a meet date and the runs you already do, such as team practice; you can name them, log heart rate, rate effort 1 to 5, respects recovery hours and builds a week of track sessions with target split times around them. Each day can be logged with actual rep times, or filled from Strava or a GPX/TCX file. Looks like a red running track with a green infield showing goal race splits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1225,10 +1225,17 @@ function plan(ws,skip){MPREF=null;
     const cands=days.map(d=>({d,r:rank(d)})).filter(c=>c.r>=0).sort((a,b)=>b.r-a.r||a.d.i-b.d.i),picks=[];
     /* running days first, spaced out; a rest day only when that still leaves a day between gym sessions */
     for(const [gap,rd] of [[2,0],[2,1],[1,0]])for(const c of cands){if(picks.length>=nL)break;if((c.r===.5)!==!!rd||picks.includes(c.d)||(picks.some(p=>p.i===c.d.i-1)&&picks.some(p=>p.i===c.d.i+1))||picks.some(p=>Math.abs(p.i-c.d.i)<gap))continue;picks.push(c.d)}
+    /* the usual runs changed partway through this week (schedule cleared, swapped or edited): the days before the change are gone, so a gym day placed there only counts if it was really logged. Otherwise it goes on a day still ahead. */
+    const cut=[...(S.schH||[]).map(h=>h.to),S.fxc||''].filter(k=>k>days[0].key&&k<=days[6].key).sort().pop(),c0=cut?days.findIndex(d=>d.key===cut):0,
+      lgd=days.filter(d=>d.i<c0&&(S.logs[d.key]||{}).gym),need=nL-lgd.length,ahead=()=>picks.filter(d=>d.i>=c0),far=i=>Math.min(9,...[...lgd,...ahead()].map(d=>Math.abs(d.i-i)));
+    if(c0)for(const c of cands)if(c.d.i>=c0&&ahead().length<need&&!picks.includes(c.d)&&far(c.d.i)>=2)picks.push(c.d);
+    /* no easy day with room for gym: lift after a hard run instead, so the other days stay easy (not for new, casual or over-60 runners; 12 to 14 get their bodyweight session) */
+    if(need>0&&!ahead().length&&LV!=='new'&&S.p.lvl!=='fit'&&AB!=='senior'){
+      const h=days.filter(d=>d.i>=c0&&d.items.some(x=>x.k==='hard'&&x.struck==null)&&!d.items.some(x=>x.sick||x.k==='race'||x.mtd)&&!isHard(d.i+1)&&!(d.i===6&&isHard(0))&&!(mi>=0&&d.i>=mi-2)&&far(d.i)>=2).sort((a,b)=>a.i-b.i)[0];if(h)picks.push(h)}
     picks.forEach((d,k)=>{const ln=WK+k*2+((S.swaps&&S.swaps[d.key+'L'])||0),gl=AB==='mast'?listFor(grp(M),'lift').filter(y=>!/clean|snatch|depth jump|box jump|bounds|max strength|heavy|power/i.test(y.t+' '+y.d)):[],x=gl.length?gl[ln%gl.length]:pickW(AB==='teen'?'teen':AB==='senior'?'senior':grp(M),'lift',ln,k),fresh=/power|olympic|plyo/i.test(x.t);
-      const run=d.items.some(y=>y.k!=='lift'&&y.k!=='rest'),team=d.items.some(y=>y.mine);const order=!run?'':fresh&&!team?'before':'after';
+      const run=d.items.some(y=>y.k!=='lift'&&y.k!=='rest'),team=d.items.some(y=>y.mine);const hd=isHard(d.i),order=!run?'':fresh&&!team&&!hd?'before':'after';
       const it={k:'lift',lift:1,lk:d.key+'L',t:'Gym: '+x.t,base:x.t,d:x.d,order,
-        pz:(order==='before'?'Do this before your run, while your legs are fresh. Keep the run after it easy.':order==='after'?(team?'Lift after your session, so practice isn\'t on tired legs.':'Run first, then lift. The run stays relaxed and the lifts can be heavier.'):'')+(ph==='race'?' Meet week: 2 sets of each, light, nothing to failure.':ph==='sharpen'?' Sharpening: drop a set from each and move the weight fast.':'')};
+        pz:(order==='before'?'Do this before your run, while your legs are fresh. Keep the run after it easy.':order==='after'?(hd?'Lift after your hard run, later the same day if you can. That keeps your other days easy.':team?'Lift after your session, so practice isn\'t on tired legs.':'Run first, then lift. The run stays relaxed and the lifts can be heavier.'):'')+(ph==='race'?' Meet week: 2 sets of each, light, nothing to failure.':ph==='sharpen'?' Sharpening: drop a set from each and move the weight fast.':'')};
       if(order==='before'){const j=d.items.findIndex(y=>!y.mine);d.items.splice(j<0?d.items.length:j,0,it)}else d.items.push(it)})}
   const mx=maxHR();
   days.forEach(d=>{const l=S.logs[d.key];const he=hrEff(l);if(!l||he<3)return;
@@ -1926,7 +1933,7 @@ $('pastefx').onclick=()=>{const b=$('pastebox');b.hidden=!b.hidden;$('pastefx').
 $('pastego').onclick=()=>{const got=parseSchedule($('pastetxt').value).filter(r=>r.day>=0);
   if(!got.length){say('No days found. Start each line with a day, like "Mon: block starts". Or add runs by hand.');return}
   const off=got.filter(r=>!r.name||/^(off|rest|no practice|none)\b/i.test(r.name)),runs=got.filter(r=>!off.includes(r));
-  const days=new Set(got.map(r=>r.day));S.fixed=S.fixed.filter(f=>!days.has(+f.day));
+  const days=new Set(got.map(r=>r.day));S.fixed=S.fixed.filter(f=>!days.has(+f.day));S.fxc=keyOf(new Date());
   runs.forEach((r,i)=>S.fixed.push({id:'f'+Date.now()+i,day:r.day,name:r.name,eff:effGuess(r.name),rec:''}));
   S.fixed.sort((a,b)=>a.day-b.day);$('pastebox').hidden=true;$('pastefx').setAttribute('aria-expanded','false');$('pastetxt').value='';changed=true;save();render();
   say('Added '+runs.length+' run'+(runs.length===1?'':'s')+(runs.length?': '+[...runs].sort((a,b)=>a.day-b.day).map(r=>DAYS[r.day]).join(', '):'')+'. Check the effort for each one.')};
@@ -1971,8 +1978,8 @@ function autoMax(){if(S.p.maxhr&&!S.p.maxAuto)return 0;const pk=Object.values(S.
 window.TK.autoMax=autoMax;autoMax();
 $('habitfx').onclick=()=>fillHabits(0);
 $('addfx').onclick=()=>{$('pastebox').hidden=true;const id='f'+Date.now();S.fixed.push({id,day:2,name:'',eff:3,rec:''});changed=true;save();render();$('fixed').querySelector(`.fx[data-id="${id}"] .dt`)?.focus()};
-$('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const k=e.target.dataset.k;if(!row||!k)return;const f=S.fixed.find(x=>x.id===row.dataset.id);if(!f)return;f[k]=k==='day'||k==='eff'?+e.target.value:e.target.value.trim();if(k==='title'&&f.title===autoTitle(f))f.title='';if(k==='eff')delete f.kind;delete f.auto;changed=true;save();render()});
-$('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;S.fixed=S.fixed.filter(x=>x.id!==id);changed=true;save();render()});
+$('fixed').addEventListener('change',e=>{const row=e.target.closest('.fx');const k=e.target.dataset.k;if(!row||!k)return;const f=S.fixed.find(x=>x.id===row.dataset.id);if(!f)return;f[k]=k==='day'||k==='eff'?+e.target.value:e.target.value.trim();if(k==='title'&&f.title===autoTitle(f))f.title='';if(k==='eff')delete f.kind;delete f.auto;S.fxc=keyOf(new Date());changed=true;save();render()});
+$('fixed').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;S.fixed=S.fixed.filter(x=>x.id!==id);S.fxc=keyOf(new Date());changed=true;save();render()});
 $('week').addEventListener('keydown',e=>{const o=e.target.closest&&e.target.closest('[data-open]');if(o&&e.target===o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(o.dataset.open)}});
 $('week').addEventListener('click',e=>{
   const um=e.target.closest('[data-unmeet]');if(um){const k=um.dataset.unmeet;S.pm=(Array.isArray(S.pm)?S.pm:[]).filter(x=>x!==k);if(S.p.meet===k){S.p.meet='';delete S.p.mev}changed=true;save();render();say('That day is no longer a meet day.',3000);return}
