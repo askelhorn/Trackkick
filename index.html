@@ -344,11 +344,16 @@ const tmCommit=w=>setTimeout(()=>{const a=document.activeElement,aid=a&&a.id;tmS
 /* clear a time (e.g. a best time for an event never raced) */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tmx]');if(!b)return;const w=b.closest('.tmp'),x=w.querySelector('[data-tbn]');x.value='';tmFit(x);w.querySelector('input[data-tpk]').value='';b.hidden=true;tmSend(w,'input');tmSend(w,'change')});
 // the first digit typed after tapping a time starts it fresh (no need to delete the old one)
-document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('[data-tbn]'))e.target.dataset.fresh='1'});
+const tmHid=x=>x.closest('.tmp').querySelector('input[data-tpk]');
+document.addEventListener('focusin',e=>{const x=e.target;if(x.matches&&x.matches('[data-tbn]')){x.dataset.fresh='1';x.dataset.was=tmHid(x).value}});
 document.addEventListener('input',e=>{const x=e.target;if(!x.matches||!x.matches('[data-tbn]'))return;const w=x.closest('.tmp'),hid=w.querySelector('input[data-tpk]');
   if(x.dataset.fresh){delete x.dataset.fresh;if(e.inputType==='insertText'&&e.data)x.value=e.data}
   const out=tmDig(x.value,hid.dataset.tpk);x.value=out;tmFit(x);hid.value=out;{const c=w.querySelector('[data-tmx]');if(c)c.hidden=!out}tmSend(w,'input')});
-document.addEventListener('change',e=>{const x=e.target;if(x.matches&&x.matches('[data-tbn]')){e.stopPropagation();tmCommit(x.closest('.tmp'))}},true);
+// Leaving the box finishes the edit. The browser's own change event can't be relied on: because the digits are re-formatted as they're typed,
+// iPhones may not send it, and the time was then shown but never saved. So compare with the time the box had when it was tapped.
+const tmDone=x=>{const v=tmHid(x).value;if(x.dataset.was===v)return;x.dataset.was=v;tmCommit(x.closest('.tmp'))};
+document.addEventListener('change',e=>{const x=e.target;if(x.matches&&x.matches('[data-tbn]')){e.stopPropagation();tmDone(x)}},true);
+document.addEventListener('focusout',e=>{const x=e.target;if(x.matches&&x.matches('[data-tbn]')&&document.contains(x))tmDone(x)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-tbn],input.dt')){e.preventDefault();e.target.blur()}});
 /* Dates look and work like the times: a big plain number you type the digits on, year first (2 0 2 6 1 2 1 9 -> 2026-12-19).
    Every date box (type="date" in the page or added later) is switched over; its value stays YYYY-MM-DD, so the code reading it is unchanged. */
@@ -365,6 +370,8 @@ document.addEventListener('change',e=>{const x=e.target;if(!x.matches||!x.matche
   if(x.value===''&&!x.required){x.dataset.last='';return}
   if(!dtOk(x.value,x)){e.stopPropagation();const fut=x.dataset.max&&/^\d{4}-\d{2}-\d{2}$/.test(x.value)&&x.value>x.dataset.max;x.value=x.dataset.last||'';say(fut?'That date is still to come. Pick today or earlier.':'Type the date as year, month, day, for example 2026 12 19.',3000);return}
   x.dataset.last=x.value},true);
+// dates are re-formatted while typing too, so make sure leaving the box counts as a change (see tmDone)
+document.addEventListener('focusout',e=>{const x=e.target;if(x.matches&&x.matches('input.dt')&&document.contains(x)&&x.value!==(x.dataset.last||''))x.dispatchEvent(new Event('change',{bubbles:true}))});
 // the browser also checks the form on submit: a text box can't be past its latest date
 document.addEventListener('submit',e=>{const bad=[...e.target.querySelectorAll('input.dt')].find(x=>x.value&&!dtOk(x.value,x));if(bad){e.preventDefault();e.stopImmediatePropagation();bad.value=bad.dataset.last||'';bad.focus()}},true);
 const fmt=t=>{if(!isFinite(t))return '–';if(t<60)return t.toFixed(1);const m=Math.floor(t/60);let s=(t-m*60).toFixed(1);if(s.length<4)s='0'+s;return m+':'+s};
@@ -1597,9 +1604,14 @@ function render(){
   const fe=document.activeElement&&document.activeElement.id;
   // One row per event, best on the left and goal on the right: Main event, Second event, then any other events
   const bg=e=>`<div><label for="pb${e}_s">${lblE(e)} best</label>${tmPick(`data-p="pb${e}"`,S.p['pb'+e],tmSpec(e),'pb'+e,e)}</div><div><label for="g${e}_s">${lblE(e)} goal</label>${tmPick(`data-p="g${e}"`,S.p['g'+e],tmSpec(e),'g'+e,e)}</div>`;
-  $('evmain').innerHTML=S.p.events.includes(S.p.main)?bg(S.p.main):'';$('evsec').innerHTML=S.p.second&&S.p.events.includes(S.p.second)?bg(S.p.second):'';
-  $('evmore').innerHTML=S.p.events.filter(e=>e!==S.p.main&&e!==S.p.second).map(bg).join('');
-  if(fe&&$(fe)&&fe.match(/^(pb|g)\w+_[hmsf]$/))$(fe).focus();
+  // While the runner is typing a time, the boxes stay put (redrawing them would drop the digits or close the keyboard); only the other boxes are brought up to date.
+  const evs=[S.p.main,S.p.second,...S.p.events].join(),ae=document.activeElement;
+  if(ae&&ae.matches('#evrows [data-tbn]')&&$('evrows').dataset.evs===evs)$('evrows').querySelectorAll('input[data-p]').forEach(h=>{const w=h.closest('.tmp'),x=w.querySelector('[data-tbn]'),t=parseT(S.p[h.dataset.p]),v=isFinite(t)&&t>0?String(S.p[h.dataset.p]):'';
+    if(x===ae||h.value===v)return;h.value=v;x.value=tmDisp(v);tmFit(x);w.querySelector('[data-tmx]').hidden=!v});
+  else{
+    $('evmain').innerHTML=S.p.events.includes(S.p.main)?bg(S.p.main):'';$('evsec').innerHTML=S.p.second&&S.p.events.includes(S.p.second)?bg(S.p.second):'';
+    $('evmore').innerHTML=S.p.events.filter(e=>e!==S.p.main&&e!==S.p.second).map(bg).join('');$('evrows').dataset.evs=evs;
+    if(fe&&$(fe)&&fe.match(/^(pb|g)\w+_[hmsf]$/))$(fe).focus()}
   $('main').innerHTML=S.p.events.map(e=>`<option value="${e}"${e===S.p.main?' selected':''}>${lblE(e)}</option>`).join('');
   $('second').innerHTML='<option value="">None</option>'+S.p.events.filter(e=>e!==S.p.main).map(e=>`<option value="${e}"${e===S.p.second?' selected':''}>${lblE(e)}</option>`).join('');
   ['meet','maxhr','rhr','age'].forEach(k=>{const el=$(k);if(document.activeElement!==el)el.value=S.p[k]||''});$('maxhrl').textContent=S.p.maxAuto?'Max HR (from your Strava runs, change it if you know yours)':'Max HR (optional)';
@@ -1665,7 +1677,12 @@ const ro=new ResizeObserver(draw);ro.observe($('fig'));
 
 /* ---------- saving ---------- */
 let tmr=null;
+/* S.p.pt: when each setting (best, goal, event, meet date...) was last changed, so if two devices differ the newest change wins (merge() in account.js) */
+const ptSnap=()=>{const o={};for(const k in S.p)if(!['pt','fpb','fdel'].includes(k))o[k]=JSON.stringify(S.p[k]);return o};
+let ptWas=ptSnap();
+function ptMark(){const n=ptSnap();for(const k of new Set([...Object.keys(n),...Object.keys(ptWas)]))if(n[k]!==ptWas[k])(S.p.pt||(S.p.pt={}))[k]=Date.now();ptWas=n}
 function save(what){
+  ptMark();
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
   if(window.TK&&TK.onSave)TK.onSave();
   if(!col)return;
@@ -1706,7 +1723,7 @@ window.TK={get S(){return S},hasRunLog,hrEff,effGuess:t=>effGuess(t,1),tgL,lvOf,
   planned(key){const d=plan(monday(parseKey(key)),key).days.find(z=>z.key===key);return d?d.items.filter(x=>!x.mine&&!x.done&&!x.missed&&!x.sick&&x.struck==null&&!x.lift&&!['rest','race','off','lift'].includes(x.k)):[]},
   LAPM,lapName,mergeLog,render,say,save,keyOf,fmt,$,tmPick,parseT,tmSpec,EVS,lblE,
   /* account.js: put a whole saved plan in place (from the TrackKick account) */
-  setS(d){if(!d.schAt)d={...d,schH:[]};S={...S,...d,p:{...S.p,...d.p}};norm();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}};
+  setS(d){if(!d.schAt)d={...d,schH:[]};S={...S,...d,p:{...S.p,...d.p}};if(d.p)for(const k in d.p.pt||{})if(!(k in d.p))delete S.p[k];norm();ptWas=ptSnap();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render()}};
 /* moving to trackkick.ca: the old app copies a link holding this phone's plan (and its Strava connection) in the part after #, which is never sent to any server.
    The new app takes it from the address bar, or pasted into a box: on iPhone a home-screen app keeps its own storage, so pasting inside the new app is the sure way. */
 const SVK=['trackkick.strava','trackkick.strava.done5'];
@@ -1849,12 +1866,22 @@ function timeCheck(e,v,what){const t=parseT(v),b=TOK[e];if(!b||!String(v||'').tr
   if(!isFinite(t)){say('"'+v+'" doesn\'t look like a time for your '+lblE(e)+' '+what+'. Type it like '+(b[0]>=60?'2:10.5':'11.8')+'.',5000,null,1);return}
   if(t<b[0])say(fmt(t)+' for the '+lblE(e)+' is faster than the world record.'+(t<60&&b[0]>=60?' Did you mean '+Math.round(t)+':00? Type minutes like '+Math.round(t)+':00.':' Check your '+what+'.'),5000,null,1);
   else if(t>b[1])say(fmt(t)+' for the '+lblE(e)+' looks very slow. Check your '+what+'.',5000,null,1)}
-$('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();changed=true;save();render();const m=k.match(/^(pb|g)(.+)$/);if(m)timeCheck(m[2],S.p[k],m[1]==='pb'?'best time':'goal')});
+/* Everything typed saves on every digit, and the whole plan (goal pace, track picture, splits, week) catches up a moment after the typing stops:
+   no need to leave the box first. The "Plan changed" note waits until the edit is finished. */
+let liveT=0;
+const live=()=>{clearTimeout(liveT);liveT=setTimeout(()=>{const lp=lastPlace;changed=false;render();lastPlace=lp},700)};
+$('evrows').addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=e.target.value.trim();save();live()});
+['maxhr','rhr','age'].forEach(k=>$(k).addEventListener('input',e=>{S.p[k]=e.target.value.trim();if(k==='maxhr')delete S.p.maxAuto;save();live()}));
+// closing or leaving the app mid-edit finishes the edit, so nothing typed is lost
+const leave=()=>{const a=document.activeElement;if(a&&a.matches('#evrows input,#fitpbs input,#fixed input,#meet,#maxhr,#rhr,#age,#lapOutC,#lapInC'))a.blur()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')leave()});window.addEventListener('pagehide',leave);
+$('evrows').addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;clearTimeout(liveT);S.p[k]=e.target.value.trim();changed=true;save();render();const m=k.match(/^(pb|g)(.+)$/);if(m)timeCheck(m[2],S.p[k],m[1]==='pb'?'best time':'goal')});
 {const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.id='facein';document.body.appendChild(fi);
   fi.addEventListener('change',()=>{setFace(fi.files&&fi.files[0]);fi.value=''});
   document.addEventListener('click',e=>{if(e.target.closest('#minirun')){RUNBIG=!RUNBIG;raceRun();if(!RUNBIG)draw();return}if(e.target.closest('[data-face],#fitcard .fithero,#bigrun .fithero')){fi.click();return}
     if(e.target.closest('[data-faceoff]')){delete S.p.face;changed=true;save();render();say('Photo removed.')}})}
 $('topbar').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===(S.p.lvl==='fit'?'fit':'race'))return;S.p.lvl=b.dataset.mode;fitEase();changed=true;save();render();say(S.p.lvl==='fit'?'Casual plan: easy runs, steady runs and simple intervals.':'Race plan: track sessions built around your events.')});
+$('fitpbs').addEventListener('input',e=>{if(e.target.dataset.fpb==='t'&&fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p))save()});
 $('fitpbs').addEventListener('change',e=>{if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)){fitEase();changed=true;save();render()}});
 $('fitpbs').addEventListener('click',e=>{if(e.target.closest('select,input'))return;if(fpbEdit(S.p.fpb||(S.p.fpb=[]),e,S.p)==='redraw'){document.activeElement&&document.activeElement.blur();fitEase();changed=true;save();render()}});
 ['meet','maxhr','rhr','age','main','second','lvl','exp','days','lrkm','wu','du','setpos','theme'].forEach(k=>$(k).addEventListener('change',e=>{if(k==='meet'&&S.p.meet&&S.p.meet<=keyOf(new Date())&&S.p.meet!==e.target.value.trim()){S.pm=[...new Set([...(Array.isArray(S.pm)?S.pm:[]),S.p.meet])]}S.p[k]=e.target.value.trim();if(k==='lvl')fitEase();if(k==='meet')delete S.p.mev;if(k==='maxhr')delete S.p.maxAuto;changed=true;save();render()}));

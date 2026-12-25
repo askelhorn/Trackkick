@@ -46,9 +46,18 @@
     }
     const bp = base.p || {}, mp = mine.p || {};
     if (bp.fpb || mp.fpb || bp.fdel || mp.fdel) { out.p.fdel = tomb(bp.fdel, mp.fdel); out.p.fpb = join(bp.fpb, mp.fpb, x => String(x.d), out.p.fdel); }
-    // a personal best never goes backwards because the other device hadn't seen it yet
+    // Settings: the newest change to each one wins (S.p.pt). Without dates, a personal best never goes backwards
+    // because the other device hadn't seen it yet.
     const secs = t => { const a = String(t || '').split(':').map(Number); return a.length && a.every(isFinite) && String(t).trim() ? a.reduce((s, v) => s * 60 + v, 0) : NaN; };
-    for (const k of Object.keys({ ...bp, ...mp })) if (/^pb/.test(k) && k !== 'pbSeen') { const x = secs(bp[k]), y = secs(mp[k]); if (isFinite(x) && (!isFinite(y) || x < y)) out.p[k] = bp[k]; }
+    const at = p => p.pt || {}, bt = at(bp), mt = at(mp);
+    for (const k of new Set([...Object.keys({ ...bp, ...mp }), ...Object.keys({ ...bt, ...mt })])) {
+      if (k === 'pt' || k === 'fpb' || k === 'fdel') continue;
+      const x = bt[k] || 0, y = mt[k] || 0;
+      // Changed on both: the newest change wins, so a time the runner corrected (even to a slower one) or cleared stays that way.
+      if (!first && x !== y) { const w = x > y ? bp : mp; if (k in w) out.p[k] = w[k]; else delete out.p[k]; continue; }
+      if (/^pb/.test(k) && k !== 'pbSeen') { const c = secs(bp[k]), d = secs(mp[k]); if (isFinite(c) && (!isFinite(d) || c < d)) out.p[k] = bp[k]; }
+    }
+    if (bp.pt || mp.pt) out.p.pt = first ? { ...bt, ...mt } : tomb(bt, mt);
     // Saved schedules: joined one by one, deletions stick. What's in use now (usual runs, running days) moves as one set:
     // the last save or swap wins, except on a first sign-in, where the account's set wins. Past switches are all kept.
     if (base.schAt || mine.schAt) {
@@ -67,21 +76,22 @@
   }
   const snap = () => JSON.parse(JSON.stringify(TK.S));
 
-  let busy = false, again = false, tm = null;
+  let busy = false, again = false, tm = null, edits = 0;
   async function push() {
     if (!acct()) return;
     if (busy) { again = true; return; }
     busy = true;
     try {
       for (let i = 0; i < 3; i++) {
-        const r = await api('/plan', { base: +ls.get(KR) || 0, S: snap() }, 'PUT');
-        if (r._s === 200) { ls.set(KR, String(r.rev)); ls.del(KD); break; }
+        const n = edits, r = await api('/plan', { base: +ls.get(KR) || 0, S: snap() }, 'PUT');
+        // Still unsaved if something was changed while this was on its way.
+        if (r._s === 200) { ls.set(KR, String(r.rev)); if (n === edits) ls.del(KD); else again = true; break; }
         // Changed on another device meanwhile: join both, keeping this device's settings, and try again.
         if (r._s === 409) { if (r.S) TK.setS(merge(r.S, TK.S)); ls.set(KR, String(r.rev || 0)); continue; }
         if (r._s === 401) { lost(); break; }
         break;
       }
-    } catch (e) {}
+    } catch (e) { clearTimeout(tm); tm = setTimeout(push, 20000); } // no connection: try again soon
     busy = false; status();
     if (again) { again = false; push(); }
   }
@@ -118,7 +128,7 @@
 
   TK.onSave = () => {
     if (!acct()) return;
-    ls.set(KD, '1'); status();
+    edits++; ls.set(KD, '1'); status();
     clearTimeout(tm); tm = setTimeout(push, 1200);
   };
 
@@ -320,8 +330,10 @@ ${who === 'Strava' ? `<label for="acem">Add your email, to sign in on devices wi
     else if (ls.get(KS)) await viaStrava();
     if (ls.get(KP)) poll();
   })();
+  const flush = () => { if (acct() && ls.get(KD)) { clearTimeout(tm); push(); } };
+  window.addEventListener('online', flush);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') return flush(); // leaving the app: save now
     if (acct()) pull().then(status);
     if (ls.get(KP)) poll();
   });
